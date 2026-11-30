@@ -12,6 +12,7 @@ import app
 import app.providers
 from app.models import MediaTypes, Sources, Status
 from app.providers.services import ProviderAPIError
+from app.release_dates import remember_release_date
 from integrations.imports import helpers
 from integrations.imports.helpers import MediaImportError, MediaImportUnexpectedError
 
@@ -284,6 +285,7 @@ class IMDBImporter:
                 "title": movie["title"],
                 "image": app.providers.tmdb.get_image_url(movie["poster_path"]),
                 "media_type": MediaTypes.MOVIE.value,
+                "release_date": movie.get("release_date") or "",
             }
 
         if media_type == MediaTypes.TV.value and response.get("tv_results"):
@@ -293,13 +295,14 @@ class IMDBImporter:
                 "title": tv_show["name"],
                 "image": app.providers.tmdb.get_image_url(tv_show["poster_path"]),
                 "media_type": MediaTypes.TV.value,
+                "first_air_date": tv_show.get("first_air_date") or "",
             }
 
         return None
 
     def _create_or_update_item(self, tmdb_data, media_type):
         """Create or update the item in database."""
-        return app.models.Item.objects.update_or_create(
+        item, created = app.models.Item.objects.update_or_create(
             media_id=tmdb_data["media_id"],
             source=Sources.TMDB.value,
             media_type=media_type,
@@ -308,6 +311,8 @@ class IMDBImporter:
                 "image": tmdb_data["image"],
             },
         )
+        remember_release_date(item, tmdb_data)
+        return item, created
 
     def _create_media_instance(self, item, row, media_type):
         """Create media instance with all parameters."""

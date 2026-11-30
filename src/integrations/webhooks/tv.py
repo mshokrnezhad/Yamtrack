@@ -5,6 +5,7 @@ from django.utils import timezone
 import app
 from app.models import MediaTypes, Sources, Status
 from app.providers import tvdb as tvdb_provider
+from app.release_dates import remember_release_date
 
 from . import anime_mappings
 
@@ -222,6 +223,7 @@ class TVWebhookMixin:
                 "image": tv_metadata["image"],
             },
         )
+        remember_release_date(tv_item, tv_metadata)
 
         tv_instance, tv_created = app.models.TV.objects.get_or_create(
             item=tv_item,
@@ -250,6 +252,7 @@ class TVWebhookMixin:
                 "image": season_metadata["image"],
             },
         )
+        remember_release_date(season_item, season_metadata)
 
         season_instance, season_created = app.models.Season.objects.get_or_create(
             item=season_item,

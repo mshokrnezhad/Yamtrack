@@ -4,6 +4,7 @@ from django.utils import timezone
 
 import app
 from app.models import MediaTypes, Sources, Status
+from app.release_dates import remember_release_date
 
 from . import anime_mappings
 
@@ -84,6 +85,7 @@ class MovieWebhookMixin:
                 "image": movie_metadata["image"],
             },
         )
+        remember_release_date(movie_item, movie_metadata)
 
         current_instance = self._get_current_instance(
             app.models.Movie,

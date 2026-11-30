@@ -145,6 +145,12 @@ class User(AbstractUser):
         default=False,
         help_text=_("Hide unreleased media from the home page"),
     )
+    release_year_filter = models.CharField(
+        max_length=32,
+        blank=True,
+        default="",
+        help_text=_("Release year filter for movies and series. Empty means All."),
+    )
 
     # Media type preferences: TV Shows
     tv_enabled = models.BooleanField(default=True)

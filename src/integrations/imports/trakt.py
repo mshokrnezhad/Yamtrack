@@ -16,6 +16,7 @@ import app
 from app import helpers as app_helpers
 from app.models import MediaTypes, Sources, Status
 from app.providers import services
+from app.release_dates import remember_release_date
 from integrations.imports import helpers
 from integrations.imports.helpers import MediaImportError, MediaImportUnexpectedError
 
@@ -506,6 +507,7 @@ class TraktImporter:
             **item_kwargs,
             defaults=defaults,
         )
+        remember_release_date(item, metadata)
 
         return item
 

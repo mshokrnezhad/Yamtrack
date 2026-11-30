@@ -12,6 +12,7 @@ import app
 from app import helpers as app_helpers
 from app.models import MediaTypes, Sources, Status
 from app.providers import services
+from app.release_dates import remember_release_date
 from integrations.imports import helpers
 from integrations.imports.helpers import MediaImportError, MediaImportUnexpectedError
 
@@ -328,6 +329,7 @@ class SimklImporter:
                         "image": metadata["image"],
                     },
                 )
+                remember_release_date(tv_item, metadata)
 
                 tv_instance = existing_tv or self._create_tv(tv, tv_item, tv_status)
                 existing_tv_ids.add(tmdb_id)
@@ -391,6 +393,7 @@ class SimklImporter:
                     "image": season_metadata["image"],
                 },
             )
+            remember_release_date(season_item, season_metadata)
 
             if episodes[-1]["number"] == season_metadata["max_progress"]:
                 season_status = Status.COMPLETED.value
@@ -535,6 +538,7 @@ class SimklImporter:
                         "image": metadata["image"],
                     },
                 )
+                remember_release_date(movie_item, metadata)
 
                 movie_instance = app.models.Movie(
                     item=movie_item,

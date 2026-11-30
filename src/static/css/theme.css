@@ -1192,3 +1192,102 @@ ul.bg-\[\#2a2e33\] {
   text-underline-offset: 4px;
   text-decoration-thickness: 2px;
 }
+
+/* Year filter. A GET form, so it works without the auto-submit script. */
+.year-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.year-filter-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.year-filter-label,
+.year-filter-form summary,
+.year-filter-form button,
+.year-chip {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.year-filter-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.year-filter select,
+.year-filter input,
+.year-filter-form button,
+.year-chip {
+  border: 3px solid var(--ink);
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm-hard);
+  border-radius: 0;
+}
+
+.year-filter select,
+.year-filter-form button {
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.year-filter input[type="number"] {
+  width: 5.5rem;
+  max-width: 100%;
+  padding: 6px 8px;
+}
+
+.year-filter details {
+  min-width: 0;
+}
+
+.year-filter summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.year-filter details[open] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.year-filter details label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.year-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+}
+
+.year-chip a {
+  color: var(--ink);
+  text-decoration: none;
+  font-size: 16px;
+  line-height: 1;
+}

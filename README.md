@@ -74,6 +74,10 @@ The public score is a weighted average of IMDb, Rotten Tomatoes, Metacritic, TMD
 
 `manage.py backfill_public_ratings` fills those scores for movies, TV, and anime already in the library. It runs in batches and stops calling OMDb once `OMDB_DAILY_LIMIT` is reached.
 
+A **Year** control on your movie and series library pages, the Movies and Series dashboards (and their See all pages), custom lists, and Home limits titles to a release year. `?year=2026` is one year, `?year=2020-2026` is an inclusive range, and `?year=2020-` or `?year=-1999` leaves one end open. `?year=all` clears it. The choice is saved on your account and reused when the parameter is absent. Titles with no release date, including manual shows, stay visible under All and drop out while a year is selected. Seasons use their own air date, then the parent show's. Games and Books are unchanged.
+
+`manage.py backfill_release_dates` fills those dates for TMDB movies, shows, and seasons already in the library (`--dry-run`, `--media-type movie|tv|season`, `--limit`, `--force`). It uses cached metadata when present.
+
 An OMDb HTTP 401 for a reached request limit or an invalid API key stops further OMDb calls for that run. Five consecutive OMDb failures pause OMDb for the rest of the run. Cached scores are still used. Nightly jobs run at local time: public ratings at 00:30, calendar reload at 03:00, and message cleanup at 04:15.
 
 ## 📱 Screenshots

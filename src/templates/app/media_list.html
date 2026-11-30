@@ -22,6 +22,9 @@
       <input type="hidden" name="status" x-model="status">
       <input type="hidden" name="search" x-model="search">
       <input type="hidden" name="layout" x-model="layout">
+      {% if year.active %}
+        <input type="hidden" name="year" value="{{ year.value }}">
+      {% endif %}
     </form>
 
     <div class="flex flex-col md:flex-row gap-4 mb-6">
@@ -104,17 +107,18 @@
 
         <!-- Layout Toggle -->
         <div class="flex rounded-md overflow-hidden border border-gray-700">
-          <a :href="`{% url 'medialist' target_user.username media_type %}?${search ? 'search=' + search + '&' : ''}${status !== 'all' ? 'status=' + status + '&' : ''}${sort !== 'score' ? 'sort=' + sort + '&' : ''}layout=grid`"
+          <a :href="`{% url 'medialist' target_user.username media_type %}?${search ? 'search=' + search + '&' : ''}${status !== 'all' ? 'status=' + status + '&' : ''}${sort !== 'score' ? 'sort=' + sort + '&' : ''}{% if year.active %}year={{ year.value|urlencode }}&{% endif %}layout=grid`"
              class="p-2 cursor-pointer"
              :class="layout === 'grid' ? 'bg-indigo-600 text-white' : 'bg-[#39404b] hover:bg-[#454d5a]'"
              title="{% trans 'Grid View' %}"
              @click="layout = 'grid'">{% include "app/icons/four-square.svg" with classes="w-5 h-5" %}</a>
-          <a :href="`{% url 'medialist' target_user.username media_type %}?${search ? 'search=' + search + '&' : ''}${status !== 'all' ? 'status=' + status + '&' : ''}${sort !== 'score' ? 'sort=' + sort + '&' : ''}layout=table`"
+          <a :href="`{% url 'medialist' target_user.username media_type %}?${search ? 'search=' + search + '&' : ''}${status !== 'all' ? 'status=' + status + '&' : ''}${sort !== 'score' ? 'sort=' + sort + '&' : ''}{% if year.active %}year={{ year.value|urlencode }}&{% endif %}layout=table`"
              class="p-2 cursor-pointer"
              :class="layout === 'table' ? 'bg-indigo-600 text-white' : 'bg-[#39404b] hover:bg-[#454d5a]'"
              title="{% trans 'Table View' %}"
              @click="layout = 'table'">{% include "app/icons/table.svg" with classes="w-5 h-5" %}</a>
         </div>
+        {% include "app/components/year_filter.html" %}
       </div>
     </div>
 
@@ -125,7 +129,13 @@
           <div class="bg-[#39404b] rounded-full p-4 w-16 h-16 mx-auto mb-4 flex items-center justify-center">
             {% include "app/icons/edit.svg" with classes="w-8 h-8 text-gray-400" %}
           </div>
-          <h3 class="text-xl font-semibold mb-2">{% blocktrans with media_type_label=media_type|media_type_readable %}No {{ media_type_label }} Tracked Yet{% endblocktrans %}</h3>
+          <h3 class="text-xl font-semibold mb-2">
+            {% if year.active %}
+              {% blocktrans with year_value=year.value %}No titles from {{ year_value }}.{% endblocktrans %}
+            {% else %}
+              {% blocktrans with media_type_label=media_type|media_type_readable %}No {{ media_type_label }} Tracked Yet{% endblocktrans %}
+            {% endif %}
+          </h3>
           {% if request.user == target_user %}
             <p class="text-gray-400 mb-6">
               {% blocktrans trimmed with media_type_plural=media_type|media_type_readable_plural past_verb=media_type|media_past_verb %}

@@ -1,0 +1,39 @@
+{% load i18n %}
+{% if year.show %}
+  <div class="year-filter">
+    <form method="get" action="{{ request.path }}" class="year-filter-form">
+      {% for name, value in year.preserve %}
+        <input type="hidden" name="{{ name }}" value="{{ value }}">
+      {% endfor %}
+      <label class="year-filter-label">
+        {% trans "Year" %}
+        <select name="year"
+                onchange="if (this.value === 'range') { this.form.querySelector('details').open = true; } else { this.form.submit(); }">
+          <option value="all"{% if not year.active %} selected{% endif %}>{% trans "All" %}</option>
+          {% for choice in year.choices %}
+            <option value="{{ choice }}"{% if year.value == choice|stringformat:"s" %} selected{% endif %}>{{ choice }}</option>
+          {% endfor %}
+          <option value="range"{% if year.from or year.to %} selected{% endif %}>{% trans "Range" %}</option>
+        </select>
+      </label>
+      <details {% if year.from or year.to %}open{% endif %}>
+        <summary>{% trans "Range" %}</summary>
+        <label>
+          {% trans "From" %}
+          <input type="number" name="from" inputmode="numeric" min="1000" max="9999" value="{{ year.from }}">
+        </label>
+        <label>
+          {% trans "To" %}
+          <input type="number" name="to" inputmode="numeric" min="1000" max="9999" value="{{ year.to }}">
+        </label>
+      </details>
+      <button type="submit">{% trans "Apply" %}</button>
+    </form>
+    {% if year.active %}
+      <span class="year-chip">
+        {% blocktrans with year_value=year.value %}Year: {{ year_value }}{% endblocktrans %}
+        <a href="{{ request.path }}?{{ year.clear_query }}">{% trans "×" %}</a>
+      </span>
+    {% endif %}
+  </div>
+{% endif %}

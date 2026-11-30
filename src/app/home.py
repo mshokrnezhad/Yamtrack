@@ -29,6 +29,7 @@ def get_home_media_types(
     specific_media_type=None,
     *,
     hide_unreleased=False,
+    year=None,
 ):
     """Return media types for a home section, or one type's load-more page."""
     media_types = BasicMedia.objects.get_home_status(
@@ -37,6 +38,7 @@ def get_home_media_types(
         sort_by=sort_by,
         items_limit=None if hide_unreleased else items_limit,
         specific_media_type=specific_media_type,
+        year=year,
     )
 
     if not hide_unreleased:

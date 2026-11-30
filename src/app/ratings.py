@@ -22,6 +22,7 @@ from django.utils.translation import gettext_lazy as _
 
 from app.models import Item, ItemRating, MediaTypes, Sources
 from app.providers import igdb, omdb, services
+from app.release_dates import remember_release_date
 
 logger = logging.getLogger(__name__)
 
@@ -291,6 +292,7 @@ def save_letterboxd(source, media_type, media_id, value):
             title=metadata["title"],
             image=metadata["image"],
         )
+        remember_release_date(item, metadata)
     rating, _created = ItemRating.objects.get_or_create(item=item)
     raw, normalized = normalize(value, SOURCE_SCALE["letterboxd"])
     rating.letterboxd_value = raw
@@ -448,6 +450,8 @@ def refresh_item_rating(item, *, allow_omdb=True):
     metadata = _metadata_for(item)
     if metadata is False:
         return "failed"
+    if metadata:
+        remember_release_date(item, metadata)
 
     imdb_id = _imdb_id(metadata)
     omdb_scores = None

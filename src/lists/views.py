@@ -11,6 +11,7 @@ from django.views.decorators.http import require_GET, require_POST
 from app import helpers
 from app.models import Item, MediaManager
 from app.providers import services
+from app.year_filter import apply_year_filter, year_context
 from lists.forms import CustomListForm
 from lists.models import CustomList, CustomListItem
 from users.models import ListDetailSortChoices, ListSortChoices, MediaStatusChoices
@@ -122,6 +123,12 @@ def list_detail(request, list_id):
     if params["media_type"] != "all":
         items = items.filter(media_type=params["media_type"])
 
+    year = year_context(
+        request,
+        save=request.user.is_authenticated and request.user == custom_list.owner,
+    )
+    items = apply_year_filter(items, year["bounds"], keep_other_types=True)
+
     # Get distinct media types for filtering
     media_types = items.values_list("media_type", flat=True).distinct()
     media_manager = MediaManager()
@@ -183,6 +190,7 @@ def list_detail(request, list_id):
         "current_status": params["status_filter"] or MediaStatusChoices.ALL,
         "sort_choices": ListDetailSortChoices.choices,
         "status_choices": MediaStatusChoices.choices,
+        "year": year,
     }
 
     # Additional context for full page render. Soft-navigation body swaps (e.g.

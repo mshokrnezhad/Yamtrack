@@ -10,6 +10,7 @@ from simple_history.utils import bulk_create_with_history, bulk_update_with_hist
 
 from app.models import TV, Item, MediaTypes, Season, Status
 from app.providers import services, tmdb
+from app.release_dates import remember_release_date
 from events.models import Event
 
 from .helpers import date_parser, resolve_episode_datetimes
@@ -123,6 +124,7 @@ def process_tv_seasons(tv_item, seasons_to_process, events_bulk):
                 "image": season_metadata["image"],
             },
         )
+        remember_release_date(season_item, season_metadata)
 
         processed_season_items.append(season_item)
         process_season_episodes(season_item, season_metadata, events_bulk)

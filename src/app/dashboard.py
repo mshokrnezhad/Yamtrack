@@ -33,6 +33,7 @@ from app.models import (
 )
 from app.providers import services
 from app.ratings import annotate_public_rating
+from app.year_filter import apply_year_filter, empty_message
 from events.models import Event
 from lists.models import CustomList
 
@@ -233,7 +234,12 @@ def _key(kind, media_type):
     raise KeyError(message)
 
 
-def build_movie_rows(user):
+def filters_by_year(key):
+    """Return whether this dashboard row is movies or series."""
+    return key in _ROWS
+
+
+def build_movie_rows(user, *, year=None, year_label=""):
     """Return the movie rows that have something to show."""
     downloaded = _downloaded_list(user)
     rows = [
@@ -242,23 +248,54 @@ def build_movie_rows(user):
             downloaded,
             MediaTypes.MOVIE.value,
             _title("top-downloaded-movies"),
+            year=year,
+            year_label=year_label,
         ),
-        _planning_row(user, MediaTypes.MOVIE.value, _title("top-planning-movies")),
+        _planning_row(
+            user,
+            MediaTypes.MOVIE.value,
+            _title("top-planning-movies"),
+            year=year,
+            year_label=year_label,
+        ),
     ]
-    return [row for row in rows if row["media"]]
+    return _keep_rows(rows, year_label)
 
 
-def build_series_rows(user):
+def build_series_rows(user, *, year=None, year_label=""):
     """Return the series rows, always including the episode rows."""
     downloaded = _downloaded_list(user)
     rows = [
-        _list_row(user, downloaded, MediaTypes.TV.value, _title("top-downloaded-tv")),
-        _planning_row(user, MediaTypes.TV.value, _title("top-planning-tv")),
+        _list_row(
+            user,
+            downloaded,
+            MediaTypes.TV.value,
+            _title("top-downloaded-tv"),
+            year=year,
+            year_label=year_label,
+        ),
+        _planning_row(
+            user,
+            MediaTypes.TV.value,
+            _title("top-planning-tv"),
+            year=year,
+            year_label=year_label,
+        ),
+        _continue_row(user, year=year, year_label=year_label),
+        _new_episodes_row(user, year=year, year_label=year_label),
     ]
-    rows = [row for row in rows if row["media"]]
-    rows.append(_continue_row(user))
-    rows.append(_new_episodes_row(user))
-    return rows
+    return _keep_rows(rows, year_label)
+
+
+def _keep_rows(rows, year_label):
+    """Drop empty rows. A year filter keeps them, with an empty-state sentence."""
+    kept = []
+    for row in rows:
+        if year_label and not row["media"]:
+            row["empty"] = empty_message(year_label)
+        if row["media"] or row.get("empty"):
+            kept.append(row)
+    return kept
 
 
 def build_game_rows(user):
@@ -281,11 +318,17 @@ def build_book_rows(user):
     return rows
 
 
-def row_page(user, key, page):
+def row_page(user, key, page, *, year=None, year_label=""):
     """Return one page of the same ordered items as that dashboard row."""
     if key not in _ROWS and key not in _GAME_ROWS and not _book_row_exists(user, key):
         return None
-    records, has_next, number = _slice_page(_ordered(user, key), page)
+    records, has_next, number = _slice_page(
+        _ordered(user, key, year=year if key in _ROWS else None),
+        page,
+    )
+    empty = _EMPTY.get(key)
+    if year_label and key in _ROWS and not records:
+        empty = empty_message(year_label)
     return {
         "key": key,
         "title": _row_title(user, key),
@@ -294,11 +337,11 @@ def row_page(user, key, page):
         "has_next": has_next,
         "next_page": number + 1,
         "back_url": reverse(_row_dashboard(key)),
-        "empty": _EMPTY.get(key),
+        "empty": empty,
     }
 
 
-def _ordered(user, key, *, downloaded=_UNSET):
+def _ordered(user, key, *, downloaded=_UNSET, year=None):
     """Return the ordered queryset for a row, with no length limit.
 
     The dashboard row and its See all page both call this.
@@ -311,12 +354,16 @@ def _ordered(user, key, *, downloaded=_UNSET):
     if kind == "downloaded":
         if downloaded is _UNSET:
             downloaded = _downloaded_list(user)
-        return _downloaded_items(user, downloaded, media_type)
-    if kind == "planning":
-        return _planning_entries(user, media_type)
-    if kind == "new":
-        return _new_episode_shows(user)
-    return _continue_shows(user)
+        queryset = _downloaded_items(user, downloaded, media_type)
+    elif kind == "planning":
+        queryset = _planning_entries(user, media_type)
+    elif kind == "new":
+        queryset = _new_episode_shows(user)
+    else:
+        queryset = _continue_shows(user)
+    if year:
+        return apply_year_filter(queryset, year)
+    return queryset
 
 
 def _slice_page(queryset, page):
@@ -348,16 +395,26 @@ def _downloaded_list(user):
     return _named_list(user, DOWNLOADED_LIST)
 
 
-def _list_row(user, custom_list, media_type, title):
+def _see_all(key, year_label):
+    """Return the See all URL, carrying the active year when there is one."""
+    url = reverse("dashboard_row", args=[key])
+    if year_label:
+        return f"{url}?year={year_label}"
+    return url
+
+
+def _list_row(user, custom_list, media_type, title, *, year=None, year_label=""):
     """Movies or shows in the Downloaded list, highest public score first."""
     key = _key("downloaded", media_type)
     if custom_list is None:
         return {"title": title, "see_all": "", "media_type": media_type, "media": []}
 
-    items = list(_ordered(user, key, downloaded=custom_list)[:ROW_LIMIT])
+    items = list(
+        _ordered(user, key, downloaded=custom_list, year=year)[:ROW_LIMIT],
+    )
     return {
         "title": title,
-        "see_all": reverse("dashboard_row", args=[key]),
+        "see_all": _see_all(key, year_label),
         "media_type": media_type,
         "media": _cards(user, key, items),
     }
@@ -384,13 +441,13 @@ def _downloaded_items(user, custom_list, media_type):
     )
 
 
-def _planning_row(user, media_type, title):
+def _planning_row(user, media_type, title, *, year=None, year_label=""):
     """Tracked Planning titles, highest public score first."""
     key = _key("planning", media_type)
-    media = list(_ordered(user, key)[:ROW_LIMIT])
+    media = list(_ordered(user, key, year=year)[:ROW_LIMIT])
     return {
         "title": title,
-        "see_all": reverse("dashboard_row", args=[key]),
+        "see_all": _see_all(key, year_label),
         "media_type": media_type,
         "media": _cards(user, key, media),
     }
@@ -500,22 +557,22 @@ def _tmdb_status(show):
     return (metadata.get("details") or {}).get("status") or ""
 
 
-def _episode_row(user, key):
+def _episode_row(user, key, *, year=None, year_label=""):
     """One capped TV row. Continue watching and New episodes share this shape."""
-    shows = list(_ordered(user, key)[:ROW_LIMIT])
+    shows = list(_ordered(user, key, year=year)[:ROW_LIMIT])
     return {
         "key": _ROWS[key][0],
         "title": _title(key),
-        "see_all": reverse("dashboard_row", args=[key]),
+        "see_all": _see_all(key, year_label),
         "media_type": MediaTypes.TV.value,
         "media": _cards(user, key, shows),
         "empty": _EMPTY[key],
     }
 
 
-def _continue_row(user):
+def _continue_row(user, *, year=None, year_label=""):
     """In-progress shows with an aired episode still to watch, newest watch first."""
-    return _episode_row(user, "continue-watching")
+    return _episode_row(user, "continue-watching", year=year, year_label=year_label)
 
 
 def continue_watching(user):
@@ -528,9 +585,9 @@ def currently_reading(user):
     return _reading_cards(list(_currently_reading(user)[:ROW_LIMIT]))
 
 
-def _new_episodes_row(user):
+def _new_episodes_row(user, *, year=None, year_label=""):
     """In-progress shows with an aired episode still to watch, newest air date first."""
-    return _episode_row(user, "new-episodes")
+    return _episode_row(user, "new-episodes", year=year, year_label=year_label)
 
 
 def _in_progress_unwatched(user):

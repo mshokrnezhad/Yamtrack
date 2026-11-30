@@ -43,7 +43,9 @@ from app.models import (
     UserMessage,
 )
 from app.providers import manual, services, tmdb
+from app.release_dates import remember_release_date
 from app.templatetags import app_tags
+from app.year_filter import inactive_year, year_context
 from events.models import Event
 from users.models import (
     DateFormatChoices,
@@ -57,6 +59,28 @@ logger = logging.getLogger(__name__)
 PARENT_SEARCH_LIMIT = 20
 
 
+def _home_year(year, section_key):
+    """Release year applies to the in-progress lists on Home."""
+    if section_key == Status.IN_PROGRESS.value:
+        return year["bounds"]
+    return None
+
+
+def _list_year(request, target_user, media_type):
+    """Year control for movie, TV, and season libraries. Saved on your own page."""
+    if media_type not in {
+        MediaTypes.MOVIE.value,
+        MediaTypes.TV.value,
+        MediaTypes.SEASON.value,
+    }:
+        return inactive_year()
+    return year_context(
+        request,
+        save=request.user == target_user,
+        owner=target_user,
+    )
+
+
 @require_GET
 def home(request):
     """Home page with media items in progress and planning."""
@@ -68,6 +92,7 @@ def home(request):
         "home_hide_unreleased",
         None if hide_unreleased_param is None else hide_unreleased_param == "true",
     )
+    year = year_context(request, save=True)
     items_limit = 14
 
     # If this is an HTMX request to load more items for a specific media type
@@ -79,6 +104,7 @@ def home(request):
             items_limit,
             media_type_to_load,
             hide_unreleased=hide_unreleased,
+            year=_home_year(year, section_to_load),
         )
         return render(
             request,
@@ -101,6 +127,7 @@ def home(request):
                 section_key,
                 items_limit,
                 hide_unreleased=hide_unreleased,
+                year=_home_year(year, section_key),
             ),
         )
         for section_key in (Status.IN_PROGRESS.value, Status.PLANNING.value)
@@ -113,6 +140,7 @@ def home(request):
         "sort_choices": HomeSortChoices.choices,
         "hide_unreleased": hide_unreleased,
         "items_limit": items_limit,
+        "year": year,
     }
     return render(request, "app/home.html", context)
 
@@ -177,13 +205,19 @@ def dashboard_view(request):
 @require_GET
 def dashboard_movies(request):
     """Movie rows for the logged-in user."""
+    year = year_context(request, save=True)
     return render(
         request,
         "app/dashboard.html",
         {
             "page_title": _("Movies"),
             "show_refresh": False,
-            "rows": dashboard.build_movie_rows(request.user),
+            "rows": dashboard.build_movie_rows(
+                request.user,
+                year=year["bounds"],
+                year_label=year["value"],
+            ),
+            "year": year,
         },
     )
 
@@ -191,13 +225,19 @@ def dashboard_movies(request):
 @require_GET
 def dashboard_series(request):
     """Series rows for the logged-in user."""
+    year = year_context(request, save=True)
     return render(
         request,
         "app/dashboard.html",
         {
             "page_title": _("Series"),
             "show_refresh": True,
-            "rows": dashboard.build_series_rows(request.user),
+            "rows": dashboard.build_series_rows(
+                request.user,
+                year=year["bounds"],
+                year_label=year["value"],
+            ),
+            "year": year,
         },
     )
 
@@ -233,10 +273,19 @@ def dashboard_books(request):
 @require_GET
 def dashboard_row(request, row_key):
     """One dashboard row, without the ten-item cap."""
-    context = dashboard.row_page(request.user, row_key, request.GET.get("page"))
+    year_row = dashboard.filters_by_year(row_key)
+    year = year_context(request, save=True) if year_row else inactive_year()
+    context = dashboard.row_page(
+        request.user,
+        row_key,
+        request.GET.get("page"),
+        year=year["bounds"] if year_row else None,
+        year_label=year["value"] if year_row else "",
+    )
     if context is None:
         msg = "Dashboard row not found"
         raise Http404(msg)
+    context["year"] = year
     template = "app/dashboard_row.html"
     if request.headers.get("HX-Request"):
         template = "app/components/dashboard_grid_items.html"
@@ -355,6 +404,8 @@ def media_list(request, username, media_type):
     if not status_filter:
         status_filter = MediaStatusChoices.ALL
 
+    year = _list_year(request, target_user, media_type)
+
     # Get media list with filters applied
     media_queryset = BasicMedia.objects.get_media_list(
         user=target_user,
@@ -362,6 +413,7 @@ def media_list(request, username, media_type):
         status_filter=status_filter,
         sort_filter=sort_filter,
         search=search_query,
+        year=year["bounds"],
     )
 
     # Paginate results
@@ -385,6 +437,7 @@ def media_list(request, username, media_type):
         "sort_choices": MediaSortChoices.choices,
         "status_choices": MediaStatusChoices.choices,
         "target_user": target_user,
+        "year": year,
     }
 
     # Handle HTMX requests for partial updates. Soft-navigation requests (e.g.
@@ -678,6 +731,7 @@ def sync_metadata(request, source, media_type, media_id, season_number=None):
                 "image": metadata["image"],
             },
         )
+        remember_release_date(item, metadata)
         title = metadata["title"]
         if season_number:
             title += f" - Season {season_number}"
@@ -841,6 +895,7 @@ def media_save(request):
                 "image": metadata["image"],
             },
         )
+        remember_release_date(item, metadata)
         model = apps.get_model(app_label="app", model_name=media_type)
         instance = model(item=item, user=request.user)
 
@@ -928,6 +983,7 @@ def episode_save(request):
                 "image": season_metadata["image"],
             },
         )
+        remember_release_date(item, season_metadata)
         related_season = Season.objects.create(
             item=item,
             user=request.user,

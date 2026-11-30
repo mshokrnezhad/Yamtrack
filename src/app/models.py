@@ -33,6 +33,7 @@ import events
 import users
 from app import providers
 from app.mixins import CalendarTriggerMixin
+from app.release_dates import remember_release_date
 
 logger = logging.getLogger(__name__)
 
@@ -86,6 +87,7 @@ class Item(CalendarTriggerMixin, models.Model):
     image = models.URLField()  # if add default, custom media entry will show the value
     season_number = models.PositiveIntegerField(null=True, blank=True)
     episode_number = models.PositiveIntegerField(null=True, blank=True)
+    release_date = models.DateField(null=True, blank=True, db_index=True)
 
     class Meta:
         """Meta options for the model."""
@@ -207,6 +209,7 @@ class Item(CalendarTriggerMixin, models.Model):
                     title=tv_metadata["title"],
                     image=tv_metadata["image"],
                 )
+                remember_release_date(tv_item, tv_metadata)
                 logger.info("Created TV item %s for season %s", tv_item, self)
 
             # Process the TV item instead of the season
@@ -331,7 +334,15 @@ class MediaManager(models.Manager):
         """Return list of historical model names."""
         return [f"historical{media_type}" for media_type in MediaTypes.values]
 
-    def get_media_list(self, user, media_type, status_filter, sort_filter, search=None):
+    def get_media_list(
+        self,
+        user,
+        media_type,
+        status_filter,
+        sort_filter,
+        search=None,
+        year=None,
+    ):
         """Get media list based on filters, sorting and search."""
         model = apps.get_model(app_label="app", model_name=media_type)
         queryset = model.objects.filter(user=user.id)
@@ -344,6 +355,11 @@ class MediaManager(models.Manager):
             if any(field.name == "notes" for field in model._meta.get_fields()):
                 search_filter |= Q(notes__icontains=search)
             queryset = queryset.filter(search_filter)
+
+        if year:
+            from app.year_filter import apply_year_filter  # noqa: PLC0415
+
+            queryset = apply_year_filter(queryset, year)
 
         queryset = queryset.annotate(
             repeats=Window(
@@ -540,18 +556,28 @@ class MediaManager(models.Manager):
         sort_by,
         items_limit=None,
         specific_media_type=None,
+        year=None,
     ):
         """Get a home media list for a specific status grouped by media type."""
         list_by_type = {}
         media_types = self._get_media_types_to_process(user, specific_media_type)
+        year_types = {
+            MediaTypes.MOVIE.value,
+            MediaTypes.TV.value,
+            MediaTypes.SEASON.value,
+        }
 
         for media_type in media_types:
             # Get base media list for the requested status
+            type_year = None
+            if year and status == Status.IN_PROGRESS.value and media_type in year_types:
+                type_year = year
             media_list = self.get_media_list(
                 user=user,
                 media_type=media_type,
                 status_filter=status,
                 sort_filter=None,
+                year=type_year,
             )
 
             if not media_list:
@@ -1228,6 +1254,7 @@ class TV(Media):
                     "image": season_metadata["image"],
                 },
             )
+            remember_release_date(item, season_metadata)
             try:
                 season_instance = Season.objects.get(
                     item=item,
@@ -1375,6 +1402,7 @@ class TV(Media):
                         "image": season_data["image"],
                     },
                 )
+                remember_release_date(item, season_data)
 
                 next_unwatched_season = Season(
                     item=item,
@@ -1798,6 +1826,7 @@ class Season(Media):
                     "image": tv_metadata["image"],
                 },
             )
+            remember_release_date(item, tv_metadata)
 
             tv = TV(
                 item=item,
