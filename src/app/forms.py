@@ -22,6 +22,10 @@ from app.models import (
     Season,
     Sources,
 )
+from app.release_dates import (
+    assign_manual_release_date,
+    fill_season_release_from_episode,
+)
 
 
 def get_form_class(media_type):
@@ -118,6 +122,16 @@ class ManualItemForm(forms.ModelForm):
         label=_("Parent Season"),
     )
 
+    release_date = forms.DateField(
+        required=False,
+        label=_("Release date"),
+        help_text=_(
+            "First air date for shows; leave empty for seasons to use the "
+            "earliest episode date or the show's date.",
+        ),
+        widget=forms.DateInput(attrs={"type": "date"}),
+    )
+
     class Meta:
         """Bind form to model."""
 
@@ -128,6 +142,7 @@ class ManualItemForm(forms.ModelForm):
             "image",
             "season_number",
             "episode_number",
+            "release_date",
         ]
 
     def __init__(self, *args, **kwargs):
@@ -147,6 +162,10 @@ class ManualItemForm(forms.ModelForm):
             )
         self.fields["image"].required = False
         self.fields["title"].required = False
+        # _post_clean copies the submitted date onto the instance before save.
+        self._stored_release_date = (
+            self.instance.release_date if self.instance.pk else None
+        )
 
     def clean(self):
         """Validate the form."""
@@ -195,10 +214,12 @@ class ManualItemForm(forms.ModelForm):
         """Save the form and handle manual media ID generation."""
         instance = super().save(commit=False)
         instance.source = Sources.MANUAL.value
+        parent_item = None
 
         if instance.media_type == MediaTypes.SEASON.value:
             parent_tv = self.cleaned_data["parent_tv"]
             instance.media_id = parent_tv.item.media_id
+            parent_item = parent_tv.item
         elif instance.media_type == MediaTypes.EPISODE.value:
             parent_season = self.cleaned_data["parent_season"]
             instance.media_id = parent_season.item.media_id
@@ -206,8 +227,20 @@ class ManualItemForm(forms.ModelForm):
         else:
             instance.media_id = Item.generate_manual_id()
 
+        instance.release_date = assign_manual_release_date(
+            instance,
+            self.cleaned_data.get("release_date"),
+            stored=self._stored_release_date,
+            parent_item=parent_item,
+        )
+
         if commit:
             instance.save()
+            if instance.media_type == MediaTypes.EPISODE.value:
+                fill_season_release_from_episode(
+                    self.cleaned_data["parent_season"].item,
+                    instance,
+                )
         return instance
 
 

@@ -1,3 +1,5 @@
+from datetime import UTC, date, datetime
+
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -17,6 +19,7 @@ from app.forms import (
     TvForm,
 )
 from app.models import TV, Item, MediaTypes, Season, Sources, Status
+from events.models import Event, SentinelDatetime
 
 
 class BasicMediaForm(TestCase):
@@ -508,3 +511,244 @@ class ManualItemFormTest(TestCase):
         self.assertNotEqual(item1.media_id, item2.media_id)
         self.assertTrue(item1.media_id)
         self.assertTrue(item2.media_id)
+
+    def test_release_date_field(self):
+        """The manual form offers an optional date input."""
+        form = ManualItemForm(user=self.user)
+        field = form.fields["release_date"]
+
+        self.assertFalse(field.required)
+        self.assertEqual(field.label, "Release date")
+        self.assertEqual(
+            field.help_text,
+            "First air date for shows; leave empty for seasons to use the "
+            "earliest episode date or the show's date.",
+        )
+        self.assertEqual(field.widget.input_type, "date")
+        rendered = str(form["release_date"])
+        self.assertIn('type="date"', rendered)
+        self.assertIn('name="release_date"', rendered)
+
+    def test_title_year_is_fallback_for_movie_and_show(self):
+        """A trailing year fills a blank movie or show date. A typed date wins."""
+        implied = self._save_manual(MediaTypes.MOVIE.value, "Cafe Corner (1964)")
+        show = self._save_manual(MediaTypes.TV.value, "Show (2001)")
+        untouched = self._save_manual(
+            MediaTypes.MOVIE.value,
+            "Cafe Corner (1964) extra",
+        )
+        posted = self._save_manual(
+            MediaTypes.MOVIE.value,
+            "Cafe Corner (1964)",
+            release_date="1972-03-04",
+        )
+
+        self.assertEqual(implied.release_date, date(1964, 1, 1))
+        self.assertEqual(show.release_date, date(2001, 1, 1))
+        self.assertIsNone(untouched.release_date)
+        self.assertEqual(posted.release_date, date(1972, 3, 4))
+
+    def test_book_does_not_store_release_date(self):
+        """A posted date or a year in the title is not stored for other types."""
+        item = self._save_manual(
+            MediaTypes.BOOK.value,
+            "Manual Book (1964)",
+            release_date="1999-12-31",
+        )
+
+        self.assertIsNone(item.release_date)
+
+    def test_season_without_events_uses_show_date(self):
+        """A blank season date copies the parent show when no events exist."""
+        self.tv_item.release_date = date(1988, 7, 4)
+        self.tv_item.save(update_fields=["release_date"])
+        form = ManualItemForm(
+            data={
+                "media_type": MediaTypes.SEASON.value,
+                "parent_tv": self.tv.id,
+                "season_number": 3,
+            },
+            user=self.user,
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.save().release_date, date(1988, 7, 4))
+
+    def test_season_without_date_uses_earliest_real_event(self):
+        """A blank season date uses the earliest event, ignoring sentinels."""
+        self.tv_item.release_date = date(1990, 1, 1)
+        self.tv_item.save(update_fields=["release_date"])
+        season_item = self._season_item(2)
+        Event.objects.create(
+            item=season_item,
+            content_number=1,
+            datetime=datetime(2011, 1, 1, 12, tzinfo=UTC),
+        )
+        Event.objects.create(
+            item=season_item,
+            content_number=2,
+            datetime=datetime(2010, 4, 2, 12, tzinfo=UTC),
+        )
+        Event.objects.create(
+            item=season_item,
+            content_number=3,
+            datetime=SentinelDatetime.min_datetime(),
+        )
+        Event.objects.create(
+            item=season_item,
+            content_number=4,
+            datetime=SentinelDatetime.max_datetime(),
+        )
+
+        saved = self._save_season(season_item, 2)
+        self.assertEqual(saved.release_date, date(2010, 4, 2))
+
+    def test_season_sentinels_fall_through_to_show(self):
+        """Year 1 and 9999 events are ignored, so the show date is used."""
+        self.tv_item.release_date = date(1984, 2, 3)
+        self.tv_item.save(update_fields=["release_date"])
+        season_item = self._season_item(4)
+        Event.objects.create(
+            item=season_item,
+            content_number=1,
+            datetime=SentinelDatetime.min_datetime(),
+        )
+        Event.objects.create(
+            item=season_item,
+            content_number=2,
+            datetime=SentinelDatetime.max_datetime(),
+        )
+
+        saved = self._save_season(season_item, 4)
+        self.assertEqual(saved.release_date, date(1984, 2, 3))
+
+    def test_blank_release_date_does_not_clear_stored_date(self):
+        """Leaving the field empty keeps a date already stored on the item."""
+        item = self._save_manual(
+            MediaTypes.MOVIE.value,
+            "Stored",
+            release_date="1980-01-02",
+        )
+        form = ManualItemForm(
+            data={
+                "media_type": MediaTypes.MOVIE.value,
+                "title": "Stored (1999)",
+                "release_date": "",
+                "image": item.image,
+            },
+            instance=item,
+            user=self.user,
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+        self.assertEqual(form.save().release_date, date(1980, 1, 2))
+
+    def test_episode_fills_blank_season_from_event(self):
+        """Adding an episode with an air date fills a season that has none."""
+        self.tv_item.release_date = date(1970, 1, 1)
+        self.tv_item.save(update_fields=["release_date"])
+        Event.objects.create(
+            item=self.season_item,
+            content_number=5,
+            datetime=datetime(2012, 8, 9, 12, tzinfo=UTC),
+        )
+        episode = self._save_episode(5)
+
+        self.assertIsNone(episode.release_date)
+        self.season_item.refresh_from_db()
+        self.assertEqual(self.season_item.release_date, date(2012, 8, 9))
+
+    def test_episode_sentinel_does_not_fill_season(self):
+        """A sentinel event does not date the season or copy the show date."""
+        self.tv_item.release_date = date(1970, 1, 1)
+        self.tv_item.save(update_fields=["release_date"])
+        Event.objects.create(
+            item=self.season_item,
+            content_number=6,
+            datetime=SentinelDatetime.max_datetime(),
+        )
+        self._save_episode(6)
+
+        self.season_item.refresh_from_db()
+        self.assertIsNone(self.season_item.release_date)
+
+    def test_episode_does_not_overwrite_season_date(self):
+        """An episode event does not replace a season date that is already set."""
+        self.season_item.release_date = date(1977, 5, 4)
+        self.season_item.save(update_fields=["release_date"])
+        Event.objects.create(
+            item=self.season_item,
+            content_number=7,
+            datetime=datetime(2015, 1, 1, 12, tzinfo=UTC),
+        )
+        self._save_episode(7)
+
+        self.season_item.refresh_from_db()
+        self.assertEqual(self.season_item.release_date, date(1977, 5, 4))
+
+    def test_show_date_does_not_cascade_to_seasons(self):
+        """Setting a show's date leaves seasons that have none unchanged."""
+        form = ManualItemForm(
+            data={
+                "media_type": MediaTypes.TV.value,
+                "title": self.tv_item.title,
+                "release_date": "2005-05-05",
+                "image": self.tv_item.image,
+            },
+            instance=self.tv_item,
+            user=self.user,
+        )
+
+        self.assertTrue(form.is_valid(), form.errors)
+        form.save()
+        self.tv_item.refresh_from_db()
+        self.season_item.refresh_from_db()
+        self.assertEqual(self.tv_item.release_date, date(2005, 5, 5))
+        self.assertIsNone(self.season_item.release_date)
+
+    def _save_manual(self, media_type, title, release_date=""):
+        form = ManualItemForm(
+            data={
+                "media_type": media_type,
+                "title": title,
+                "release_date": release_date,
+            },
+            user=self.user,
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+        return form.save()
+
+    def _season_item(self, season_number):
+        return Item.objects.create(
+            media_id=self.tv_item.media_id,
+            source=Sources.MANUAL.value,
+            media_type=MediaTypes.SEASON.value,
+            title=self.tv_item.title,
+            season_number=season_number,
+            image=self.tv_item.image,
+        )
+
+    def _save_season(self, season_item, season_number):
+        form = ManualItemForm(
+            data={
+                "media_type": MediaTypes.SEASON.value,
+                "parent_tv": self.tv.id,
+                "season_number": season_number,
+            },
+            instance=season_item,
+            user=self.user,
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+        return form.save()
+
+    def _save_episode(self, episode_number):
+        form = ManualItemForm(
+            data={
+                "media_type": MediaTypes.EPISODE.value,
+                "parent_season": self.season.id,
+                "episode_number": episode_number,
+            },
+            user=self.user,
+        )
+        self.assertTrue(form.is_valid(), form.errors)
+        return form.save()

@@ -57,6 +57,10 @@
       },
     
       showField(field) {
+        if (field === 'releaseDate') {
+          return ['movie', 'tv', 'season'].includes(this.mediaType);
+        }
+
         // TV Show fields
         if (this.mediaType === 'tv') {
           return ['title', 'image', 'score', 'status', 'notes'].includes(field);
@@ -252,6 +256,18 @@
             <!-- Hidden error icon template -->
             <div id="error-icon" class="hidden">{% include "app/icons/circle-x.svg" with classes="w-8 h-8 text-red-500" %}</div>
           </div>
+        </div>
+
+        <!-- Release date (Movie, TV, Season) -->
+        <div x-show="showField('releaseDate')">
+          <label class="block text-sm font-medium mb-2 text-gray-300">{% trans "Release date" %}</label>
+          <input class="w-full p-2 bg-[#39404b] rounded-md text-white border border-gray-600 focus:outline-none focus:ring-2 focus:ring-[#4a9eff] appearance-none"
+                 name="release_date"
+                 type="date"
+                 value="">
+          <p class="mt-2 text-xs text-gray-400">
+            {% trans "First air date for shows; leave empty for seasons to use the earliest episode date or the show's date." %}
+          </p>
         </div>
 
         <!-- Score field (TV, Movie, Anime, Manga, Game, Book, Season) -->
