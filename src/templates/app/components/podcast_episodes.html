@@ -1,3 +1,4 @@
+{% load app_tags %}
 {% load i18n %}
 
 <div class="podcast-episodes {% if view_mode == 'tile' %}podcast-tiles{% else %}podcast-list{% endif %} min-w-0">
@@ -10,7 +11,7 @@
                src="{{ media.image }}">
         {% endif %}
         <div class="min-w-0">
-          <h3 class="font-semibold break-words">{{ row.episode.title }}</h3>
+          <h3 class="font-semibold break-words" dir="{{ row.episode.title|text_dir }}">{{ row.episode.title }}</h3>
           <p class="podcast-episode-meta">
             {% if row.episode.release_date %}{{ row.episode.release_date }}{% endif %}
             {% if row.episode.episode_number %}

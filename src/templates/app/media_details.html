@@ -19,7 +19,7 @@
       {# Poster #}
       <div class="w-full md:w-1/4 max-w-62.5 mx-auto md:mx-0">
         <img alt="{{ media.title }}"
-             class="w-full rounded-lg shadow-lg bg-[#2a2f35] object-cover"
+             class="w-full rounded-lg shadow-lg bg-[#2a2f35] aspect-2/3 object-cover"
              src="{{ media.image }}">
 
         <div class="mt-4 relative flex items-stretch"
@@ -95,11 +95,12 @@
       <div class="md:w-3/4 flex flex-col">
         {% if media.media_type == MediaTypes.SEASON.value %}
           <h2 class="text-xl font-semibold cursor-pointer hover:text-indigo-500 transition-colors duration-200 mb-2 text-gray-400 text-center md:text-start">
-            <a href="{% url 'media_details' source=media.source media_type=MediaTypes.TV.value media_id=media.media_id title=media.title|slug %}">{{ media.title }}</a>
+            <a href="{% url 'media_details' source=media.source media_type=MediaTypes.TV.value media_id=media.media_id title=media.title|slug %}"
+               dir="{{ media.title|text_dir }}">{{ media.title }}</a>
           </h2>
 
           <div class="flex flex-col md:flex-row gap-y-4 md:gap-y-0 items-center justify-between mb-6">
-            <h1 class="text-3xl font-bold">{{ media.season_title }}</h1>
+            <h1 class="text-3xl font-bold" dir="{{ media.season_title|text_dir }}">{{ media.season_title }}</h1>
 
             {# Season dropdown #}
             <div class="relative"
@@ -127,7 +128,8 @@
                         {{ tv_season.season_number }}
                       </div>
                       <div class="flex-1 text-left">
-                        <div class="text-sm font-medium">{{ tv_season.season_title }}</div>
+                        <div class="text-sm font-medium"
+                             dir="{{ tv_season.season_title|text_dir }}">{{ tv_season.season_title }}</div>
                         <div class="text-xs text-gray-400">
                           {% blocktrans count count=tv_season.max_progress %}{{ count }} Episode{% plural %}{{ count }} Episodes{% endblocktrans %}
                           {% if tv_season.first_air_date %}• {{ tv_season.first_air_date }}{% endif %}
@@ -140,7 +142,8 @@
             </div>
           </div>
         {% else %}
-          <h1 class="text-3xl font-bold mb-4 text-center md:text-start">{{ media.title }}</h1>
+          <h1 class="text-3xl font-bold mb-4 text-center md:text-start"
+              dir="{{ media.title|text_dir }}">{{ media.title }}</h1>
         {% endif %}
 
         {# Genres #}
@@ -156,7 +159,8 @@
                x-init="$nextTick(() => checkClamp())">
             <p x-ref="synopsisText"
                :class="isExpanded ? '' : '{% if media.media_type == MediaTypes.SEASON.value %}line-clamp-4{% else %}line-clamp-5{% endif %}'"
-               class="text-gray-300 text-pretty">{{ media.synopsis|linebreaksbr|safe }}</p>
+               class="text-gray-300 text-pretty"
+               dir="{{ media.synopsis|text_dir }}">{{ media.synopsis|linebreaksbr|safe }}</p>
             <button x-show="isClamped"
                     @click="isExpanded = !isExpanded"
                     class="text-indigo-400 hover:text-indigo-300 text-sm mt-2 focus:outline-none transition-colors cursor-pointer">
@@ -292,7 +296,8 @@
                 </div>
                 <p x-ref="notesText"
                    :class="isExpanded ? '' : 'line-clamp-3'"
-                   class="text-sm text-gray-300 italic">"{{ current_instance.notes|linebreaksbr }}"</p>
+                   class="text-sm text-gray-300 italic"
+                   dir="{{ current_instance.notes|text_dir }}">"{{ current_instance.notes|linebreaksbr }}"</p>
                 <button x-show="isClamped"
                         @click="isExpanded = !isExpanded"
                         class="text-indigo-400 hover:text-indigo-300 text-xs mt-1 focus:outline-none transition-colors cursor-pointer">
@@ -450,17 +455,29 @@
             {% if related_items %}
               <section class="mb-8"
                        x-show="tab === 'overview' || tab === 'related-{{ forloop.counter }}'">
-                <h2 class="text-xl font-bold mb-4">{{ name|related_section_label }}</h2>
-                <div class="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-4">
-                  {% for result in related_items %}
-                    {# Set active to highlight the current movie in a collection. Avoid TV media, since seasons have same ID as the parent show #}
-                    {% if media_type == MediaTypes.MOVIE.value %}
-                      {% include "app/components/media_card.html" with item=result.item title=result.item.season_title|default:result.item.title media=result.media active=media.media_id|str_equals:result.item.media_id %}
-                    {% else %}
-                      {% include "app/components/media_card.html" with item=result.item title=result.item.season_title|default:result.item.title media=result.media %}
-                    {% endif %}
-                  {% endfor %}
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                  <h2 class="text-xl font-bold">{{ name|related_section_label }}</h2>
+                  {% if media_type == MediaTypes.TV.value and name == "seasons" %}
+                    <div class="flex flex-wrap items-center gap-2">
+                      {% include "app/components/order_toggle.html" with order_mode=seasons_order|default:'asc' asc_url=seasons_asc_url desc_url=seasons_desc_url %}
+                      {% include "app/components/view_toggle.html" with view_mode=seasons_view|default:'tile' list_url=seasons_list_url tile_url=seasons_tile_url %}
+                    </div>
+                  {% endif %}
                 </div>
+                {% if media_type == MediaTypes.TV.value and name == "seasons" %}
+                  {% include "app/components/tv_seasons.html" with related_items=related_items seasons_view=seasons_view|default:'tile' %}
+                {% else %}
+                  <div class="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-4">
+                    {% for result in related_items %}
+                      {# Set active to highlight the current movie in a collection. Avoid TV media, since seasons have same ID as the parent show #}
+                      {% if media_type == MediaTypes.MOVIE.value %}
+                        {% include "app/components/media_card.html" with item=result.item title=result.item.season_title|default:result.item.title media=result.media active=media.media_id|str_equals:result.item.media_id from_grid=True %}
+                      {% else %}
+                        {% include "app/components/media_card.html" with item=result.item title=result.item.season_title|default:result.item.title media=result.media from_grid=True %}
+                      {% endif %}
+                    {% endfor %}
+                  </div>
+                {% endif %}
               </section>
             {% endif %}
           {% endfor %}
@@ -537,7 +554,8 @@
                       <div class="flex-1">
                         <p x-ref="notesText"
                            :class="isExpanded ? '' : 'line-clamp-2'"
-                           class="text-xs text-gray-300 italic">"{{ user_media.notes|linebreaksbr }}"</p>
+                           class="text-xs text-gray-300 italic"
+                           dir="{{ user_media.notes|text_dir }}">"{{ user_media.notes|linebreaksbr }}"</p>
                         <button x-show="isClamped"
                                 @click="isExpanded = !isExpanded"
                                 class="text-indigo-400 hover:text-indigo-300 text-xs mt-1 focus:outline-none transition-colors cursor-pointer">
@@ -554,115 +572,15 @@
 
         {# Episodes List #}
         {% if media.episodes %}
-          {% trans "Unknown air date" as unknown_air_date %}
           <div class="w-full" x-show="tab === 'overview' || tab === 'episodes'">
-            <h2 class="text-xl font-bold mb-4">{% trans "Episodes" %}</h2>
-            <div class="space-y-6">
-              {% for episode in media.episodes %}
-                <div class="bg-[#2a2f35] rounded-lg overflow-hidden shadow-lg">
-                  <div class="flex flex-col md:flex-row"
-                       x-data="{ obfuscated: {% if user.obfuscate_unseen_episodes and not episode.history %} true {% else %} false {% endif %} , hasImage: {% if episode.image != IMG_NONE %} true {% else %} false {% endif %} }">
-                    <img src="{{ IMG_NONE }}"
-                         alt="E{{ episode.episode_number }}"
-                         data-src="{{ episode.image }}"
-                         class="lazyload md:w-64 md:h-40 shrink-0 {% if episode.image != IMG_NONE %}object-cover{% endif %} {% if user.obfuscate_unseen_episodes and not episode.history and episode.image != IMG_NONE %}blur cursor-pointer{% else %}cursor-default{% endif %}"
-                         :class="{ 'blur': obfuscated && hasImage, 'cursor-pointer': obfuscated && hasImage, 'cursor-default': !obfuscated || !hasImage }"
-                         @click="obfuscated = false">
-                    <div class="py-3 flex-1 flex flex-col">
-                      <div class="flex-1">
-                        <div class="flex justify-between items-start mb-2 space-x-2 px-4">
-                          <div>
-                            <h2 class="text-xl font-semibold mb-1 line-clamp-1 {% if user.obfuscate_unseen_episodes and not episode.history %}blur cursor-pointer{% else %}cursor-text{% endif %}"
-                                :class="{ 'blur': obfuscated, 'cursor-pointer': obfuscated, 'cursor-text': !obfuscated }"
-                                @click="obfuscated = false">{{ episode.title }}</h2>
-                            <p class="text-sm text-gray-400">
-                              {% trans "Episode" %} {{ episode.episode_number }} • {{ episode.air_date|iso_date_format:request.user|default_if_none:unknown_air_date }}
-                              {% if episode.runtime %}• {{ episode.runtime }}{% endif %}
-                            </p>
-                          </div>
-                          <div class="flex space-x-2">
-                            {# Track Episode #}
-                            <div x-data="{ trackOpen: false }">
-                              <button @click="trackOpen = true"
-                                      title="{% trans 'Track Episode' %}"
-                                      class="p-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-full transition duration-300 cursor-pointer">
-                                {% if episode.history %}
-                                  {% include "app/icons/eye.svg" with classes="w-4 h-4" %}
-                                {% else %}
-                                  {% include "app/icons/eye-closed.svg" with classes="w-4 h-4" %}
-                                {% endif %}
-                              </button>
-
-                              {% include "app/components/fill_track_episode.html" with request=request media=media episode=episode episode_title=episode.title csrf_token=csrf_token TRACK_TIME=TRACK_TIME only %}
-
-                            </div>
-
-                            {# Lists #}
-                            <div x-data="{ listsOpen: false }">
-                              <button class="p-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full transition duration-300 cursor-pointer"
-                                      title="{% trans 'Add to custom lists' %}"
-                                      hx-get="{% media_view_url 'lists_modal' episode %}"
-                                      hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'
-                                      hx-target="#{% component_id 'lists' episode %}"
-                                      hx-trigger="click once"
-                                      @click="listsOpen = true">
-                                {% include "app/icons/list-add.svg" with classes="w-4 h-4" %}
-                              </button>
-
-                              <div x-show="listsOpen"
-                                   @keydown.escape.window="listsOpen = false"
-                                   class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-                                <div class="w-96 max-h-[90vh] px-4 md:px-0 relative z-60"
-                                     @click.outside="listsOpen = false">
-                                  <div id="{% component_id 'lists' episode %}"></div>
-                                </div>
-                              </div>
-                            </div>
-
-                            {# History #}
-                            <div x-data="{ historyOpen: false }">
-                              <button class="p-2 bg-amber-600 hover:bg-amber-700 text-white rounded-full transition duration-300 cursor-pointer"
-                                      title="{% trans 'View your activity history' %}"
-                                      hx-get="{% media_view_url 'history_modal' episode %}"
-                                      hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'
-                                      hx-target="#{% component_id 'history' episode %}"
-                                      hx-trigger="click once"
-                                      @click="historyOpen = true">
-                                {% include "app/icons/history.svg" with classes="w-4 h-4" %}
-                              </button>
-                              <div x-show="historyOpen"
-                                   @keydown.escape.window="historyOpen = false"
-                                   class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-                                <div class="w-96 max-h-[90vh] px-4 md:px-0 relative z-60"
-                                     @click.outside="historyOpen = false">
-                                  <div id="{% component_id 'history' episode %}"></div>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                        <div class="{% if episode.history %}md:h-[calc(2*1.5rem)]{% else %}md:h-[calc(3*1.5rem)]{% endif %} md:overflow-y-auto px-4">
-                          <p class="text-sm text-gray-300 leading-relaxed text-pretty {% if user.obfuscate_unseen_episodes and not episode.history %}blur cursor-pointer{% else %}cursor-text{% endif %}"
-                             :class="{ 'blur': obfuscated, 'cursor-pointer': obfuscated, 'cursor-text': !obfuscated }"
-                             @click="obfuscated = false">{{ episode.overview }}</p>
-                        </div>
-                      </div>
-                      {% if episode.history %}
-                        <p class="text-xs text-gray-400 mt-2 px-4">
-                          {% trans "Last watched:" %}
-                          {% if episode.history.0.end_date %}
-                            {{ episode.history.0.end_date|datetime_format:user }}
-                          {% else %}
-                            {% trans "No date provided" %}
-                          {% endif %}
-                          {% if episode.history|length > 1 %}• {% blocktrans with watch_count=episode.history|length %}Watched {{ watch_count }} times{% endblocktrans %}{% endif %}
-                        </p>
-                      {% endif %}
-                    </div>
-                  </div>
-                </div>
-              {% endfor %}
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <h2 class="text-xl font-bold">{% trans "Episodes" %}</h2>
+              <div class="flex flex-wrap items-center gap-2">
+                {% include "app/components/order_toggle.html" with order_mode=episodes_order|default:'asc' asc_url=episodes_asc_url desc_url=episodes_desc_url %}
+                {% include "app/components/view_toggle.html" with view_mode=episodes_view|default:'list' list_url=episodes_list_url tile_url=episodes_tile_url %}
+              </div>
             </div>
+            {% include "app/components/tv_episodes.html" %}
           </div>
         {% endif %}
 

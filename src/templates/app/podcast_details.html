@@ -48,7 +48,7 @@
       </div>
 
       <div class="md:w-3/4 min-w-0">
-        <h1 class="text-3xl font-bold mb-3 break-words">{{ media.title }}</h1>
+        <h1 class="text-3xl font-bold mb-3 break-words" dir="{{ media.title|text_dir }}">{{ media.title }}</h1>
         {% if podcast_metadata.author %}
           <p class="mb-1">
             <span class="text-gray-400">{% trans "Author" %}:</span>
@@ -102,7 +102,7 @@
             {% endif %}
           </p>
           {% if current_instance.notes %}
-            <p class="mb-3 whitespace-pre-wrap">{{ current_instance.notes }}</p>
+            <p class="mb-3 whitespace-pre-wrap" dir="{{ current_instance.notes|text_dir }}">{{ current_instance.notes }}</p>
           {% endif %}
         {% endif %}
         {% if podcast_lists %}
@@ -127,7 +127,7 @@
           </div>
         </div>
         {% if media.synopsis %}
-          <p class="text-pretty whitespace-pre-wrap">{{ media.synopsis }}</p>
+          <p class="text-pretty whitespace-pre-wrap" dir="{{ media.synopsis|text_dir }}">{{ media.synopsis }}</p>
         {% endif %}
       </div>
     </div>
@@ -166,7 +166,7 @@
           </p>
         {% endif %}
         {% if current_season %}
-          <h2 class="podcast-season-heading">{{ current_season.label }}</h2>
+          <h2 class="podcast-season-heading" dir="{{ current_season.label|text_dir }}">{{ current_season.label }}</h2>
           <div class="podcast-stats grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
             <div>
               <p class="text-gray-400 text-sm">{% trans "Completed" %}</p>

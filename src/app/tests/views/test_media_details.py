@@ -1,3 +1,4 @@
+from copy import deepcopy
 from unittest.mock import patch
 
 from django.conf import settings
@@ -311,3 +312,205 @@ class MediaDetailsViewTests(TestCase):
         )
 
         self.assertNotContains(response, "h-1.25")
+
+    @patch("app.providers.services.get_media_metadata")
+    def test_detail_poster_and_related_cards_use_portrait_ratio(
+        self, mock_get_metadata
+    ):
+        """Detail posters and related cards use the shared 2:3 portrait frame."""
+        mock_get_metadata.return_value = {
+            "media_id": "238",
+            "title": "Test Movie",
+            "media_type": MediaTypes.MOVIE.value,
+            "source": Sources.TMDB.value,
+            "image": "http://example.com/image.jpg",
+            "synopsis": "Test overview",
+            "related": {
+                "recommendations": [
+                    {
+                        "media_id": "550",
+                        "title": "Fight Club",
+                        "media_type": MediaTypes.MOVIE.value,
+                        "source": Sources.TMDB.value,
+                        "image": "http://example.com/fc.jpg",
+                    },
+                ],
+            },
+        }
+
+        response = self.client.get(
+            reverse(
+                "media_details",
+                kwargs={
+                    "source": Sources.TMDB.value,
+                    "media_type": MediaTypes.MOVIE.value,
+                    "media_id": "238",
+                    "title": "test-movie",
+                },
+            ),
+        )
+
+        self.assertContains(response, "aspect-2/3 object-cover")
+        self.assertContains(response, "aspect-2/3")
+        self.assertNotContains(response, "h-48")
+
+    @patch("app.providers.services.get_media_metadata")
+    def test_tv_seasons_default_to_tile_and_oldest_first(self, mock_get_metadata):
+        """TV seasons default to tiles in chronological order."""
+        metadata = {
+            "media_id": "1668",
+            "title": "Test TV Show",
+            "media_type": MediaTypes.TV.value,
+            "source": Sources.TMDB.value,
+            "image": "http://example.com/show.jpg",
+            "synopsis": "A show",
+            "related": {
+                "seasons": [
+                    {
+                        "media_id": "1668",
+                        "title": "Test TV Show",
+                        "season_title": "Season 2",
+                        "season_number": 2,
+                        "media_type": MediaTypes.SEASON.value,
+                        "source": Sources.TMDB.value,
+                        "image": "http://example.com/s2.jpg",
+                        "max_progress": 10,
+                        "first_air_date": "2002-01-01",
+                    },
+                    {
+                        "media_id": "1668",
+                        "title": "Test TV Show",
+                        "season_title": "Season 1",
+                        "season_number": 1,
+                        "media_type": MediaTypes.SEASON.value,
+                        "source": Sources.TMDB.value,
+                        "image": "http://example.com/s1.jpg",
+                        "max_progress": 12,
+                        "first_air_date": "2001-01-01",
+                    },
+                ],
+            },
+        }
+        mock_get_metadata.side_effect = lambda *_args, **_kwargs: deepcopy(metadata)
+        url = reverse(
+            "media_details",
+            kwargs={
+                "source": Sources.TMDB.value,
+                "media_type": MediaTypes.TV.value,
+                "media_id": "1668",
+                "title": "test-tv-show",
+            },
+        )
+
+        default = self.client.get(url)
+        self.assertContains(default, "seasons_view=list")
+        self.assertContains(default, "aspect-2/3")
+        season_titles = [
+            row["item"]["season_title"]
+            for row in default.context["media"]["related"]["seasons"]
+        ]
+        self.assertEqual(season_titles, ["Season 1", "Season 2"])
+
+        listed = self.client.get(url + "?seasons_view=list")
+        self.assertContains(listed, "tv-season-list")
+        self.assertContains(listed, "Season 1")
+
+        newest = self.client.get(url + "?seasons_order=desc&seasons_view=tile")
+        newest_titles = [
+            row["item"]["season_title"]
+            for row in newest.context["media"]["related"]["seasons"]
+        ]
+        self.assertEqual(newest_titles, ["Season 2", "Season 1"])
+        self.assertContains(newest, "seasons_view=tile")
+        self.assertContains(newest, "seasons_order=desc")
+
+    @patch("app.services.dominant_color._load_image_bytes", return_value=None)
+    @patch("app.providers.services.get_media_metadata")
+    @patch("app.providers.tmdb.process_episodes")
+    def test_tv_episodes_list_tile_and_order_toggles(
+        self,
+        mock_process_episodes,
+        mock_get_metadata,
+        _mock_image,
+    ):
+        """Season pages default to a compact list and chronological episodes."""
+        mock_get_metadata.return_value = {
+            "title": "Test TV Show",
+            "media_id": "1668",
+            "source": Sources.TMDB.value,
+            "media_type": MediaTypes.TV.value,
+            "image": "http://example.com/image.jpg",
+            "season/1": {
+                "title": "Season 1",
+                "season_title": "Season 1",
+                "media_id": "1668",
+                "media_type": MediaTypes.SEASON.value,
+                "source": Sources.TMDB.value,
+                "season_number": 1,
+                "image": "http://example.com/season.jpg",
+                "episodes": [],
+            },
+        }
+        mock_process_episodes.return_value = [
+            {
+                "media_id": "1668",
+                "source": Sources.TMDB.value,
+                "media_type": MediaTypes.EPISODE.value,
+                "season_number": 1,
+                "episode_number": 1,
+                "title": "Pilot",
+                "air_date": "2023-01-01",
+                "image": "http://example.com/e1.jpg",
+                "overview": "First",
+                "runtime": "22m",
+                "history": [],
+            },
+            {
+                "media_id": "1668",
+                "source": Sources.TMDB.value,
+                "media_type": MediaTypes.EPISODE.value,
+                "season_number": 1,
+                "episode_number": 2,
+                "title": "Second",
+                "air_date": "2023-01-08",
+                "image": "http://example.com/e2.jpg",
+                "overview": "Next",
+                "runtime": "22m",
+                "history": [],
+            },
+        ]
+        url = reverse(
+            "season_details",
+            kwargs={
+                "source": Sources.TMDB.value,
+                "media_id": "1668",
+                "title": "test-tv-show",
+                "season_number": 1,
+            },
+        )
+
+        default = self.client.get(url)
+        self.assertContains(default, "tv-episode-list")
+        self.assertContains(default, "episodes_view=tile")
+        self.assertEqual(
+            [episode["title"] for episode in default.context["media"]["episodes"]],
+            ["Pilot", "Second"],
+        )
+        self.assertContains(default, "Track Episode")
+
+        newest = self.client.get(url + "?episodes_order=desc")
+        self.assertEqual(
+            [episode["title"] for episode in newest.context["media"]["episodes"]],
+            ["Second", "Pilot"],
+        )
+        self.assertContains(newest, "episodes_view=list")
+
+        tiles = self.client.get(url + "?episodes_view=tile")
+        self.assertContains(tiles, "tv-episode-tiles")
+        self.assertContains(tiles, "episode-tile-poster")
+        self.assertContains(tiles, "aspect-2/3")
+        self.assertContains(tiles, "episode-tile-still")
+        self.assertContains(tiles, "object-contain")
+        self.assertContains(tiles, "background-color:")
+        self.assertContains(tiles, "Track Episode")
+        self.assertContains(tiles, "episodes_order=asc")

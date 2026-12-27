@@ -1,0 +1,57 @@
+{% load app_tags %}
+{% load i18n %}
+
+<div class="flex space-x-2 shrink-0">
+  <div x-data="{ trackOpen: false }">
+    <button @click="trackOpen = true"
+            title="{% trans 'Track Episode' %}"
+            class="p-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-full transition duration-300 cursor-pointer">
+      {% if episode.history %}
+        {% include "app/icons/eye.svg" with classes="w-4 h-4" %}
+      {% else %}
+        {% include "app/icons/eye-closed.svg" with classes="w-4 h-4" %}
+      {% endif %}
+    </button>
+    {% include "app/components/fill_track_episode.html" with request=request media=media episode=episode episode_title=episode.title csrf_token=csrf_token TRACK_TIME=TRACK_TIME only %}
+  </div>
+
+  <div x-data="{ listsOpen: false }">
+    <button class="p-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full transition duration-300 cursor-pointer"
+            title="{% trans 'Add to custom lists' %}"
+            hx-get="{% media_view_url 'lists_modal' episode %}"
+            hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'
+            hx-target="#{% component_id 'lists' episode %}"
+            hx-trigger="click once"
+            @click="listsOpen = true">
+      {% include "app/icons/list-add.svg" with classes="w-4 h-4" %}
+    </button>
+    <div x-show="listsOpen"
+         @keydown.escape.window="listsOpen = false"
+         class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+      <div class="w-96 max-h-[90vh] px-4 md:px-0 relative z-60"
+           @click.outside="listsOpen = false">
+        <div id="{% component_id 'lists' episode %}"></div>
+      </div>
+    </div>
+  </div>
+
+  <div x-data="{ historyOpen: false }">
+    <button class="p-2 bg-amber-600 hover:bg-amber-700 text-white rounded-full transition duration-300 cursor-pointer"
+            title="{% trans 'View your activity history' %}"
+            hx-get="{% media_view_url 'history_modal' episode %}"
+            hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'
+            hx-target="#{% component_id 'history' episode %}"
+            hx-trigger="click once"
+            @click="historyOpen = true">
+      {% include "app/icons/history.svg" with classes="w-4 h-4" %}
+    </button>
+    <div x-show="historyOpen"
+         @keydown.escape.window="historyOpen = false"
+         class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+      <div class="w-96 max-h-[90vh] px-4 md:px-0 relative z-60"
+           @click.outside="historyOpen = false">
+        <div id="{% component_id 'history' episode %}"></div>
+      </div>
+    </div>
+  </div>
+</div>

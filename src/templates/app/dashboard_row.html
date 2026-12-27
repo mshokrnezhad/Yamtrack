@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load app_tags %}
 {% load i18n %}
 
 {% block title %}
@@ -8,15 +9,20 @@
 {% block content %}
   <div class="space-y-6">
     <div class="flex flex-wrap items-center justify-between gap-4">
-      <h1 class="text-3xl font-bold">{{ title }}</h1>
+      <h1 class="text-3xl font-bold" dir="{{ title|text_dir }}">{{ title }}</h1>
       <div class="flex flex-wrap items-center gap-3">
+        {% include "app/components/view_toggle.html" with view_mode=view_mode|default:'tile' list_url=list_url tile_url=tile_url %}
         {% include "app/components/year_filter.html" %}
         <a href="{{ back_url }}"
            class="shrink-0 text-sm text-indigo-400 hover:text-indigo-300">{% trans "Dashboard" %}</a>
       </div>
     </div>
     {% if entries %}
-      <div class="media-grid">{% include "app/components/dashboard_grid_items.html" %}</div>
+      {% if view_mode == "list" %}
+        <div class="dashboard-list space-y-3">{% include "app/components/dashboard_list_items.html" %}</div>
+      {% else %}
+        <div class="media-grid">{% include "app/components/dashboard_grid_items.html" %}</div>
+      {% endif %}
       <div id="loading-indicator" class="htmx-indicator text-center pt-8">
         <div class="inline-flex justify-center items-center">
           <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-500"></div>

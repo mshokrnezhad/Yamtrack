@@ -1,0 +1,8 @@
+{% load i18n %}
+
+<div class="podcast-view-toggle">
+  <a href="{{ list_url }}"
+     class="podcast-filter {% if view_mode == 'list' %}is-active{% endif %}">{% trans "List" %}</a>
+  <a href="{{ tile_url }}"
+     class="podcast-filter {% if view_mode == 'tile' %}is-active{% endif %}">{% trans "Tile" %}</a>
+</div>

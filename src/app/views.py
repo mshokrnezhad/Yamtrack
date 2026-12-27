@@ -59,6 +59,7 @@ from app.podcasts import (
 )
 from app.providers import manual, services, tmdb
 from app.release_dates import remember_release_date
+from app.services.dominant_color import attach_episode_colors
 from app.services.podcast_rss import refresh_item as refresh_podcast_rss
 from app.templatetags import app_tags
 from app.year_filter import inactive_year, year_context
@@ -73,6 +74,60 @@ from users.models import (
 
 logger = logging.getLogger(__name__)
 PARENT_SEARCH_LIMIT = 20
+VIEW_CHOICES = {"list", "tile"}
+ORDER_CHOICES = {"asc", "desc"}
+
+
+def _query_choice(request, name, allowed, default):
+    """Return a GET value when it is allowed, otherwise ``default``."""
+    value = request.GET.get(name) or default
+    return value if value in allowed else default
+
+
+def _query_url(request, **updates):
+    """Return the current path with selected query parameters replaced."""
+    params = request.GET.copy()
+    params.pop("page", None)
+    for key, value in updates.items():
+        if value in (None, ""):
+            params.pop(key, None)
+        else:
+            params[key] = value
+    query = params.urlencode()
+    return f"{request.path}?{query}" if query else request.path
+
+
+def _season_number(row):
+    """Return a related season's number for chronological sorting."""
+    item = row.get("item", row) if isinstance(row, dict) else row
+    if isinstance(item, dict):
+        return item.get("season_number") or 0
+    return getattr(item, "season_number", 0) or 0
+
+
+def _sort_related_seasons(media_metadata, order):
+    """Sort a TV show's related seasons oldest-first or newest-first."""
+    related = media_metadata.get("related") or {}
+    seasons = related.get("seasons")
+    if not seasons:
+        return
+    media_metadata["related"] = {
+        **related,
+        "seasons": sorted(
+            seasons,
+            key=_season_number,
+            reverse=order == "desc",
+        ),
+    }
+
+
+def _sort_episodes(episodes, order):
+    """Return episodes in chronological or reverse chronological order."""
+    return sorted(
+        episodes,
+        key=lambda episode: episode.get("episode_number") or 0,
+        reverse=order == "desc",
+    )
 
 
 def _home_year(year, section_key):
@@ -316,9 +371,16 @@ def dashboard_row(request, row_key):
         msg = "Dashboard row not found"
         raise Http404(msg)
     context["year"] = year
+    view_mode = _query_choice(request, "view", VIEW_CHOICES, "tile")
+    context["view_mode"] = view_mode
+    context["list_url"] = _query_url(request, view="list")
+    context["tile_url"] = _query_url(request, view="tile")
     template = "app/dashboard_row.html"
     if request.headers.get("HX-Request"):
-        template = "app/components/dashboard_grid_items.html"
+        if view_mode == "list":
+            template = "app/components/dashboard_list_items.html"
+        else:
+            template = "app/components/dashboard_grid_items.html"
     return render(request, template, context)
 
 
@@ -563,6 +625,11 @@ def media_details(request, source, media_type, media_id, title):  # noqa: ARG001
                     )
                 )
 
+    seasons_view = _query_choice(request, "seasons_view", VIEW_CHOICES, "tile")
+    seasons_order = _query_choice(request, "seasons_order", ORDER_CHOICES, "asc")
+    if media_type == MediaTypes.TV.value:
+        _sort_related_seasons(media_metadata, seasons_order)
+
     if media_type in ["tv", "movie"]:
         watch_providers = tmdb.filter_providers(
             media_metadata.get("providers"), request.user.watch_provider_region
@@ -583,6 +650,12 @@ def media_details(request, source, media_type, media_id, title):  # noqa: ARG001
             media_type,
             media_id,
         ),
+        "seasons_view": seasons_view,
+        "seasons_order": seasons_order,
+        "seasons_list_url": _query_url(request, seasons_view="list"),
+        "seasons_tile_url": _query_url(request, seasons_view="tile"),
+        "seasons_asc_url": _query_url(request, seasons_order="asc"),
+        "seasons_desc_url": _query_url(request, seasons_order="desc"),
     }
     if media_type == MediaTypes.PODCAST.value:
         context.update(_podcast_detail_context(request, media_id, source))
@@ -628,6 +701,15 @@ def season_details(request, source, media_id, title, season_number):  # noqa: AR
             episodes_in_db,
         )
 
+    episodes_view = _query_choice(request, "episodes_view", VIEW_CHOICES, "list")
+    episodes_order = _query_choice(request, "episodes_order", ORDER_CHOICES, "asc")
+    season_metadata["episodes"] = _sort_episodes(
+        season_metadata.get("episodes") or [],
+        episodes_order,
+    )
+    if episodes_view == "tile":
+        attach_episode_colors(season_metadata["episodes"])
+
     # Enrich related items with user tracking data
     if season_metadata.get("related"):
         for section_name, related_items in season_metadata["related"].items():
@@ -656,6 +738,12 @@ def season_details(request, source, media_id, title, season_number):  # noqa: AR
             MediaTypes.SEASON.value,
             media_id,
         ),
+        "episodes_view": episodes_view,
+        "episodes_order": episodes_order,
+        "episodes_list_url": _query_url(request, episodes_view="list"),
+        "episodes_tile_url": _query_url(request, episodes_view="tile"),
+        "episodes_asc_url": _query_url(request, episodes_order="asc"),
+        "episodes_desc_url": _query_url(request, episodes_order="desc"),
     }
     return render(request, "app/media_details.html", context)
 

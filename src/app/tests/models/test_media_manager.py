@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
@@ -546,6 +546,55 @@ class MediaManagerTests(TestCase):
 
         self.assertEqual(media_list.first(), self.anime)
         self.assertEqual(media_list.last(), anime2)
+
+    def test_get_media_list_sort_by_release_date(self):
+        """Release Date sorts newest first and leaves undated titles last."""
+        manager = MediaManager()
+        self.movie_item.release_date = date(1999, 10, 15)
+        self.movie_item.save(update_fields=["release_date"])
+
+        newer_item = Item.objects.create(
+            media_id="551",
+            source=Sources.TMDB.value,
+            media_type=MediaTypes.MOVIE.value,
+            title="Newer Movie",
+            image="http://example.com/newer.jpg",
+            release_date=date(2020, 1, 1),
+        )
+        undated_item = Item.objects.create(
+            media_id="552",
+            source=Sources.TMDB.value,
+            media_type=MediaTypes.MOVIE.value,
+            title="Undated Movie",
+            image="http://example.com/undated.jpg",
+        )
+        Movie.objects.create(
+            item=newer_item,
+            user=self.user,
+            status=Status.COMPLETED.value,
+            score=5,
+        )
+        Movie.objects.create(
+            item=undated_item,
+            user=self.user,
+            status=Status.COMPLETED.value,
+            score=4,
+        )
+
+        media_list = list(
+            manager.get_media_list(
+                user=self.user,
+                media_type=MediaTypes.MOVIE.value,
+                status_filter=MediaStatusChoices.ALL,
+                sort_filter="release_date",
+            ),
+        )
+
+        self.assertEqual(
+            [media.item.title for media in media_list],
+            ["Newer Movie", "Fight Club", "Undated Movie"],
+        )
+        self.assertEqual(self.user.movie_sort, "score")
 
     def test_get_media_types_to_process(self):
         """Test the _get_media_types_to_process method."""

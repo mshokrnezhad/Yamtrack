@@ -746,6 +746,43 @@ class DashboardRowTests(TestCase):
         self.assertNotContains(nxt, "<h1")
         self.assertContains(nxt, f"Plan {PAGE_SIZE:02d}")
 
+    def test_see_all_list_and_tile_toggle_keeps_year_and_pagination(self):
+        """See all defaults to tiles and keeps year plus page on the other view."""
+        self.client.login(username="dash", password="test-pass")  # noqa: S106
+        for number in range(PAGE_SIZE + 1):
+            item = self._movie_item(f"v{number}", f"View movie {number:02d}")
+            item.release_date = timezone.now().date().replace(year=2020)
+            item.save(update_fields=["release_date"])
+            self._score(item, PAGE_SIZE + 1 - number, votes=5000)
+            Movie.objects.create(
+                item=item,
+                user=self.user,
+                status=Status.PLANNING.value,
+            )
+
+        url = reverse("dashboard_row", args=["top-planning-movies"])
+        tile = self.client.get(url + "?year=2020")
+        self.assertEqual(tile.status_code, 200)
+        self.assertEqual(tile.context["view_mode"], "tile")
+        self.assertContains(tile, "view=list")
+        self.assertContains(tile, "media-grid")
+        self.assertContains(tile, "year=2020")
+        self.assertContains(tile, "page=2")
+        self.assertContains(tile, "view=tile")
+
+        listing = self.client.get(url + "?year=2020&view=list")
+        self.assertEqual(listing.context["view_mode"], "list")
+        self.assertContains(listing, "dashboard-list")
+        self.assertContains(listing, "year=2020")
+        self.assertContains(listing, "view=list")
+
+        nxt = self.client.get(
+            url + "?page=2&view=list&year=2020",
+            HTTP_HX_REQUEST="true",
+        )
+        self.assertContains(nxt, "View movie")
+        self.assertNotContains(nxt, "<h1")
+
     def _titles(self, row):
         return [entry.item.title for entry in row["media"]]
 

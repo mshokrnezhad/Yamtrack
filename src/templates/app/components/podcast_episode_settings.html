@@ -1,7 +1,8 @@
+{% load app_tags %}
 {% load i18n %}
 
 <article class="podcast-episode-settings min-w-0">
-  <h2 class="podcast-episode-title">{{ selected_episode.episode.title }}</h2>
+  <h2 class="podcast-episode-title" dir="{{ selected_episode.episode.title|text_dir }}">{{ selected_episode.episode.title }}</h2>
   <p class="podcast-episode-meta">
     {% if selected_episode.episode.release_date %}{{ selected_episode.episode.release_date }}{% endif %}
     {% if selected_episode.episode.season_number %}
@@ -18,7 +19,8 @@
     </p>
   {% endif %}
   {% if selected_episode.episode.description %}
-    <p class="podcast-episode-description">{{ selected_episode.episode.description }}</p>
+    <p class="podcast-episode-description"
+       dir="{{ selected_episode.episode.description|text_dir }}">{{ selected_episode.episode.description }}</p>
   {% endif %}
 
   <form method="post"
@@ -61,17 +63,20 @@
     </label>
     <label class="podcast-field-notes">
       {% trans "Notes" %}
-      <input type="text" name="notes" value="{{ selected_episode.notes }}">
+      <input type="text"
+             name="notes"
+             value="{{ selected_episode.notes }}"
+             dir="{{ selected_episode.notes|text_dir }}">
     </label>
     <div class="podcast-form-actions">
       <div class="podcast-form-flags">
-        <label>
+        <label class="podcast-flag">
           <input type="checkbox" name="is_favorite" {% if selected_episode.is_favorite %}checked{% endif %}>
-          {% trans "Favorite" %}
+          <span>{% trans "Favorite" %}</span>
         </label>
-        <label>
+        <label class="podcast-flag">
           <input type="checkbox" name="is_downloaded" {% if selected_episode.is_downloaded %}checked{% endif %}>
-          {% trans "Downloaded" %}
+          <span>{% trans "Downloaded" %}</span>
         </label>
       </div>
       <button type="submit" class="podcast-refresh podcast-save">{% trans "Save episode" %}</button>

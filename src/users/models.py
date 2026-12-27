@@ -45,6 +45,7 @@ class MediaSortChoices(models.TextChoices):
     PROGRESS = "progress", _("Progress")
     START_DATE = "start_date", _("Start Date")
     END_DATE = "end_date", _("End Date")
+    RELEASE_DATE = "release_date", _("Release Date")
 
 
 class MediaStatusChoices(models.TextChoices):

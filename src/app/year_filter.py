@@ -23,6 +23,7 @@ PRESERVE_KEYS = (
     "q",
     "type",
     "hide_unreleased",
+    "view",
 )
 _YEAR = r"\d{4}"
 _SINGLE = re.compile(rf"^{_YEAR}$")

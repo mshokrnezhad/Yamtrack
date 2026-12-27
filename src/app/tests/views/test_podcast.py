@@ -386,3 +386,12 @@ class PodcastViewTests(TestCase):
         self.assertEqual(tracking.notes, "halfway")
         self.assertTrue(tracking.is_favorite)
         self.assertTrue(tracking.is_downloaded)
+
+    def test_favorite_and_downloaded_checkboxes_sit_beside_labels(self):
+        """Favorite and Downloaded keep the checkbox on the same line as the label."""
+        response = self.client.get(self.detail_url + f"?episode={self.episode.id}")
+        self.assertContains(response, 'class="podcast-flag"')
+        self.assertContains(response, 'name="is_favorite"')
+        self.assertContains(response, 'name="is_downloaded"')
+        self.assertContains(response, "Favorite")
+        self.assertContains(response, "Downloaded")

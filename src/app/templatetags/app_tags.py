@@ -52,6 +52,48 @@ def public_rating_text(media):
     return format_public_value(media.public_rating)
 
 
+_RTL_RANGES = (
+    (0x0600, 0x06FF),
+    (0x0750, 0x077F),
+    (0x08A0, 0x08FF),
+    (0xFB50, 0xFDFF),
+    (0xFE70, 0xFEFF),
+)
+
+
+def _is_rtl_char(char):
+    """Return whether ``char`` is Persian or Arabic script."""
+    code = ord(char)
+    return any(start <= code <= end for start, end in _RTL_RANGES)
+
+
+def _is_ltr_char(char):
+    """Return whether ``char`` is a Latin or other left-to-right letter."""
+    return char.isalpha() and not _is_rtl_char(char)
+
+
+@register.filter
+def text_dir(value):
+    """Return ``rtl`` for Persian/Arabic text and ``ltr`` otherwise."""
+    if value is None:
+        return "ltr"
+    text = str(value).strip()
+    if not text:
+        return "ltr"
+
+    rtl_count = sum(1 for char in text if _is_rtl_char(char))
+    ltr_count = sum(1 for char in text if _is_ltr_char(char))
+    if rtl_count and rtl_count >= ltr_count:
+        return "rtl"
+
+    for char in text:
+        if _is_rtl_char(char):
+            return "rtl"
+        if _is_ltr_char(char):
+            return "ltr"
+    return "ltr"
+
+
 @register.filter
 def no_underscore(arg1):
     """Return the title case of the string."""

@@ -1,3 +1,4 @@
+{% load app_tags %}
 {% load i18n %}
 
 <div class="podcast-seasons {% if view_mode == 'tile' %}podcast-tiles{% else %}podcast-list{% endif %}">
@@ -8,7 +9,7 @@
            class="podcast-poster aspect-2/3 object-cover"
            src="{{ media.image }}">
       <div class="podcast-season-body min-w-0">
-        <h2 class="podcast-season-label">{{ season.label }}</h2>
+        <h2 class="podcast-season-label" dir="{{ season.label|text_dir }}">{{ season.label }}</h2>
         <p class="podcast-season-counts">
           {% trans "Completed" %} {{ season.completed }}
           · {% trans "In progress" %} {{ season.in_progress }}

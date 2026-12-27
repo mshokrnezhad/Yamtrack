@@ -595,3 +595,13 @@ class AppTagsTests(TestCase):
             result,
             '<code class="text-indigo-400">&lt;URLS&gt;</code>',
         )
+
+    def test_text_dir_persian_english_and_empty(self):
+        """Persian text is RTL; English, empty, and None stay LTR."""
+        self.assertEqual(app_tags.text_dir("سلام دنیا"), "rtl")
+        self.assertEqual(app_tags.text_dir("Hello world"), "ltr")
+        self.assertEqual(app_tags.text_dir("12 سلام دنیا"), "rtl")
+        self.assertEqual(app_tags.text_dir("Episode سلام دنیا امروز"), "rtl")
+        self.assertEqual(app_tags.text_dir("سلام Hello"), "rtl")
+        self.assertEqual(app_tags.text_dir(""), "ltr")
+        self.assertEqual(app_tags.text_dir(None), "ltr")

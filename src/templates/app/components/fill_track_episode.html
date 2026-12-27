@@ -23,7 +23,8 @@
                class="w-20 h-20 rounded object-cover shrink-0"
                src="{{ episode.image }}">
           <div>
-            <h3 class="text-lg font-semibold mb-1 line-clamp-1">{{ episode_title }}</h3>
+            <h3 class="text-lg font-semibold mb-1 line-clamp-1"
+                dir="{{ episode_title|text_dir }}">{{ episode_title }}</h3>
             <p class="text-sm text-gray-400">{% blocktrans with episode_number=episode.episode_number %}Episode {{ episode_number }}{% endblocktrans %}</p>
             {% if episode.history %}
               {% if episode.history|length == 1 %}
@@ -118,6 +119,7 @@
                     id="episode-notes-{{ episode.episode_number }}"
                     rows="3"
                     name="notes"
+                    dir="auto"
                     placeholder="{% trans 'Add any notes or comments...' %}"></textarea>
         </div>
 

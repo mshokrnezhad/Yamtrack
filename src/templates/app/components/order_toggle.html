@@ -1,0 +1,8 @@
+{% load i18n %}
+
+<div class="podcast-view-toggle">
+  <a href="{{ asc_url }}"
+     class="podcast-filter {% if order_mode == 'asc' %}is-active{% endif %}">{% trans "Oldest first" %}</a>
+  <a href="{{ desc_url }}"
+     class="podcast-filter {% if order_mode == 'desc' %}is-active{% endif %}">{% trans "Newest first" %}</a>
+</div>

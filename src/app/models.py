@@ -511,7 +511,7 @@ class MediaManager(models.Manager):
         # Default to generic sorting
         return self._sort_generic_media_list(queryset, sort_filter)
 
-    def _sort_generic_media_list(self, queryset, sort_filter):
+    def _sort_generic_media_list(self, queryset, sort_filter):  # noqa: PLR0911
         """Apply generic sorting logic for all media types."""
         if sort_filter == "public_rating":
             return queryset.order_by(
@@ -530,6 +530,12 @@ class MediaManager(models.Manager):
             # For other date fields, sort descending (latest first)
             return queryset.order_by(
                 models.F(sort_filter).desc(nulls_last=True),
+                models.functions.Lower("item__title"),
+            )
+
+        if sort_filter == "release_date":
+            return queryset.order_by(
+                models.F("item__release_date").desc(nulls_last=True),
                 models.functions.Lower("item__title"),
             )
 

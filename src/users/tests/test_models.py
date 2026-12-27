@@ -9,6 +9,7 @@ from django_celery_results.models import TaskResult
 
 from users.models import (
     HomeSortChoices,
+    MediaSortChoices,
     MediaTypes,
     QuickWatchDateChoices,
     WeekStartDayChoices,
@@ -478,3 +479,19 @@ class UserSelectableMediaTypesTests(TestCase):
                 MediaTypes.PODCAST.value,
             ],
         )
+
+
+class MediaSortChoicesTests(TestCase):
+    """Release Date is an allowed library sort, and defaults stay put."""
+
+    def test_release_date_is_a_choice_and_defaults_are_unchanged(self):
+        """Users can pick Release Date without changing the score default."""
+        self.assertIn(MediaSortChoices.RELEASE_DATE, MediaSortChoices)
+        user = get_user_model().objects.create_user(
+            username="sorter",
+            password="12345",  # noqa: S106
+        )
+        self.assertEqual(user.movie_sort, MediaSortChoices.SCORE)
+        self.assertEqual(user.tv_sort, MediaSortChoices.SCORE)
+        result = user.update_preference("movie_sort", MediaSortChoices.RELEASE_DATE)
+        self.assertEqual(result, MediaSortChoices.RELEASE_DATE)

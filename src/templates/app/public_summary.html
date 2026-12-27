@@ -64,7 +64,9 @@
                        data-src="{{ entry.item.image }}"
                        src="{{ IMG_NONE }}">
                   <div class="nb-public-card-body">
-                    <p class="nb-public-card-title" title="{{ entry.item.title }}">{{ entry.item.title }}</p>
+                    <p class="nb-public-card-title"
+                       title="{{ entry.item.title }}"
+                       dir="{{ entry.item.title|text_dir }}">{{ entry.item.title }}</p>
                     {% if entry.detail %}<p class="nb-public-card-meta">{{ entry.detail }}</p>{% endif %}
                   </div>
                 </div>
@@ -93,7 +95,9 @@
                     {% endif %}
                   </div>
                   <div class="nb-public-card-body">
-                    <p class="nb-public-card-title" title="{{ media.item.title }}">{{ media.item.title }}</p>
+                    <p class="nb-public-card-title"
+                       title="{{ media.item.title }}"
+                       dir="{{ media.item.title|text_dir }}">{{ media.item.title }}</p>
                     <p class="nb-public-card-meta">{{ media.item.media_type|media_type_readable }} · {{ media.finished_at|date:"M Y" }}</p>
                   </div>
                 </div>
@@ -120,7 +124,9 @@
                     <span class="nb-score">★ {{ media.formatted_score }}</span>
                   </div>
                   <div class="nb-public-card-body">
-                    <p class="nb-public-card-title" title="{{ media.item.title }}">{{ media.item.title }}</p>
+                    <p class="nb-public-card-title"
+                       title="{{ media.item.title }}"
+                       dir="{{ media.item.title|text_dir }}">{{ media.item.title }}</p>
                     <p class="nb-public-card-meta">{{ media.item.media_type|media_type_readable }}</p>
                   </div>
                 </div>
