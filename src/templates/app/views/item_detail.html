@@ -4,8 +4,7 @@
 {% load i18n %}
 
 {% block title %}
-  {{ media.title }}
-  {% if media.media_type == MediaTypes.SEASON.value %}S{{ media.season_number }}{% endif %}
+  {% if media.episode_title %}{{ media.episode_title }}{% elif selected_episode %}{{ selected_episode.episode.title }}{% else %}{{ media.title }}{% endif %}
   - Yamtrack
 {% endblock title %}
 
@@ -13,16 +12,41 @@
   {% trans "Unknown" as unknown_label %}
   {% trans "Show less" as show_less_label %}
   {% trans "Read more" as read_more_label %}
-  <div x-data="{ tab: 'overview' }">
+  <div class="detail-page item-detail min-w-0" x-data="{ tab: 'overview' }">
+    {% if back_url %}
+      <p class="podcast-back detail-back">
+        <a href="{{ back_url }}">{{ back_label }}</a>
+        {% if prev_episode_url %}
+          · <a href="{{ prev_episode_url }}">{% trans "Previous" %}</a>
+        {% endif %}
+        {% if next_episode_url %}
+          · <a href="{{ next_episode_url }}">{% trans "Next" %}</a>
+        {% endif %}
+      </p>
+    {% endif %}
     {# Top section #}
-    <div class="flex flex-col md:flex-row gap-8 md:gap-10 mb-12 md:mb-8">
+    <div class="detail-hero flex flex-col md:flex-row gap-8 md:gap-10 mb-12 md:mb-8">
       {# Poster #}
-      <div class="w-full md:w-1/4 max-w-62.5 mx-auto md:mx-0">
-        <img alt="{{ media.title }}"
-             class="w-full rounded-lg shadow-lg bg-[#2a2f35] aspect-2/3 object-cover"
-             src="{{ media.image }}">
+      <div class="detail-poster w-full md:w-1/4 max-w-62.5 mx-auto md:mx-0">
+        {% if capabilities.episode_tile_mode == "dominant_color_centered" and media.media_type == MediaTypes.EPISODE.value %}
+          <div class="episode-tile-poster aspect-2/3"
+               style="background-color: {{ media.dominant_color|default:'#242830' }}">
+            <img alt="{{ media.episode_title|default:media.title }}"
+                 class="episode-tile-still object-contain"
+                 src="{{ media.image }}">
+          </div>
+        {% else %}
+          <img alt="{{ media.episode_title|default:media.title }}"
+               class="w-full rounded-lg shadow-lg bg-[#2a2f35] aspect-2/3 object-cover"
+               src="{{ media.image }}">
+        {% endif %}
 
-        <div class="mt-4 relative flex items-stretch"
+        {% if media.media_type == MediaTypes.EPISODE.value and episode %}
+          <div class="detail-actions mt-4">
+            {% include "app/components/tv_episode_actions.html" with episode=episode media=season_media %}
+          </div>
+        {% elif not capabilities.has_inline_tracking_form %}
+        <div class="detail-actions mt-4 relative flex items-stretch"
              x-data="{ trackOpen: false, createOpen: false, menuOpen: false }"
              @click.away="menuOpen = false"
              @keydown.escape.window="trackOpen = false; createOpen = false; menuOpen = false">
@@ -88,12 +112,22 @@
             </div>
           </div>
         </div>
+        {% endif %}
 
       </div>
 
       {# Hero #}
-      <div class="md:w-3/4 flex flex-col">
-        {% if media.media_type == MediaTypes.SEASON.value %}
+      <div class="detail-hero-body md:w-3/4 flex flex-col min-w-0">
+        {% if selected_episode %}
+          <h1 class="text-3xl font-bold mb-4 text-center md:text-start"
+              dir="{{ selected_episode.episode.title|text_dir }}">{{ selected_episode.episode.title }}</h1>
+        {% elif media.episode_title %}
+          <h2 class="text-xl font-semibold mb-2 text-gray-400">
+            <a href="{{ parent_url }}" dir="{{ media.title|text_dir }}">{{ media.title }}</a>
+          </h2>
+          <h1 class="text-3xl font-bold mb-4 text-center md:text-start"
+              dir="{{ media.episode_title|text_dir }}">{{ media.episode_title }}</h1>
+        {% elif media.media_type == MediaTypes.SEASON.value %}
           <h2 class="text-xl font-semibold cursor-pointer hover:text-indigo-500 transition-colors duration-200 mb-2 text-gray-400 text-center md:text-start">
             <a href="{% url 'media_details' source=media.source media_type=MediaTypes.TV.value media_id=media.media_id title=media.title|slug %}"
                dir="{{ media.title|text_dir }}">{{ media.title }}</a>
@@ -160,7 +194,7 @@
             <p x-ref="synopsisText"
                :class="isExpanded ? '' : '{% if media.media_type == MediaTypes.SEASON.value %}line-clamp-4{% else %}line-clamp-5{% endif %}'"
                class="text-gray-300 text-pretty"
-               dir="{{ media.synopsis|text_dir }}">{{ media.synopsis|linebreaksbr|safe }}</p>
+               dir="{{ media.synopsis|text_dir }}">{% if selected_episode %}{{ selected_episode.episode.description|linebreaksbr }}{% else %}{{ media.synopsis|linebreaksbr|safe }}{% endif %}</p>
             <button x-show="isClamped"
                     @click="isExpanded = !isExpanded"
                     class="text-indigo-400 hover:text-indigo-300 text-sm mt-2 focus:outline-none transition-colors cursor-pointer">
@@ -242,7 +276,9 @@
           {% endif %}
         </div>
 
-        {% include "app/components/public_ratings.html" %}
+        {% if capabilities.has_public_ratings %}
+          {% include "app/components/public_ratings.html" %}
+        {% endif %}
 
         {# Section filter links (desktop: pinned to bottom of top section) #}
         {% include "app/components/media_section_tabs.html" with extra_classes="max-md:hidden mt-auto pt-6" %}
@@ -362,6 +398,7 @@
           </div>
 
           {# Sync metadata #}
+          {% if capabilities.has_metadata_sync %}
           <button type="button"
                   title="{% trans 'Sync metadata with provider' %}"
                   class="w-full flex items-center gap-x-3 px-4 py-3 text-sm text-gray-200 hover:bg-[#343a40] transition-colors duration-200 cursor-pointer disabled:opacity-75"
@@ -380,11 +417,14 @@
             </span>
             <span class="font-medium">{% trans "Sync metadata" %}</span>
           </button>
+          {% endif %}
         </div>
 
         {# Media Details #}
-        <h2 class="text-xl font-bold mb-4">{% trans "Details" %}</h2>
+        <details class="detail-disclosure">
+        <summary class="text-xl font-bold mb-4">{% trans "Details" %}</summary>
         <div class="bg-[#2a2f35] rounded-lg divide-y divide-white/5">
+          {% if media.details %}
           {% if media.details.items %}
             {% for key, value in media.details.items %}
               <div class="flex justify-between gap-x-4 px-4 py-2.5">
@@ -419,7 +459,11 @@
           {% else %}
             <div class="px-4 py-3 text-sm text-gray-200">{% trans "No details available" %}</div>
           {% endif %}
+          {% else %}
+            <div class="px-4 py-3 text-sm text-gray-200">{% trans "No details available" %}</div>
+          {% endif %}
         </div>
+        </details>
       </div>
 
       {# Tab content #}
@@ -427,7 +471,7 @@
         {# Section filter links (mobile: directly above the tab content) #}
         {% include "app/components/media_section_tabs.html" with extra_classes="md:hidden mb-6" %}
 
-        {% if media.cast %}
+        {% if capabilities.has_cast and media.cast %}
           <section class="mb-8" x-show="tab === 'overview' || tab === 'cast'">
             <h2 class="text-xl font-bold mb-4">{% trans "Cast" %}</h2>
             <div class="flex overflow-x-auto gap-x-4 pb-5">
@@ -450,7 +494,7 @@
         {% endif %}
 
         {# Related Media #}
-        {% if media.related %}
+        {% if capabilities.has_related and media.related %}
           {% for name, related_items in media.related.items %}
             {% if related_items %}
               <section class="mb-8"
@@ -464,27 +508,22 @@
                     </div>
                   {% endif %}
                 </div>
-                {% if media_type == MediaTypes.TV.value and name == "seasons" %}
-                  {% include "app/components/tv_seasons.html" with related_items=related_items seasons_view=seasons_view|default:'tile' %}
-                {% else %}
-                  <div class="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-4">
-                    {% for result in related_items %}
-                      {# Set active to highlight the current movie in a collection. Avoid TV media, since seasons have same ID as the parent show #}
-                      {% if media_type == MediaTypes.MOVIE.value %}
-                        {% include "app/components/media_card.html" with item=result.item title=result.item.season_title|default:result.item.title media=result.media active=media.media_id|str_equals:result.item.media_id from_grid=True %}
-                      {% else %}
-                        {% include "app/components/media_card.html" with item=result.item title=result.item.season_title|default:result.item.title media=result.media from_grid=True %}
-                      {% endif %}
-                    {% endfor %}
-                  </div>
-                {% endif %}
+                <div class="grid grid-cols-2 md:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-4">
+                  {% for result in related_items %}
+                    {% if media_type == MediaTypes.MOVIE.value %}
+                      {% include "app/components/media_card.html" with item=result.item title=result.item.season_title|default:result.item.title media=result.media active=media.media_id|str_equals:result.item.media_id from_grid=True %}
+                    {% else %}
+                      {% include "app/components/media_card.html" with item=result.item title=result.item.season_title|default:result.item.title media=result.media from_grid=True %}
+                    {% endif %}
+                  {% endfor %}
+                </div>
               </section>
             {% endif %}
           {% endfor %}
         {% endif %}
 
         {# Repeats #}
-        {% if user_medias|length > 1 %}
+        {% if capabilities.has_repeats and user_medias|length > 1 %}
           <section class="mb-8" x-show="tab === 'overview' || tab === 'repeats'">
             <h2 class="text-xl font-bold mb-4">{% blocktrans with repeats=user_medias|length|add:"-1" %}Repeats ({{ repeats }}){% endblocktrans %}</h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -570,22 +609,12 @@
           </section>
         {% endif %}
 
-        {# Episodes List #}
-        {% if media.episodes %}
-          <div class="w-full" x-show="tab === 'overview' || tab === 'episodes'">
-            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <h2 class="text-xl font-bold">{% trans "Episodes" %}</h2>
-              <div class="flex flex-wrap items-center gap-2">
-                {% include "app/components/order_toggle.html" with order_mode=episodes_order|default:'asc' asc_url=episodes_asc_url desc_url=episodes_desc_url %}
-                {% include "app/components/view_toggle.html" with view_mode=episodes_view|default:'list' list_url=episodes_list_url tile_url=episodes_tile_url %}
-              </div>
-            </div>
-            {% include "app/components/tv_episodes.html" %}
-          </div>
+        {% if capabilities.has_inline_tracking_form and selected_episode %}
+          {% include "app/components/podcast_tracking_form.html" %}
         {% endif %}
 
         {# Streaming providers #}
-        {% if media_type == MediaTypes.MOVIE.value or media_type == MediaTypes.TV.value %}
+        {% if capabilities.has_watch_providers %}
           {% if watch_provider_region == "UNSET" or watch_providers %}
             <section class="mb-8" x-show="tab === 'overview' || tab === 'streaming'">
               <h2 class="text-xl font-bold mb-4">{% trans "Streaming" %}</h2>

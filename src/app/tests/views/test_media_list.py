@@ -63,7 +63,7 @@ class MediaListViewTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, "app/media_list.html")
+        self.assertTemplateUsed(response, "app/views/section_list.html")
 
         self.assertIn("media_list", response.context)
         self.assertEqual(response.context["media_list"].paginator.count, 5)
@@ -75,6 +75,19 @@ class MediaListViewTests(TestCase):
             response.context["media_type_plural"],
             app_tags.media_type_readable_plural(MediaTypes.MOVIE.value).lower(),
         )
+        self.assertContains(response, "Release Date")
+        self.assertContains(response, "List")
+        self.assertContains(response, "Tile")
+
+    def test_media_list_release_date_sort(self):
+        """Release Date sort is accepted on the shared section list."""
+        response = self.client.get(
+            reverse("medialist", args=[self.user.username, MediaTypes.MOVIE.value])
+            + "?sort=release_date",
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["current_sort"], "release_date")
+        self.assertTemplateUsed(response, "app/views/section_list.html")
 
     def test_empty_media_list_labels_use_singular_and_plural(self):
         """The empty state uses a singular title and plural description."""
@@ -160,7 +173,7 @@ class MediaListViewTests(TestCase):
             headers={"hx-request": "true", "x-soft-navigation": "true"},
         )
         self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, "app/media_list.html")
+        self.assertTemplateUsed(response, "app/views/section_list.html")
 
     def test_public_media_list_ignores_invalid_filters(self):
         """Test invalid public filters fall back to the target user's preferences."""

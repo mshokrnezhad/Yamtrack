@@ -51,7 +51,7 @@ class MediaDetailsViewTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, "app/media_details.html")
+        self.assertTemplateUsed(response, "app/views/item_detail.html")
 
         self.assertIn("media", response.context)
         self.assertEqual(response.context["media"]["title"], "Test Movie")
@@ -132,7 +132,7 @@ class MediaDetailsViewTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, "app/media_details.html")
+        self.assertTemplateUsed(response, "app/views/season_detail.html")
 
         self.assertIn("media", response.context)
         self.assertEqual(response.context["media"]["title"], "Season 1")
@@ -403,6 +403,7 @@ class MediaDetailsViewTests(TestCase):
         )
 
         default = self.client.get(url)
+        self.assertTemplateUsed(default, "app/views/work_detail.html")
         self.assertContains(default, "seasons_view=list")
         self.assertContains(default, "aspect-2/3")
         season_titles = [
@@ -514,3 +515,36 @@ class MediaDetailsViewTests(TestCase):
         self.assertContains(tiles, "background-color:")
         self.assertContains(tiles, "Track Episode")
         self.assertContains(tiles, "episodes_order=asc")
+
+        episode = self.client.get(
+            reverse(
+                "episode_details",
+                kwargs={
+                    "source": Sources.TMDB.value,
+                    "media_id": "1668",
+                    "title": "test-tv-show",
+                    "season_number": 1,
+                    "episode_number": 1,
+                },
+            ),
+        )
+        self.assertEqual(episode.status_code, 200)
+        self.assertTemplateUsed(episode, "app/views/item_detail.html")
+        self.assertContains(episode, "Pilot")
+        self.assertContains(episode, "← Back to Season 1")
+        self.assertContains(episode, "Track Episode")
+
+        short = self.client.get(
+            reverse(
+                "episode_details_short",
+                kwargs={
+                    "source": Sources.TMDB.value,
+                    "media_id": "1668",
+                    "season_number": 1,
+                    "episode_number": 1,
+                },
+            ),
+        )
+        self.assertEqual(short.status_code, 200)
+        self.assertTemplateUsed(short, "app/views/item_detail.html")
+        self.assertContains(short, "Pilot")

@@ -425,6 +425,20 @@ class AppTagsTests(TestCase):
         season_dict_url = app_tags.media_url(self.season_dict)
         self.assertEqual(season_dict_url, expected_season_url)
 
+        episode_url = app_tags.media_url(self.episode_item)
+        expected_episode_url = reverse(
+            "episode_details",
+            kwargs={
+                "source": Sources.TMDB.value,
+                "media_id": "1668",
+                "title": "test-tv-show",
+                "season_number": 1,
+                "episode_number": 1,
+            },
+        )
+        self.assertEqual(episode_url, expected_episode_url)
+        self.assertEqual(app_tags.media_url(self.episode_dict), expected_episode_url)
+
     def test_component_id(self):
         """Test the component_id tag."""
         # Test with object for TV

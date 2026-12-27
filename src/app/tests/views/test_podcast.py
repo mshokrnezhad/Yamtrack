@@ -87,7 +87,7 @@ class PodcastViewTests(TestCase):
         )
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, "app/podcast_details.html")
+        self.assertTemplateUsed(response, "app/views/work_detail.html")
         self.assertContains(response, "Detail Show")
         self.assertContains(response, "Host")
         self.assertContains(response, "https://example.com/feed.xml")
@@ -102,7 +102,8 @@ class PodcastViewTests(TestCase):
         season = self.client.get(url + "?season=1")
         self.assertContains(season, "Pilot")
         self.assertContains(season, "Unstarted")
-        self.assertContains(season, "← All seasons")
+        self.assertContains(season, "← Back to Detail Show")
+        self.assertTemplateUsed(season, "app/views/season_detail.html")
 
     def test_episode_update_changes_progress_without_completing(self):
         """Saving completed episodes updates progress and keeps In progress."""
@@ -261,7 +262,8 @@ class PodcastViewTests(TestCase):
         self.assertNotContains(home, "Save episode")
         other = self.client.get(self.detail_url + "?season=other")
         self.assertContains(other, "Bonus")
-        self.assertContains(other, "← All seasons")
+        self.assertContains(other, "← Back to Detail Show")
+        self.assertTemplateUsed(other, "app/views/season_detail.html")
         settings = self.client.get(
             self.detail_url + f"?season=other&episode={loose.id}",
         )
@@ -271,6 +273,7 @@ class PodcastViewTests(TestCase):
         self.assertContains(settings, "Extra episode")
         self.assertContains(settings, "Save episode")
         self.assertContains(settings, "← Back to Other episodes")
+        self.assertTemplateUsed(settings, "app/views/item_detail.html")
         self.assertContains(settings, 'name="progress_percent"')
         self.assertContains(settings, 'name="score"')
         self.assertContains(settings, 'name="notes"')
@@ -313,6 +316,7 @@ class PodcastViewTests(TestCase):
         settings = self.client.get(url + f"?episode={episode.id}")
         self.assertContains(settings, "Save episode")
         self.assertContains(settings, "← Back to Episodes")
+        self.assertTemplateUsed(settings, "app/views/item_detail.html")
 
     def test_list_and_tile_views_for_seasons_and_episodes(self):
         """List is the default, and Tile keeps portrait posters."""

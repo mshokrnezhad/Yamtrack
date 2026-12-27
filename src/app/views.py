@@ -28,7 +28,15 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from app import config, dashboard, helpers, history_processor, public, ratings
+from app import (
+    config,
+    dashboard,
+    helpers,
+    history_processor,
+    public,
+    ratings,
+    shared_views,
+)
 from app import home as home_helpers
 from app import statistics as stats
 from app.forms import EpisodeForm, ManualItemForm, get_form_class
@@ -48,13 +56,8 @@ from app.models import (
 )
 from app.podcasts import (
     COMPLETE_PERCENT,
-    channel_entries,
-    episode_rows,
-    episode_stats,
-    format_duration,
     maybe_mark_in_progress,
     metadata_for,
-    season_summaries,
     sync_podcast_progress,
 )
 from app.providers import manual, services, tmdb
@@ -62,6 +65,7 @@ from app.release_dates import remember_release_date
 from app.services.dominant_color import attach_episode_colors
 from app.services.podcast_rss import refresh_item as refresh_podcast_rss
 from app.templatetags import app_tags
+from app.view_capabilities import get_capabilities
 from app.year_filter import inactive_year, year_context
 from events.models import Event
 from users.models import (
@@ -74,60 +78,10 @@ from users.models import (
 
 logger = logging.getLogger(__name__)
 PARENT_SEARCH_LIMIT = 20
-VIEW_CHOICES = {"list", "tile"}
-ORDER_CHOICES = {"asc", "desc"}
-
-
-def _query_choice(request, name, allowed, default):
-    """Return a GET value when it is allowed, otherwise ``default``."""
-    value = request.GET.get(name) or default
-    return value if value in allowed else default
-
-
-def _query_url(request, **updates):
-    """Return the current path with selected query parameters replaced."""
-    params = request.GET.copy()
-    params.pop("page", None)
-    for key, value in updates.items():
-        if value in (None, ""):
-            params.pop(key, None)
-        else:
-            params[key] = value
-    query = params.urlencode()
-    return f"{request.path}?{query}" if query else request.path
-
-
-def _season_number(row):
-    """Return a related season's number for chronological sorting."""
-    item = row.get("item", row) if isinstance(row, dict) else row
-    if isinstance(item, dict):
-        return item.get("season_number") or 0
-    return getattr(item, "season_number", 0) or 0
-
-
-def _sort_related_seasons(media_metadata, order):
-    """Sort a TV show's related seasons oldest-first or newest-first."""
-    related = media_metadata.get("related") or {}
-    seasons = related.get("seasons")
-    if not seasons:
-        return
-    media_metadata["related"] = {
-        **related,
-        "seasons": sorted(
-            seasons,
-            key=_season_number,
-            reverse=order == "desc",
-        ),
-    }
-
-
-def _sort_episodes(episodes, order):
-    """Return episodes in chronological or reverse chronological order."""
-    return sorted(
-        episodes,
-        key=lambda episode: episode.get("episode_number") or 0,
-        reverse=order == "desc",
-    )
+VIEW_CHOICES = shared_views.VIEW_CHOICES
+ORDER_CHOICES = shared_views.ORDER_CHOICES
+_query_choice = shared_views.query_choice
+_query_url = shared_views.query_url
 
 
 def _home_year(year, section_key):
@@ -375,7 +329,9 @@ def dashboard_row(request, row_key):
     context["view_mode"] = view_mode
     context["list_url"] = _query_url(request, view="list")
     context["tile_url"] = _query_url(request, view="tile")
-    template = "app/dashboard_row.html"
+    context["section_kind"] = "dashboard"
+    context["capabilities"] = {"has_year_filter": year_row}
+    template = shared_views.SECTION_LIST_TEMPLATE
     if request.headers.get("HX-Request"):
         if view_mode == "list":
             template = "app/components/dashboard_list_items.html"
@@ -552,8 +508,10 @@ def media_list(request, username, media_type):
         else:
             template_name = "app/components/media_table_items.html"
     else:
-        template_name = "app/media_list.html"
+        template_name = shared_views.SECTION_LIST_TEMPLATE
 
+    context["section_kind"] = "library"
+    context["capabilities"] = get_capabilities(media_type)
     return render(request, template_name, context)
 
 
@@ -625,11 +583,6 @@ def media_details(request, source, media_type, media_id, title):  # noqa: ARG001
                     )
                 )
 
-    seasons_view = _query_choice(request, "seasons_view", VIEW_CHOICES, "tile")
-    seasons_order = _query_choice(request, "seasons_order", ORDER_CHOICES, "asc")
-    if media_type == MediaTypes.TV.value:
-        _sort_related_seasons(media_metadata, seasons_order)
-
     if media_type in ["tv", "movie"]:
         watch_providers = tmdb.filter_providers(
             media_metadata.get("providers"), request.user.watch_provider_region
@@ -650,21 +603,28 @@ def media_details(request, source, media_type, media_id, title):  # noqa: ARG001
             media_type,
             media_id,
         ),
-        "seasons_view": seasons_view,
-        "seasons_order": seasons_order,
-        "seasons_list_url": _query_url(request, seasons_view="list"),
-        "seasons_tile_url": _query_url(request, seasons_view="tile"),
-        "seasons_asc_url": _query_url(request, seasons_order="asc"),
-        "seasons_desc_url": _query_url(request, seasons_order="desc"),
     }
     if media_type == MediaTypes.PODCAST.value:
-        context.update(_podcast_detail_context(request, media_id, source))
-        return render(request, "app/podcast_details.html", context)
-    return render(request, "app/media_details.html", context)
+        context.update(shared_views.podcast_detail_bundle(request, media_id, source))
+        page = context["podcast_page"]
+        if page == "item":
+            return render(request, shared_views.ITEM_DETAIL_TEMPLATE, context)
+        if page == "season":
+            return render(request, shared_views.SEASON_DETAIL_TEMPLATE, context)
+        return render(request, shared_views.WORK_DETAIL_TEMPLATE, context)
+
+    capabilities = get_capabilities(media_type)
+    context["capabilities"] = capabilities
+    context["capability_type"] = media_type
+    context["selected_episode"] = None
+    if media_type == MediaTypes.TV.value:
+        context.update(shared_views.tv_work_season_context(request, media_metadata))
+        return render(request, shared_views.WORK_DETAIL_TEMPLATE, context)
+    return render(request, shared_views.ITEM_DETAIL_TEMPLATE, context)
 
 
 @require_GET
-def season_details(request, source, media_id, title, season_number):  # noqa: ARG001 For URL
+def season_details(request, source, media_id, title, season_number):
     """Return the details page for a season."""
     tv_with_seasons_metadata = services.get_media_metadata(
         "tv_with_seasons",
@@ -701,15 +661,6 @@ def season_details(request, source, media_id, title, season_number):  # noqa: AR
             episodes_in_db,
         )
 
-    episodes_view = _query_choice(request, "episodes_view", VIEW_CHOICES, "list")
-    episodes_order = _query_choice(request, "episodes_order", ORDER_CHOICES, "asc")
-    season_metadata["episodes"] = _sort_episodes(
-        season_metadata.get("episodes") or [],
-        episodes_order,
-    )
-    if episodes_view == "tile":
-        attach_episode_colors(season_metadata["episodes"])
-
     # Enrich related items with user tracking data
     if season_metadata.get("related"):
         for section_name, related_items in season_metadata["related"].items():
@@ -738,14 +689,160 @@ def season_details(request, source, media_id, title, season_number):  # noqa: AR
             MediaTypes.SEASON.value,
             media_id,
         ),
-        "episodes_view": episodes_view,
-        "episodes_order": episodes_order,
-        "episodes_list_url": _query_url(request, episodes_view="list"),
-        "episodes_tile_url": _query_url(request, episodes_view="tile"),
-        "episodes_asc_url": _query_url(request, episodes_order="asc"),
-        "episodes_desc_url": _query_url(request, episodes_order="desc"),
+        "capabilities": get_capabilities(MediaTypes.SEASON.value),
+        "capability_type": MediaTypes.SEASON.value,
+        "back_url": shared_views.work_url(
+            source,
+            MediaTypes.TV.value,
+            media_id,
+            season_metadata.get("title") or title,
+        ),
+        "back_label": _("← Back to %(title)s")
+        % {"title": season_metadata.get("title") or title},
+        "parent_url": shared_views.work_url(
+            source,
+            MediaTypes.TV.value,
+            media_id,
+            season_metadata.get("title") or title,
+        ),
     }
-    return render(request, "app/media_details.html", context)
+    if season_metadata.get("season_number") is None:
+        season_metadata["season_number"] = season_number
+    context.update(
+        shared_views.tv_season_episode_context(
+            request,
+            season_metadata,
+            source,
+            media_id,
+            season_metadata.get("title") or title,
+        ),
+    )
+    return render(request, shared_views.SEASON_DETAIL_TEMPLATE, context)
+
+
+@require_GET
+def episode_details(request, source, media_id, title, season_number, episode_number):
+    """Return the shared item page for one TV episode."""
+    tv_with_seasons_metadata = services.get_media_metadata(
+        "tv_with_seasons",
+        media_id,
+        source,
+        [season_number],
+    )
+    season_metadata = tv_with_seasons_metadata[f"season/{season_number}"]
+    user_medias = BasicMedia.objects.filter_media_prefetch(
+        request.user,
+        media_id,
+        MediaTypes.SEASON.value,
+        source,
+        season_number=season_number,
+    )
+    current_instance = user_medias[0] if user_medias else None
+    episodes_in_db = current_instance.episodes.all() if current_instance else []
+    if source == Sources.MANUAL.value:
+        season_metadata["episodes"] = manual.process_episodes(
+            season_metadata,
+            episodes_in_db,
+        )
+    else:
+        season_metadata["episodes"] = tmdb.process_episodes(
+            season_metadata,
+            episodes_in_db,
+        )
+    if season_metadata.get("season_number") is None:
+        season_metadata["season_number"] = season_number
+    episode = shared_views.pick_tv_episode(
+        season_metadata.get("episodes") or [],
+        episode_number,
+    )
+    attach_episode_colors([episode])
+    previous_episode, next_episode = shared_views.tv_episode_neighbors(
+        season_metadata.get("episodes") or [],
+        episode_number,
+    )
+    show_title = season_metadata.get("title") or title
+    media = {
+        **episode,
+        "title": show_title,
+        "episode_title": episode.get("title"),
+        "synopsis": episode.get("overview") or "",
+        "season_title": season_metadata.get("season_title"),
+        "details": {
+            "season": season_number,
+            "episode": episode_number,
+            "air_date": episode.get("air_date"),
+            "runtime": episode.get("runtime"),
+        },
+        "genres": season_metadata.get("genres") or [],
+        "cast": season_metadata.get("cast") or episode.get("cast") or [],
+        "related": {},
+        "source_url": season_metadata.get("source_url"),
+    }
+    context = {
+        "media": media,
+        "episode": episode,
+        "season_media": season_metadata,
+        "tv": tv_with_seasons_metadata,
+        "media_type": MediaTypes.EPISODE.value,
+        "user_medias": [],
+        "current_instance": None,
+        "watch_providers": None,
+        "watch_provider_region": request.user.watch_provider_region,
+        "public_ratings": {"show": False},
+        "capabilities": get_capabilities(MediaTypes.EPISODE.value),
+        "capability_type": MediaTypes.EPISODE.value,
+        "selected_episode": None,
+        "back_url": shared_views.tv_season_url(
+            source,
+            media_id,
+            show_title,
+            season_number,
+        ),
+        "back_label": _("← Back to %(title)s")
+        % {"title": season_metadata.get("season_title") or f"Season {season_number}"},
+        "parent_url": shared_views.tv_season_url(
+            source,
+            media_id,
+            show_title,
+            season_number,
+        ),
+        "prev_episode_url": (
+            shared_views.tv_episode_url(
+                source,
+                media_id,
+                show_title,
+                season_number,
+                previous_episode["episode_number"],
+            )
+            if previous_episode
+            else ""
+        ),
+        "next_episode_url": (
+            shared_views.tv_episode_url(
+                source,
+                media_id,
+                show_title,
+                season_number,
+                next_episode["episode_number"],
+            )
+            if next_episode
+            else ""
+        ),
+    }
+    return render(request, shared_views.ITEM_DETAIL_TEMPLATE, context)
+
+
+@require_GET
+def episode_details_short(request, source, media_id, season_number, episode_number):
+    """Episode detail URL without a title slug."""
+    return episode_details(
+        request,
+        source,
+        media_id,
+        "episode",
+        season_number,
+        episode_number,
+    )
 
 
 @require_POST
@@ -1493,242 +1590,6 @@ def _podcast_item(media_id, source):
         source=source,
         media_type=MediaTypes.PODCAST.value,
     )
-
-
-def _podcast_detail_context(request, media_id, source):
-    """Seasons, episodes, or one episode's settings for the podcast page."""
-    item = _podcast_item(media_id, source)
-    metadata = metadata_for(item)
-    view_mode = _podcast_view_mode(request)
-    status_filter = request.GET.get("episode_status", "all")
-    season_param = request.GET.get("season") or ""
-    rows = episode_rows(request.user, item)
-    has_seasons = any(row["episode"].season_number for row in rows)
-    selected = _selected_podcast_episode(request, rows)
-    show_seasons = has_seasons and not season_param and selected is None
-    season_rows = season_summaries(rows) if has_seasons else []
-    for summary in season_rows:
-        summary["url"] = _podcast_page_url(
-            request,
-            view=view_mode,
-            season=summary["key"],
-        )
-    visible = []
-    if selected is None and not show_seasons:
-        visible = [
-            row
-            for row in rows
-            if _episode_in_season(row, season_param, has_seasons)
-            and _episode_matches_filter(row, status_filter)
-        ]
-        for row in visible:
-            row["settings_url"] = _podcast_page_url(
-                request,
-                view=view_mode,
-                season=season_param,
-                episode_status=status_filter,
-                episode=row["episode"].id,
-            )
-    current_season = _current_season_summary(season_rows, season_param)
-    lists = list(
-        item.custom_lists.filter(owner=request.user).values_list("name", flat=True),
-    )
-    return {
-        "podcast_item": item,
-        "podcast_metadata": metadata,
-        "castbox_channels": channel_entries(metadata.castbox_channel_ids),
-        "episode_stats": episode_stats(
-            request.user,
-            item,
-            [row["episode"] for row in rows],
-        ),
-        "episode_rows": visible,
-        "season_rows": season_rows,
-        "current_season": current_season,
-        "selected_episode": selected,
-        "selected_duration": (
-            format_duration(selected["episode"].duration_seconds) if selected else ""
-        ),
-        "has_seasons": has_seasons,
-        "show_seasons": show_seasons,
-        "season_param": season_param,
-        "view_mode": view_mode,
-        "episode_status": status_filter,
-        "episode_filters": _podcast_filter_links(
-            request,
-            view_mode,
-            season_param,
-            status_filter,
-        ),
-        "list_url": _podcast_page_url(
-            request,
-            view="list",
-            season=season_param,
-            episode_status=status_filter,
-            episode=selected["episode"].id if selected else None,
-        ),
-        "tile_url": _podcast_page_url(
-            request,
-            view="tile",
-            season=season_param,
-            episode_status=status_filter,
-            episode=selected["episode"].id if selected else None,
-        ),
-        "seasons_url": _podcast_page_url(request, view=view_mode),
-        "episodes_back_url": _podcast_back_url(
-            request,
-            view_mode,
-            status_filter,
-            season_param,
-            has_seasons,
-            selected,
-        ),
-        "back_label": _podcast_back_label(has_seasons, selected, current_season),
-        "status_choices": Status.choices,
-        "completed_status": Status.COMPLETED.value,
-        "podcast_lists": lists,
-    }
-
-
-def _podcast_view_mode(request):
-    """Return list or tile, defaulting to list."""
-    view_mode = request.GET.get("view", "list")
-    return view_mode if view_mode in {"list", "tile"} else "list"
-
-
-def _selected_podcast_episode(request, rows):
-    """Return the episode settings row named by ?episode=, or None."""
-    episode_param = request.GET.get("episode")
-    if not episode_param:
-        return None
-    try:
-        episode_id = int(episode_param)
-    except (TypeError, ValueError) as exc:
-        raise Http404 from exc
-    for row in rows:
-        if row["episode"].id == episode_id:
-            return row
-    raise Http404
-
-
-def _episode_in_season(row, season_param, has_seasons):
-    """Return whether the episode belongs on the current season page."""
-    if not has_seasons or not season_param:
-        return True
-    season_number = row["episode"].season_number
-    if season_param == "other":
-        return season_number is None
-    try:
-        return season_number == int(season_param)
-    except (TypeError, ValueError):
-        return False
-
-
-def _current_season_summary(season_rows, season_param):
-    """Return the season card matching the current ?season= value."""
-    if not season_param:
-        return None
-    for summary in season_rows:
-        if summary["key"] == season_param:
-            return summary
-    return None
-
-
-def _podcast_page_url(request, **params):
-    """Return the podcast detail URL with preserved view and filter params."""
-    query = {}
-    view_mode = params.get("view") or "list"
-    if view_mode in {"list", "tile"}:
-        query["view"] = view_mode
-    season = params.get("season")
-    if season:
-        query["season"] = season
-    status_filter = params.get("episode_status")
-    if status_filter and status_filter != "all":
-        query["episode_status"] = status_filter
-    episode = params.get("episode")
-    if episode:
-        query["episode"] = episode
-    encoded = urlencode(query)
-    return f"{request.path}?{encoded}" if encoded else request.path
-
-
-def _podcast_filter_links(request, view_mode, season_param, status_filter):
-    """Return status filter pills that keep season and view."""
-    filters = [
-        ("all", _("All")),
-        ("unstarted", _("Unstarted")),
-        (Status.IN_PROGRESS.value, _("In progress")),
-        (Status.COMPLETED.value, _("Completed")),
-        (Status.PLANNING.value, _("Planning")),
-        (Status.PAUSED.value, _("Paused")),
-        (Status.DROPPED.value, _("Dropped")),
-        ("favorites", _("Favorites")),
-        ("downloaded", _("Downloaded")),
-    ]
-    return [
-        {
-            "value": value,
-            "label": label,
-            "url": _podcast_page_url(
-                request,
-                view=view_mode,
-                season=season_param,
-                episode_status=value,
-            ),
-            "active": status_filter == value,
-        }
-        for value, label in filters
-    ]
-
-
-def _podcast_back_url(
-    request,
-    view_mode,
-    status_filter,
-    season_param,
-    has_seasons,
-    selected,
-):
-    """Return the parent list URL for season or episode pages."""
-    if selected is None:
-        return _podcast_page_url(request, view=view_mode)
-    season = season_param
-    if has_seasons and not season:
-        number = selected["episode"].season_number
-        season = "other" if number is None else str(number)
-    return _podcast_page_url(
-        request,
-        view=view_mode,
-        season=season if has_seasons else "",
-        episode_status=status_filter,
-    )
-
-
-def _podcast_back_label(has_seasons, selected, current_season):
-    """Return the back-link label for the current podcast subpage."""
-    if selected is None:
-        return _("← All seasons")
-    if has_seasons:
-        if current_season:
-            return _("← Back to %(season)s") % {"season": current_season["label"]}
-        number = selected["episode"].season_number
-        if number:
-            return _("← Back to Season %(season)s") % {"season": number}
-        return _("← Back to Other episodes")
-    return _("← Back to Episodes")
-
-
-def _episode_matches_filter(row, status_filter):
-    if status_filter in {"", "all"}:
-        return True
-    if status_filter == "unstarted":
-        return not row["status"]
-    if status_filter == "favorites":
-        return row["is_favorite"]
-    if status_filter == "downloaded":
-        return row["is_downloaded"]
-    return row["status"] == status_filter
 
 
 @require_POST

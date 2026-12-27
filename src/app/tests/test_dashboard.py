@@ -763,6 +763,7 @@ class DashboardRowTests(TestCase):
         url = reverse("dashboard_row", args=["top-planning-movies"])
         tile = self.client.get(url + "?year=2020")
         self.assertEqual(tile.status_code, 200)
+        self.assertTemplateUsed(tile, "app/views/section_list.html")
         self.assertEqual(tile.context["view_mode"], "tile")
         self.assertContains(tile, "view=list")
         self.assertContains(tile, "media-grid")
