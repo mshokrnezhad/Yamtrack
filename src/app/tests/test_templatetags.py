@@ -135,6 +135,7 @@ class AppTagsTests(TestCase):
             MediaTypes.BOOK.value: "Books",
             MediaTypes.COMIC.value: "Comics",
             MediaTypes.BOARDGAME.value: "Boardgames",
+            MediaTypes.PODCAST.value: "Podcasts",
         }
 
         for media_type, _label in MediaTypes.choices:
@@ -186,6 +187,7 @@ class AppTagsTests(TestCase):
             MediaTypes.BOOK.value: ("book", "read", "read"),
             MediaTypes.COMIC.value: ("comic", "read", "read"),
             MediaTypes.BOARDGAME.value: ("board game", "play", "played"),
+            MediaTypes.PODCAST.value: ("podcast", "listen", "listened"),
         }
         self.assertEqual(set(verb_contexts), set(MediaTypes.values))
 
@@ -215,6 +217,7 @@ class AppTagsTests(TestCase):
             MediaTypes.BOOK.value: ("book", "Page", "Pages", "P"),
             MediaTypes.COMIC.value: ("comic", "Issue", "Issues", "#"),
             MediaTypes.BOARDGAME.value: ("board game", "Play", "Plays", "#"),
+            MediaTypes.PODCAST.value: ("podcast", "Episode", "Episodes", "E"),
         }
         self.assertEqual(
             set(unit_contexts),

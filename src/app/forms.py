@@ -19,6 +19,7 @@ from app.models import (
     Manga,
     MediaTypes,
     Movie,
+    Podcast,
     Season,
     Sources,
 )
@@ -226,6 +227,8 @@ class ManualItemForm(forms.ModelForm):
             instance.season_number = parent_season.item.season_number
         else:
             instance.media_id = Item.generate_manual_id()
+            if instance.media_type == MediaTypes.PODCAST.value:
+                instance.source = Sources.PODCAST.value
 
         instance.release_date = assign_manual_release_date(
             instance,
@@ -369,6 +372,21 @@ class ComicForm(MediaForm):
             "progress": format_lazy(
                 _("Progress ({unit})"),
                 unit=config.get_translated_unit(MediaTypes.COMIC.value, plural=True),
+            ),
+        }
+
+
+class PodcastForm(MediaForm):
+    """Form for podcasts."""
+
+    class Meta(MediaForm.Meta):
+        """Bind form to model."""
+
+        model = Podcast
+        labels = {
+            "progress": format_lazy(
+                _("Progress ({unit})"),
+                unit=config.get_translated_unit(MediaTypes.PODCAST.value, plural=True),
             ),
         }
 

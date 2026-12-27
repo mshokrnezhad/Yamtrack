@@ -22,6 +22,7 @@ from app.providers import (
     mangaupdates,
     manual,
     openlibrary,
+    podcast,
     tmdb,
 )
 
@@ -244,6 +245,9 @@ def get_media_metadata(
     if source == Sources.GOODREADS.value:
         return goodreads.book(media_id)
 
+    if source == Sources.PODCAST.value or media_type == MediaTypes.PODCAST.value:
+        return podcast.podcast(media_id)
+
     metadata_retrievers = {
         MediaTypes.ANIME.value: lambda: (
             anilist.anime(media_id)
@@ -320,5 +324,6 @@ def search(media_type, query, page, source=None, *, show_adult_titles=True):
         ),
         MediaTypes.COMIC.value: lambda: comicvine.search(query, page),
         MediaTypes.BOARDGAME.value: lambda: bgg.search(query, page),
+        MediaTypes.PODCAST.value: lambda: podcast.search(query, page),
     }
     return search_handlers[media_type]()

@@ -1291,3 +1291,60 @@ ul.bg-\[\#2a2e33\] {
   font-size: 16px;
   line-height: 1;
 }
+
+/* Podcast detail: stay inside 390px and 1280px without horizontal overflow. */
+.podcast-detail,
+.podcast-episodes,
+.podcast-episode,
+.podcast-episode-form {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.podcast-episode {
+  background: var(--card);
+  border: 3px solid var(--ink);
+  box-shadow: var(--shadow-sm-hard);
+  padding: 16px;
+}
+
+.podcast-stats > div {
+  background: var(--card);
+  border: 3px solid var(--ink);
+  padding: 12px;
+}
+
+.podcast-refresh,
+.podcast-filter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  padding: 8px 14px;
+  background: var(--card);
+  border: 3px solid var(--ink);
+  box-shadow: var(--shadow-sm-hard);
+  text-decoration: none;
+}
+
+.podcast-filter.is-active,
+.podcast-refresh:hover,
+.podcast-filter:hover {
+  background: var(--signal);
+}
+
+.podcast-episode-form input,
+.podcast-episode-form select {
+  max-width: 100%;
+}
+
+@media (width >= 40rem) {
+  .dashboard-choices {
+    grid-template-columns: 1fr 1fr;
+  }
+}

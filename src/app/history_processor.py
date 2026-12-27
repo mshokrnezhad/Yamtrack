@@ -18,21 +18,25 @@ INITIAL_STATUS_DESCRIPTIONS = {
         "watch": pgettext_lazy("history", "Marked as currently watching"),
         "read": pgettext_lazy("history", "Marked as currently reading"),
         "play": pgettext_lazy("history", "Marked as currently playing"),
+        "listen": pgettext_lazy("history", "Marked as currently listening"),
     },
     Status.COMPLETED.value: {
         "watch": pgettext_lazy("history", "Marked as finished watching"),
         "read": pgettext_lazy("history", "Marked as finished reading"),
         "play": pgettext_lazy("history", "Marked as finished playing"),
+        "listen": pgettext_lazy("history", "Marked as finished listening"),
     },
     Status.PLANNING.value: {
         "watch": pgettext_lazy("history", "Added to watching list"),
         "read": pgettext_lazy("history", "Added to reading list"),
         "play": pgettext_lazy("history", "Added to playing list"),
+        "listen": pgettext_lazy("history", "Added to listening list"),
     },
     Status.PAUSED.value: {
         "watch": pgettext_lazy("history", "Marked as paused watching"),
         "read": pgettext_lazy("history", "Marked as paused reading"),
         "play": pgettext_lazy("history", "Marked as paused playing"),
+        "listen": pgettext_lazy("history", "Marked as paused listening"),
     },
 }
 
@@ -41,26 +45,31 @@ STATUS_TRANSITION_DESCRIPTIONS = {
         "watch": pgettext_lazy("history", "Currently watching"),
         "read": pgettext_lazy("history", "Currently reading"),
         "play": pgettext_lazy("history", "Currently playing"),
+        "listen": pgettext_lazy("history", "Currently listening"),
     },
     (Status.IN_PROGRESS.value, Status.COMPLETED.value): {
         "watch": pgettext_lazy("history", "Finished watching"),
         "read": pgettext_lazy("history", "Finished reading"),
         "play": pgettext_lazy("history", "Finished playing"),
+        "listen": pgettext_lazy("history", "Finished listening"),
     },
     (Status.IN_PROGRESS.value, Status.PAUSED.value): {
         "watch": pgettext_lazy("history", "Paused watching"),
         "read": pgettext_lazy("history", "Paused reading"),
         "play": pgettext_lazy("history", "Paused playing"),
+        "listen": pgettext_lazy("history", "Paused listening"),
     },
     (Status.PAUSED.value, Status.IN_PROGRESS.value): {
         "watch": pgettext_lazy("history", "Resumed watching"),
         "read": pgettext_lazy("history", "Resumed reading"),
         "play": pgettext_lazy("history", "Resumed playing"),
+        "listen": pgettext_lazy("history", "Resumed listening"),
     },
     (Status.IN_PROGRESS.value, Status.DROPPED.value): {
         "watch": pgettext_lazy("history", "Stopped watching"),
         "read": pgettext_lazy("history", "Stopped reading"),
         "play": pgettext_lazy("history", "Stopped playing"),
+        "listen": pgettext_lazy("history", "Stopped listening"),
     },
 }
 
@@ -71,6 +80,8 @@ INITIAL_PROGRESS_DESCRIPTIONS = {
     "read": pgettext_lazy("history", "Read up to %(unit)s %(number)s"),
     # Translators: %(unit)s is a progress unit such as "play".
     "play": pgettext_lazy("history", "Played up to %(unit)s %(number)s"),
+    # Translators: %(unit)s is a progress unit such as "episode".
+    "listen": pgettext_lazy("history", "Listened up to %(unit)s %(number)s"),
 }
 
 

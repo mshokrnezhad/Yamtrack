@@ -296,6 +296,9 @@ def media_type_readable_plural(media_type):
         MediaTypes.BOARDGAME.value: lambda: pgettext(
             "media type plural label", "Boardgames"
         ),
+        MediaTypes.PODCAST.value: lambda: pgettext(
+            "media type plural label", "Podcasts"
+        ),
     }
 
     return plural_translators[media_type]()
@@ -310,7 +313,7 @@ def media_status_readable(media_status):
 @register.filter
 def default_source(media_type):
     """Return the default source for the media type."""
-    return config.get_default_source_name(media_type).label
+    return str(config.get_default_source_name(media_type).label)
 
 
 @register.filter

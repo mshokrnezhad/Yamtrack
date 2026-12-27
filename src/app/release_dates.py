@@ -64,6 +64,7 @@ def assign_manual_release_date(item, posted, *, stored, parent_item=None):
         MediaTypes.MOVIE.value,
         MediaTypes.TV.value,
         MediaTypes.SEASON.value,
+        MediaTypes.PODCAST.value,
     }:
         return stored
     if posted is not None:

@@ -68,10 +68,12 @@ class DashboardChooserTests(TestCase):
         self.assertContains(response, f'href="{reverse("dashboard_series")}"')
         self.assertContains(response, f'href="{reverse("dashboard_games")}"')
         self.assertContains(response, f'href="{reverse("dashboard_books")}"')
+        self.assertContains(response, f'href="{reverse("dashboard_podcasts")}"')
         self.assertContains(response, "Movies")
         self.assertContains(response, "Series")
         self.assertContains(response, "Games")
         self.assertContains(response, "Books")
+        self.assertContains(response, "Podcasts")
 
         root = self.client.get("/")
 
@@ -101,7 +103,10 @@ class DashboardChooserTests(TestCase):
             for section in dashboard.sidebar_sections(user)
         }
 
-        self.assertEqual(list(sections), ["Movies", "Series", "Games", "Books"])
+        self.assertEqual(
+            list(sections),
+            ["Movies", "Series", "Games", "Books", "Podcasts"],
+        )
         self.assertEqual(sections["Games"], list(GAME_TITLES))
         self.assertEqual(sections["Books"], ["Currently reading", "kindle"])
         for key in (*MOVIE_ROW_KEYS, *GAME_ROW_KEYS, "currently-reading"):
@@ -121,7 +126,7 @@ class DashboardChooserTests(TestCase):
         user.game_enabled = False
         user.save()
         titles = [str(section["title"]) for section in dashboard.sidebar_sections(user)]
-        self.assertEqual(titles, ["Movies", "Series", "Books"])
+        self.assertEqual(titles, ["Movies", "Series", "Books", "Podcasts"])
 
     def test_home_marquee_lists_items_in_progress(self):
         """Home scrolls the titles in progress, newest first, and skips the rest."""

@@ -427,6 +427,12 @@ CONSUMPTION_DESCRIPTORS = {
     MediaTypes.BOARDGAME.value: lambda n: npgettext(
         "consumption statistic", "Boardgame play", "Boardgame plays", n
     ),
+    MediaTypes.PODCAST.value: lambda n: npgettext(
+        "consumption statistic",
+        "Podcast episode listened",
+        "Podcast episodes listened",
+        n,
+    ),
 }
 
 

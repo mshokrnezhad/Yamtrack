@@ -51,6 +51,7 @@ class Sources(models.TextChoices):
     COMICVINE = "comicvine", "Comic Vine"
     BGG = "bgg", "BoardGameGeek"
     GOODREADS = "goodreads", "Goodreads"
+    PODCAST = "podcast", _("Podcast")
     MANUAL = "manual", _("Manual")
 
 
@@ -67,6 +68,7 @@ class MediaTypes(models.TextChoices):
     BOOK = "book", _("Book")
     COMIC = "comic", _("Comic")
     BOARDGAME = "boardgame", _("Boardgame")
+    PODCAST = "podcast", _("Podcast")
 
 
 class Item(CalendarTriggerMixin, models.Model):
@@ -683,6 +685,19 @@ class MediaManager(models.Manager):
         if media_type == MediaTypes.MOVIE.value:
             for media in media_list:
                 media.max_progress = 1
+            return
+
+        if media_type == MediaTypes.PODCAST.value:
+            counts = dict(
+                PodcastEpisode.objects.filter(
+                    item_id__in=[media.item.id for media in media_list],
+                )
+                .values("item_id")
+                .annotate(total=Count("id"))
+                .values_list("item_id", "total"),
+            )
+            for media in media_list:
+                media.max_progress = counts.get(media.item.id)
             return
 
         if media_type == MediaTypes.TV.value:
@@ -2102,3 +2117,121 @@ class BoardGame(Media):
     """Model for board games."""
 
     tracker = FieldTracker()
+
+
+class Podcast(Media):
+    """Model for podcasts.
+
+    Progress is the completed-episode count. An ongoing show stays In progress
+    when every currently known episode is listened to; only the user marks it
+    Completed or Dropped.
+    """
+
+    tracker = FieldTracker()
+
+    def process_progress(self):
+        """Clamp progress. Listening through the feed never auto-completes."""
+        self.progress = max(self.progress, 0)
+
+    def process_status(self):
+        """Keep progress as the completed-episode count when status changes."""
+        self.item.fetch_releases(delay=True)
+
+
+class PodcastMetadata(models.Model):
+    """Local podcast fields stored so the detail page never calls a catalog."""
+
+    item = models.OneToOneField(
+        Item,
+        on_delete=models.CASCADE,
+        related_name="podcast_metadata",
+    )
+    author = models.CharField(max_length=500, blank=True, default="")
+    description = models.TextField(blank=True, default="")
+    language = models.CharField(max_length=32, blank=True, default="")
+    rss_url = models.URLField(max_length=1000, blank=True, default="")
+    castbox_url = models.URLField(max_length=1000, blank=True, default="")
+    castbox_channel_ids = models.JSONField(default=list, blank=True)
+    is_ongoing = models.BooleanField(default=True)
+    last_rss_refresh = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        """Return the podcast this metadata belongs to."""
+        return str(self.item)
+
+
+class PodcastEpisode(models.Model):
+    """One episode of a podcast, shared across users."""
+
+    item = models.ForeignKey(
+        Item,
+        on_delete=models.CASCADE,
+        related_name="podcast_episodes",
+    )
+    guid = models.CharField(max_length=512, blank=True, default="", db_index=True)
+    title = models.TextField()
+    description = models.TextField(blank=True, default="")
+    release_date = models.DateField(null=True, blank=True, db_index=True)
+    duration_seconds = models.PositiveIntegerField(null=True, blank=True)
+    link = models.URLField(max_length=1000, blank=True, default="")
+    enclosure_url = models.URLField(max_length=1000, blank=True, default="")
+    season_number = models.PositiveIntegerField(null=True, blank=True)
+    episode_number = models.PositiveIntegerField(null=True, blank=True)
+    castbox_episode_id = models.CharField(max_length=128, blank=True, default="")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        """Newest episodes first."""
+
+        ordering = ["-release_date", "-episode_number", "-id"]
+
+    def __str__(self):
+        """Return the episode title."""
+        return self.title
+
+
+class PodcastEpisodeStatus(models.Model):
+    """Per-user listening state for one podcast episode."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    episode = models.ForeignKey(
+        PodcastEpisode,
+        on_delete=models.CASCADE,
+        related_name="user_statuses",
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=Status.choices,
+        blank=True,
+        default="",
+    )
+    progress_percent = models.PositiveSmallIntegerField(
+        default=0,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+    )
+    start_date = models.DateField(null=True, blank=True)
+    end_date = models.DateField(null=True, blank=True)
+    score = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(0), MaxValueValidator(10)],
+    )
+    notes = models.TextField(blank=True, default="")
+    is_favorite = models.BooleanField(default=False)
+    is_downloaded = models.BooleanField(default=False)
+    imported_at = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        """One status row per user and episode."""
+
+        constraints = [
+            UniqueConstraint(
+                fields=["user", "episode"],
+                name="%(app_label)s_podcastepisodestatus_unique_user_episode",
+            ),
+        ]
+
+    def __str__(self):
+        """Return the episode and user."""
+        return f"{self.episode} ({self.user})"

@@ -27,6 +27,7 @@ from app.models import (
     Item,
     MediaTypes,
     Movie,
+    Podcast,
     Season,
     Sources,
     Status,
@@ -71,6 +72,15 @@ _GAME_ROWS = {
 }
 CURRENTLY_READING_KEY = "currently-reading"
 BOOK_TAG_PREFIX = "book-tag-"
+FAVORITES_LIST = "Favorites"
+_PODCAST_ROWS = {
+    "listening-now": (Status.IN_PROGRESS.value, _("Listening now")),
+    "planning-podcasts": (Status.PLANNING.value, _("Planning")),
+    "completed-podcasts": (Status.COMPLETED.value, _("Completed")),
+    "paused-podcasts": (Status.PAUSED.value, _("Paused")),
+    "dropped-podcasts": (Status.DROPPED.value, _("Dropped")),
+    "favorite-podcasts": ("favorites", _("Favorites")),
+}
 # Exclusive Goodreads shelves are a status. Keep in step with the importer.
 EXCLUSIVE_SHELVES = frozenset(
     {
@@ -134,6 +144,12 @@ _SIDEBAR_LABELS = {
     "best-owned-xbox": _("Best Owned - Xbox"),
     "best-owned-switch": _("Best Owned - Switch"),
     CURRENTLY_READING_KEY: _("Currently reading"),
+    "listening-now": _("Listening now"),
+    "planning-podcasts": _("Planning"),
+    "completed-podcasts": _("Completed"),
+    "paused-podcasts": _("Paused"),
+    "dropped-podcasts": _("Dropped"),
+    "favorite-podcasts": _("Favorites"),
 }
 _SIDEBAR_GROUPS = (
     (
@@ -155,6 +171,12 @@ _SIDEBAR_GROUPS = (
     ),
     (_("Games"), MediaTypes.GAME.value, "dashboard_games", tuple(_GAME_ROWS)),
     (_("Books"), MediaTypes.BOOK.value, "dashboard_books", (CURRENTLY_READING_KEY,)),
+    (
+        _("Podcasts"),
+        MediaTypes.PODCAST.value,
+        "dashboard_podcasts",
+        tuple(_PODCAST_ROWS),
+    ),
 )
 
 
@@ -164,7 +186,7 @@ MARQUEE_LIMIT = 12
 def marquee_items(user):
     """Return the items in progress across categories, most recent first."""
     in_progress = []
-    for model in (TV, Movie, Game, Book):
+    for model in (TV, Movie, Game, Book, Podcast):
         queryset = model.objects.filter(
             user=user,
             status=Status.IN_PROGRESS.value,
@@ -318,9 +340,20 @@ def build_book_rows(user):
     return rows
 
 
+def build_podcast_rows(user):
+    """Return podcast status rows, hiding any that are empty."""
+    rows = [_podcast_row(user, key) for key in _PODCAST_ROWS]
+    return [row for row in rows if row["media"]]
+
+
 def row_page(user, key, page, *, year=None, year_label=""):
     """Return one page of the same ordered items as that dashboard row."""
-    if key not in _ROWS and key not in _GAME_ROWS and not _book_row_exists(user, key):
+    if (
+        key not in _ROWS
+        and key not in _GAME_ROWS
+        and key not in _PODCAST_ROWS
+        and not _book_row_exists(user, key)
+    ):
         return None
     records, has_next, number = _slice_page(
         _ordered(user, key, year=year if key in _ROWS else None),
@@ -350,6 +383,8 @@ def _ordered(user, key, *, downloaded=_UNSET, year=None):
         return _ordered_books(user, key)
     if key in _GAME_ROWS:
         return _ordered_games(user, key)
+    if key in _PODCAST_ROWS:
+        return _ordered_podcasts(user, key)
     kind, media_type = _ROWS[key]
     if kind == "downloaded":
         if downloaded is _UNSET:
@@ -473,6 +508,8 @@ def _cards(user, key, records):
         return _tag_cards(user, records)
     if key in _GAME_ROWS:
         return _game_cards(user, key, records)
+    if key in _PODCAST_ROWS:
+        return records
     kind, media_type = _ROWS[key]
     if kind == "downloaded":
         return _attach_tracking(user, media_type, records)
@@ -796,6 +833,8 @@ def _row_media_type(key):
         return MediaTypes.BOOK.value
     if key in _GAME_ROWS:
         return MediaTypes.GAME.value
+    if key in _PODCAST_ROWS:
+        return MediaTypes.PODCAST.value
     return _ROWS[key][1]
 
 
@@ -805,6 +844,8 @@ def _row_dashboard(key):
         return "dashboard_books"
     if key in _GAME_ROWS:
         return "dashboard_games"
+    if key in _PODCAST_ROWS:
+        return "dashboard_podcasts"
     if _ROWS[key][1] == MediaTypes.MOVIE.value:
         return "dashboard_movies"
     return "dashboard_series"
@@ -812,6 +853,8 @@ def _row_dashboard(key):
 
 def _row_title(user, key):
     """Return the heading for a dashboard row."""
+    if key in _PODCAST_ROWS:
+        return _PODCAST_ROWS[key][1]
     if key == CURRENTLY_READING_KEY:
         return _("Currently reading")
     if key.startswith(BOOK_TAG_PREFIX):
@@ -839,6 +882,34 @@ def _ordered_books(user, key):
     if key == CURRENTLY_READING_KEY:
         return _currently_reading(user)
     return _tag_books(user, _tag_list(user, key))
+
+
+def _podcast_row(user, key):
+    """One capped podcast row."""
+    records = list(_ordered_podcasts(user, key)[:ROW_LIMIT])
+    return {
+        "title": _PODCAST_ROWS[key][1],
+        "see_all": reverse("dashboard_row", args=[key]),
+        "media_type": MediaTypes.PODCAST.value,
+        "media": records,
+    }
+
+
+def _ordered_podcasts(user, key):
+    """Return podcasts for a dashboard row, newest progress first."""
+    kind, _title = _PODCAST_ROWS[key]
+    queryset = _latest(Podcast.objects.filter(user=user)).select_related("item")
+    if kind == "favorites":
+        favorites = _named_list(user, FAVORITES_LIST)
+        if favorites is None:
+            return Podcast.objects.none()
+        queryset = queryset.filter(item__custom_lists=favorites)
+    else:
+        queryset = queryset.filter(status=kind)
+    return queryset.order_by(
+        F("progressed_at").desc(nulls_last=True),
+        Lower("item__title"),
+    )
 
 
 def _book_tag_lists(user):

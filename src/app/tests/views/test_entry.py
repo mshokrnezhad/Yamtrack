@@ -275,7 +275,7 @@ class CreateEntryViewTests(TestCase):
         )
         self.assertContains(
             response,
-            "['movie', 'tv', 'season'].includes(this.mediaType)",
+            "['movie', 'tv', 'season', 'podcast'].includes(this.mediaType)",
         )
 
     def test_create_entry_post_movie_release_date(self):

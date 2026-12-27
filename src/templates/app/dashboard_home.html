@@ -49,6 +49,10 @@
           {% icon "book" is_active=False extra_classes="dashboard-choice-icon" %}
           <span class="dashboard-choice-label">{% trans "Books" %}</span>
         </a>
+        <a class="dashboard-choice" href="{% url 'dashboard_podcasts' %}">
+          {% icon "podcast" is_active=False extra_classes="dashboard-choice-icon" %}
+          <span class="dashboard-choice-label">{% trans "Podcasts" %}</span>
+        </a>
       </div>
     </div>
   </div>

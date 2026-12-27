@@ -475,5 +475,6 @@ class UserSelectableMediaTypesTests(TestCase):
                 MediaTypes.MOVIE.value,
                 MediaTypes.GAME.value,
                 MediaTypes.BOOK.value,
+                MediaTypes.PODCAST.value,
             ],
         )

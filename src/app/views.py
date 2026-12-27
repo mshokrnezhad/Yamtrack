@@ -4,6 +4,7 @@ from urllib.parse import urlencode
 
 import requests
 from celery.result import AsyncResult
+from defusedxml.ElementTree import ParseError
 from django.apps import apps
 from django.conf import settings
 from django.contrib import messages
@@ -37,13 +38,24 @@ from app.models import (
     Episode,
     Item,
     MediaTypes,
+    PodcastEpisode,
+    PodcastEpisodeStatus,
+    PodcastMetadata,
     Season,
     Sources,
     Status,
     UserMessage,
 )
+from app.podcasts import (
+    channel_entries,
+    episode_stats,
+    maybe_mark_in_progress,
+    metadata_for,
+    sync_podcast_progress,
+)
 from app.providers import manual, services, tmdb
 from app.release_dates import remember_release_date
+from app.services.podcast_rss import refresh_item as refresh_podcast_rss
 from app.templatetags import app_tags
 from app.year_filter import inactive_year, year_context
 from events.models import Event
@@ -194,7 +206,7 @@ def root(request):
 
 @require_GET
 def dashboard_view(request):
-    """Home: the chooser for the movie, series, game, and book dashboards."""
+    """Home: the chooser for the movie, series, game, book, and podcast dashboards."""
     return render(
         request,
         "app/dashboard_home.html",
@@ -266,6 +278,20 @@ def dashboard_books(request):
             "page_title": _("Books"),
             "show_refresh": False,
             "rows": dashboard.build_book_rows(request.user),
+        },
+    )
+
+
+@require_GET
+def dashboard_podcasts(request):
+    """Podcast rows for the logged-in user."""
+    return render(
+        request,
+        "app/dashboard.html",
+        {
+            "page_title": _("Podcasts"),
+            "show_refresh": False,
+            "rows": dashboard.build_podcast_rows(request.user),
         },
     )
 
@@ -554,6 +580,9 @@ def media_details(request, source, media_type, media_id, title):  # noqa: ARG001
             media_id,
         ),
     }
+    if media_type == MediaTypes.PODCAST.value:
+        context.update(_podcast_detail_context(request, media_id, source))
+        return render(request, "app/podcast_details.html", context)
     return render(request, "app/media_details.html", context)
 
 
@@ -687,12 +716,9 @@ def update_media_score(request, media_type, instance_id):
 @require_POST
 def sync_metadata(request, source, media_type, media_id, season_number=None):
     """Refresh the metadata for a media item."""
-    if source in {Sources.MANUAL.value, Sources.GOODREADS.value}:
-        msg = (
-            _("Goodreads items cannot be synced.")
-            if source == Sources.GOODREADS.value
-            else _("Manual items cannot be synced.")
-        )
+    local_msg = _local_sync_message(source)
+    if local_msg:
+        msg = local_msg
         messages.error(request, msg)
         return HttpResponse(
             msg,
@@ -1068,6 +1094,9 @@ def create_entry(request):
 
     media_form.save()
 
+    if item.media_type == MediaTypes.PODCAST.value:
+        metadata_for(item)
+
     # Success message
     msg = _("%(item)s added successfully.") % {"item": item}
     messages.success(request, msg)
@@ -1352,3 +1381,165 @@ def service_worker():
         response = HttpResponse(f.read(), content_type="application/javascript")
         response["Service-Worker-Allowed"] = "/"
         return response
+
+
+def _local_sync_message(source):
+    """Return the sync error for local-only sources, or None."""
+    messages_by_source = {
+        Sources.GOODREADS.value: _("Goodreads items cannot be synced."),
+        Sources.PODCAST.value: _("Podcast items cannot be synced."),
+        Sources.MANUAL.value: _("Manual items cannot be synced."),
+    }
+    return messages_by_source.get(source)
+
+
+def _podcast_item(media_id, source):
+    """Return the podcast Item for a details URL."""
+    return get_object_or_404(
+        Item,
+        media_id=media_id,
+        source=source,
+        media_type=MediaTypes.PODCAST.value,
+    )
+
+
+def _podcast_detail_context(request, media_id, source):
+    """Episode list, stats, and metadata for the podcast detail page."""
+    item = _podcast_item(media_id, source)
+    metadata = metadata_for(item)
+    status_filter = request.GET.get("episode_status", "all")
+    episodes = list(PodcastEpisode.objects.filter(item=item))
+    statuses = {
+        row.episode_id: row
+        for row in PodcastEpisodeStatus.objects.filter(
+            user=request.user,
+            episode__item=item,
+        )
+    }
+    rows = []
+    has_seasons = any(episode.season_number for episode in episodes)
+    for episode in episodes:
+        tracking = statuses.get(episode.id)
+        row = {
+            "episode": episode,
+            "status": tracking.status if tracking else "",
+            "progress_percent": tracking.progress_percent if tracking else 0,
+            "start_date": tracking.start_date if tracking else None,
+            "end_date": tracking.end_date if tracking else None,
+            "score": tracking.score if tracking else None,
+            "notes": tracking.notes if tracking else "",
+            "is_favorite": tracking.is_favorite if tracking else False,
+            "is_downloaded": tracking.is_downloaded if tracking else False,
+        }
+        if not _episode_matches_filter(row, status_filter):
+            continue
+        rows.append(row)
+    grouped = []
+    if has_seasons:
+        buckets = {}
+        for row in rows:
+            season = row["episode"].season_number
+            buckets.setdefault(season, []).append(row)
+        grouped = [
+            {"season": season, "episodes": buckets[season]}
+            for season in sorted(buckets, key=lambda value: (value is None, value or 0))
+        ]
+    lists = list(
+        item.custom_lists.filter(owner=request.user).values_list("name", flat=True),
+    )
+    return {
+        "podcast_item": item,
+        "podcast_metadata": metadata,
+        "castbox_channels": channel_entries(metadata.castbox_channel_ids),
+        "episode_stats": episode_stats(request.user, item),
+        "episode_rows": rows,
+        "episode_groups": grouped,
+        "has_seasons": has_seasons,
+        "episode_status": status_filter,
+        "episode_filters": [
+            ("all", _("All")),
+            ("unstarted", _("Unstarted")),
+            (Status.IN_PROGRESS.value, _("In progress")),
+            (Status.COMPLETED.value, _("Completed")),
+            (Status.PLANNING.value, _("Planning")),
+            (Status.PAUSED.value, _("Paused")),
+            (Status.DROPPED.value, _("Dropped")),
+            ("favorites", _("Favorites")),
+            ("downloaded", _("Downloaded")),
+        ],
+        "status_choices": Status.choices,
+        "podcast_lists": lists,
+    }
+
+
+def _episode_matches_filter(row, status_filter):
+    if status_filter in {"", "all"}:
+        return True
+    if status_filter == "unstarted":
+        return not row["status"]
+    if status_filter == "favorites":
+        return row["is_favorite"]
+    if status_filter == "downloaded":
+        return row["is_downloaded"]
+    return row["status"] == status_filter
+
+
+@require_POST
+def podcast_rss_refresh(request, source, media_id):
+    """Refresh one podcast's RSS feed from the detail page."""
+    item = _podcast_item(media_id, source)
+    metadata = PodcastMetadata.objects.filter(item=item).first()
+    if metadata is None or not metadata.rss_url:
+        messages.error(request, _("This podcast has no RSS URL."))
+        return redirect(request.POST.get("next") or "/")
+    try:
+        counts = refresh_podcast_rss(item)
+    except (OSError, ParseError, requests.RequestException, ValueError):
+        logger.exception("Podcast RSS refresh failed for %s", item)
+        messages.error(request, _("Could not refresh the RSS feed."))
+        return redirect(request.POST.get("next") or "/")
+    messages.success(
+        request,
+        _("RSS refreshed: %(created)s new, %(updated)s updated.")
+        % {"created": counts["created"], "updated": counts["updated"]},
+    )
+    return redirect(request.POST.get("next") or "/")
+
+
+@require_POST
+def podcast_episode_save(request, episode_id):
+    """Update one episode's listening state and parent podcast progress."""
+    episode = get_object_or_404(
+        PodcastEpisode.objects.select_related("item"),
+        pk=episode_id,
+        item__media_type=MediaTypes.PODCAST.value,
+    )
+    tracking, _created = PodcastEpisodeStatus.objects.get_or_create(
+        user=request.user,
+        episode=episode,
+    )
+    status = request.POST.get("status", tracking.status)
+    if status not in {"", *Status.values}:
+        return HttpResponseBadRequest(_("Invalid status"))
+    tracking.status = status
+    try:
+        tracking.progress_percent = max(
+            0,
+            min(int(request.POST.get("progress_percent") or 0), 100),
+        )
+    except (TypeError, ValueError):
+        return HttpResponseBadRequest(_("Invalid progress"))
+    if tracking.status == Status.COMPLETED.value:
+        tracking.progress_percent = 100
+    tracking.start_date = request.POST.get("start_date") or None
+    tracking.end_date = request.POST.get("end_date") or None
+    score = request.POST.get("score")
+    tracking.score = int(score) if score not in (None, "") else None
+    tracking.notes = request.POST.get("notes", tracking.notes)
+    tracking.is_favorite = request.POST.get("is_favorite") == "on"
+    tracking.is_downloaded = request.POST.get("is_downloaded") == "on"
+    tracking.save()
+    podcast = sync_podcast_progress(request.user, episode.item)
+    maybe_mark_in_progress(podcast)
+    next_url = request.POST.get("next") or request.headers.get("referer") or "/"
+    return redirect(next_url)

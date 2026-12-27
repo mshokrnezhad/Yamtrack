@@ -301,6 +301,29 @@ MEDIA_TYPE_CONFIG = {
         },
         "date_key": "year",
     },
+    MediaTypes.PODCAST.value: {
+        "sources": [Sources.PODCAST],
+        "default_source": Sources.PODCAST,
+        "sample_query": "Radiolab",
+        "unicode_icon": "🎧",
+        "verb": {
+            "present": pgettext_lazy("podcast tracking verb present", "listen"),
+            "past": pgettext_lazy("podcast tracking verb past", "listened"),
+        },
+        "activity": "listen",
+        "text_color": COLORS["cyan"]["text"],
+        "stats_color": COLORS["cyan"]["hex"],
+        "svg_icon": """
+            <path d="M3 14v-3a9 9 0 0 1 18 0v3"/>
+            <path d="M21 16a2 2 0 0 1-2 2h-1v-6h1a2 2 0 0 1 2 2Z"/>
+            <path d="M3 16a2 2 0 0 0 2 2h1v-6H5a2 2 0 0 0-2 2Z"/>""",
+        "date_key": "release_date",
+        "unit": {
+            "short": pgettext_lazy("podcast progress unit short", "E"),
+            "singular": pgettext_lazy("podcast progress unit singular", "Episode"),
+            "plural": pgettext_lazy("podcast progress unit plural", "Episodes"),
+        },
+    },
 }
 
 # --- Status Configuration ---

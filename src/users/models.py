@@ -296,6 +296,24 @@ class User(AbstractUser):
         choices=MediaStatusChoices,
     )
 
+    # Media type preferences: Podcasts
+    podcast_enabled = models.BooleanField(default=True)
+    podcast_layout = models.CharField(
+        max_length=20,
+        default=LayoutChoices.GRID,
+        choices=LayoutChoices,
+    )
+    podcast_sort = models.CharField(
+        max_length=20,
+        default=MediaSortChoices.SCORE,
+        choices=MediaSortChoices,
+    )
+    podcast_status = models.CharField(
+        max_length=20,
+        default=MediaStatusChoices.ALL,
+        choices=MediaStatusChoices,
+    )
+
     # Media type preferences: Board Games
     boardgame_enabled = models.BooleanField(default=True)
     boardgame_layout = models.CharField(
@@ -489,6 +507,18 @@ class User(AbstractUser):
             models.CheckConstraint(
                 name="last_search_type_valid",
                 condition=models.Q(last_search_type__in=VALID_SEARCH_TYPES),
+            ),
+            models.CheckConstraint(
+                name="podcast_layout_valid",
+                condition=models.Q(podcast_layout__in=LayoutChoices.values),
+            ),
+            models.CheckConstraint(
+                name="podcast_sort_valid",
+                condition=models.Q(podcast_sort__in=MediaSortChoices.values),
+            ),
+            models.CheckConstraint(
+                name="podcast_status_valid",
+                condition=models.Q(podcast_status__in=MediaStatusChoices.values),
             ),
             models.CheckConstraint(
                 name="home_sort_valid",

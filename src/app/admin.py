@@ -8,6 +8,9 @@ from app.models import (
     Episode,
     Item,
     ItemRating,
+    PodcastEpisode,
+    PodcastEpisodeStatus,
+    PodcastMetadata,
     UserMessage,
 )
 
@@ -46,6 +49,34 @@ class UserMessageAdmin(admin.ModelAdmin):
     list_filter = ["level", "shown_at"]
 
 
+@admin.register(PodcastMetadata)
+class PodcastMetadataAdmin(admin.ModelAdmin):
+    """Admin for local podcast metadata."""
+
+    search_fields = ["item__title", "author", "rss_url"]
+    list_display = ["item", "author", "rss_url", "is_ongoing", "last_rss_refresh"]
+    raw_id_fields = ["item"]
+
+
+@admin.register(PodcastEpisode)
+class PodcastEpisodeAdmin(admin.ModelAdmin):
+    """Admin for podcast episodes."""
+
+    search_fields = ["title", "guid", "item__title"]
+    list_display = ["title", "item", "release_date", "episode_number"]
+    raw_id_fields = ["item"]
+
+
+@admin.register(PodcastEpisodeStatus)
+class PodcastEpisodeStatusAdmin(admin.ModelAdmin):
+    """Admin for per-user podcast episode tracking."""
+
+    search_fields = ["episode__title", "user__username"]
+    list_display = ["episode", "user", "status", "progress_percent"]
+    list_filter = ["status"]
+    raw_id_fields = ["user", "episode"]
+
+
 @admin.register(ItemRating)
 class ItemRatingAdmin(admin.ModelAdmin):
     """Admin for the public ratings stored on a catalog item."""
@@ -68,7 +99,16 @@ class MediaAdmin(admin.ModelAdmin):
 
 # Auto-register remaining models
 app_models = apps.get_app_config("app").get_models()
-SpecialModels = ["Item", "Episode", "BasicMedia", "UserMessage", "ItemRating"]
+SpecialModels = [
+    "Item",
+    "Episode",
+    "BasicMedia",
+    "UserMessage",
+    "ItemRating",
+    "PodcastMetadata",
+    "PodcastEpisode",
+    "PodcastEpisodeStatus",
+]
 for model in app_models:
     if (
         not model.__name__.startswith("Historical")
