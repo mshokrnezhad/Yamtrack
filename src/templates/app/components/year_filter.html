@@ -16,16 +16,18 @@
           <option value="range"{% if year.from or year.to %} selected{% endif %}>{% trans "Range" %}</option>
         </select>
       </label>
-      <details {% if year.from or year.to %}open{% endif %}>
+      <details class="year-filter-range" {% if year.from or year.to %}open{% endif %}>
         <summary>{% trans "Range" %}</summary>
-        <label>
-          {% trans "From" %}
-          <input type="number" name="from" inputmode="numeric" min="1000" max="9999" value="{{ year.from }}">
-        </label>
-        <label>
-          {% trans "To" %}
-          <input type="number" name="to" inputmode="numeric" min="1000" max="9999" value="{{ year.to }}">
-        </label>
+        <div class="year-filter-range-fields">
+          <label>
+            {% trans "From" %}
+            <input type="number" name="from" inputmode="numeric" min="1000" max="9999" value="{{ year.from }}">
+          </label>
+          <label>
+            {% trans "To" %}
+            <input type="number" name="to" inputmode="numeric" min="1000" max="9999" value="{{ year.to }}">
+          </label>
+        </div>
       </details>
       <button type="submit">{% trans "Apply" %}</button>
     </form>

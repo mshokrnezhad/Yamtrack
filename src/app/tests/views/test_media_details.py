@@ -11,6 +11,7 @@ from app.models import (
     Item,
     MediaTypes,
     Movie,
+    Season,
     Sources,
     Status,
 )
@@ -548,3 +549,95 @@ class MediaDetailsViewTests(TestCase):
         self.assertEqual(short.status_code, 200)
         self.assertTemplateUsed(short, "app/views/item_detail.html")
         self.assertContains(short, "Pilot")
+        self.assertNotContains(short, "Your History")
+        self.assertContains(episode, "Track Episode")
+        self.assertLess(
+            episode.content.decode().index("Track Episode"),
+            episode.content.decode().index("Actions"),
+        )
+
+    @patch("app.services.dominant_color._load_image_bytes", return_value=None)
+    @patch("app.providers.services.get_media_metadata")
+    @patch("app.providers.tmdb.process_episodes")
+    def test_tv_episode_page_hides_season_progress(
+        self,
+        mock_process_episodes,
+        mock_get_metadata,
+        _mock_image,
+    ):
+        """TV episode pages hide the season watched count."""
+        mock_get_metadata.return_value = {
+            "title": "Test TV Show",
+            "media_id": "1668",
+            "source": Sources.TMDB.value,
+            "media_type": MediaTypes.TV.value,
+            "image": "http://example.com/image.jpg",
+            "season/1": {
+                "title": "Test TV Show",
+                "season_title": "Season 1",
+                "media_id": "1668",
+                "media_type": MediaTypes.SEASON.value,
+                "source": Sources.TMDB.value,
+                "season_number": 1,
+                "image": "http://example.com/season.jpg",
+                "episodes": [],
+            },
+        }
+        mock_process_episodes.return_value = [
+            {
+                "media_id": "1668",
+                "source": Sources.TMDB.value,
+                "media_type": MediaTypes.EPISODE.value,
+                "season_number": 1,
+                "episode_number": 1,
+                "title": "Pilot",
+                "air_date": "2023-01-01",
+                "image": "http://example.com/e1.jpg",
+                "overview": "First",
+                "runtime": "22m",
+                "history": [],
+            },
+            {
+                "media_id": "1668",
+                "source": Sources.TMDB.value,
+                "media_type": MediaTypes.EPISODE.value,
+                "season_number": 1,
+                "episode_number": 2,
+                "title": "Second",
+                "air_date": "2023-01-08",
+                "image": "http://example.com/e2.jpg",
+                "overview": "Next",
+                "runtime": "22m",
+                "history": [],
+            },
+        ]
+        item = Item.objects.create(
+            media_id="1668",
+            source=Sources.TMDB.value,
+            media_type=MediaTypes.SEASON.value,
+            title="Test TV Show",
+            image="http://example.com/season.jpg",
+            season_number=1,
+        )
+        Season.objects.create(
+            item=item,
+            user=self.user,
+            status=Status.IN_PROGRESS.value,
+        )
+        response = self.client.get(
+            reverse(
+                "episode_details",
+                kwargs={
+                    "source": Sources.TMDB.value,
+                    "media_id": "1668",
+                    "title": "test-tv-show",
+                    "season_number": 1,
+                    "episode_number": 2,
+                },
+            ),
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Second")
+        self.assertContains(response, "Track Episode")
+        self.assertNotContains(response, "Your History")
+        self.assertNotContains(response, "/ 2")

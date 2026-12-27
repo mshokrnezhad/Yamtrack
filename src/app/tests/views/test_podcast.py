@@ -399,3 +399,58 @@ class PodcastViewTests(TestCase):
         self.assertContains(response, 'name="is_downloaded"')
         self.assertContains(response, "Favorite")
         self.assertContains(response, "Downloaded")
+
+    def test_episode_page_uses_episode_progress_not_show_progress(self):
+        """Episode pages use that episode's tracking, not the show count."""
+        second = PodcastEpisode.objects.create(
+            item=self.item,
+            title="Second",
+            guid="second-progress",
+            season_number=1,
+            episode_number=2,
+        )
+        third = PodcastEpisode.objects.create(
+            item=self.item,
+            title="Third",
+            guid="third-progress",
+            season_number=1,
+            episode_number=3,
+        )
+        PodcastEpisodeStatus.objects.create(
+            user=self.user,
+            episode=self.episode,
+            status=Status.COMPLETED.value,
+            progress_percent=100,
+        )
+        PodcastEpisodeStatus.objects.create(
+            user=self.user,
+            episode=second,
+            status=Status.COMPLETED.value,
+            progress_percent=100,
+        )
+        PodcastEpisodeStatus.objects.create(
+            user=self.user,
+            episode=third,
+            status=Status.IN_PROGRESS.value,
+            progress_percent=40,
+        )
+        self.podcast.progress = 2
+        self.podcast.save(update_fields=["progress"])
+
+        show = self.client.get(self.detail_url)
+        self.assertContains(show, "Your History")
+        self.assertContains(show, "2")
+        self.assertContains(show, "/ 3")
+
+        episode = self.client.get(
+            self.detail_url + f"?season=1&episode={third.id}",
+        )
+        html = episode.content.decode()
+        self.assertEqual(episode.status_code, 200)
+        self.assertContains(episode, "Save episode")
+        self.assertContains(episode, 'name="progress_percent"')
+        self.assertContains(episode, 'value="40"')
+        self.assertNotContains(episode, "Your History")
+        self.assertNotContains(episode, "/ 3")
+        self.assertLess(html.index("Save episode"), html.index("Actions"))
+        self.assertContains(episode, "Episode tracking")

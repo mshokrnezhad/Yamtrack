@@ -1,0 +1,184 @@
+{% load app_tags %}
+{% load i18n %}
+
+{% trans "Unknown" as unknown_label %}
+{% trans "Show less" as show_less_label %}
+{% trans "Read more" as read_more_label %}
+
+<aside class="detail-sidebar">
+  {% if not selected_episode and current_instance %}
+    {% if current_instance.start_date or current_instance.end_date or current_instance.notes or current_instance.progress and media.media_type != MediaTypes.MOVIE.value %}
+      <details class="detail-disclosure">
+        <summary>{% trans "Your History" %}</summary>
+        <h2 class="detail-sidebar-heading">{% trans "Your History" %}</h2>
+        <div class="bg-[#2a2f35] p-4 rounded-lg mb-6 text-center md:text-start">
+          <div class="@container flex flex-col gap-y-1">
+            {% if current_instance.start_date %}
+              <div class="flex @max-[210px]:flex-col justify-between text-sm">
+                <span class="text-gray-400">{% trans "Started" %}:</span>
+                <span class="text-gray-200">{{ current_instance.start_date|datetime_format:user }}</span>
+              </div>
+            {% endif %}
+
+            {% if current_instance.end_date %}
+              <div class="flex @max-[210px]:flex-col justify-between text-sm">
+                <span class="text-gray-400">{% trans "Ended" %}:</span>
+                <span class="text-gray-200">{{ current_instance.end_date|datetime_format:user }}</span>
+              </div>
+            {% endif %}
+
+            {% if media_type != MediaTypes.MOVIE.value %}
+              <div class="flex @max-[210px]:flex-col justify-between text-sm">
+                <span class="text-gray-400">{% trans "Progress" %}:</span>
+                <span class="text-gray-200">
+                  {{ current_instance.formatted_progress }}
+                  {% if current_instance.max_progress %}/ {{ current_instance.max_progress }}{% endif %}
+                </span>
+              </div>
+            {% endif %}
+          </div>
+
+          {% if current_instance.notes %}
+            <div class="{% if current_instance.start_date or current_instance.end_date or media_type != MediaTypes.MOVIE.value %}mt-3 pt-3 border-t border-white/5{% endif %} text-start"
+                 x-data="{ isExpanded: false, isClamped: false, checkClamp() { const element = this.$refs.notesText; this.isClamped = element.scrollHeight > element.clientHeight; } }"
+                 x-init="$nextTick(() => checkClamp())">
+              <div class="flex items-center mb-1">
+                {% include "app/icons/page-empty.svg" with classes="w-3.5 h-3.5 mr-1.5 text-yellow-400 shrink-0" %}
+                <span class="text-xs font-semibold text-gray-400 uppercase">{% trans "Your notes" %}</span>
+              </div>
+              <p x-ref="notesText"
+                 :class="isExpanded ? '' : 'line-clamp-3'"
+                 class="text-sm text-gray-300 italic"
+                 dir="{{ current_instance.notes|text_dir }}">"{{ current_instance.notes|linebreaksbr }}"</p>
+              <button x-show="isClamped"
+                      @click="isExpanded = !isExpanded"
+                      class="text-indigo-400 hover:text-indigo-300 text-xs mt-1 focus:outline-none transition-colors cursor-pointer">
+                <span x-text="isExpanded ? '{{ show_less_label|escapejs }}' : '{{ read_more_label|escapejs }}'"></span>
+              </button>
+            </div>
+          {% endif %}
+        </div>
+      </details>
+    {% endif %}
+  {% endif %}
+
+  <details class="detail-disclosure">
+    <summary>{% trans "Actions" %}</summary>
+    <h2 class="detail-sidebar-heading">{% trans "Actions" %}</h2>
+    <div class="bg-[#2a2f35] rounded-lg overflow-hidden divide-y divide-white/5 mb-6">
+      <div x-data="{ listsOpen: false }">
+        <button class="w-full flex items-center gap-x-3 px-4 py-3 text-sm text-gray-200 hover:bg-[#343a40] transition-colors duration-200 cursor-pointer"
+                title="{% trans 'Add to custom lists' %}"
+                hx-get="{% media_view_url 'lists_modal' media %}"
+                hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'
+                hx-target="#{% component_id 'lists' media %}"
+                hx-trigger="click once"
+                @click="listsOpen = true">
+          <span class="flex items-center justify-center w-8 h-8 rounded-md bg-emerald-600/15 text-emerald-400 shrink-0">
+            {% include "app/icons/list-add.svg" with classes="w-4 h-4" %}
+          </span>
+          <span class="font-medium">{% trans "Add to lists" %}</span>
+        </button>
+
+        <div x-show="listsOpen"
+             @keydown.escape.window="listsOpen = false"
+             class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div class="w-96 max-h-[90vh] px-4 md:px-0 relative z-60"
+               @click.outside="listsOpen = false">
+            <div id="{% component_id 'lists' media %}"></div>
+          </div>
+        </div>
+      </div>
+
+      <div x-data="{ historyOpen: false }">
+        <button class="w-full flex items-center gap-x-3 px-4 py-3 text-sm text-gray-200 hover:bg-[#343a40] transition-colors duration-200 cursor-pointer"
+                title="{% trans 'View your activity history' %}"
+                hx-get="{% media_view_url 'history_modal' media %}"
+                hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'
+                hx-target="#{% component_id 'history' media %}"
+                hx-trigger="click once"
+                @click="historyOpen = true">
+          <span class="flex items-center justify-center w-8 h-8 rounded-md bg-amber-600/15 text-amber-400 shrink-0">
+            {% include "app/icons/history.svg" with classes="w-4 h-4" %}
+          </span>
+          <span class="font-medium">{% trans "Activity history" %}</span>
+        </button>
+
+        <div x-show="historyOpen"
+             @keydown.escape.window="historyOpen = false"
+             class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div class="w-96 max-h-[90vh] px-4 md:px-0 relative z-60"
+               @click.outside="historyOpen = false">
+            <div id="{% component_id 'history' media %}"></div>
+          </div>
+        </div>
+      </div>
+
+      {% if capabilities.has_metadata_sync %}
+        <button type="button"
+                title="{% trans 'Sync metadata with provider' %}"
+                class="w-full flex items-center gap-x-3 px-4 py-3 text-sm text-gray-200 hover:bg-[#343a40] transition-colors duration-200 cursor-pointer disabled:opacity-75"
+                hx-post="{% media_view_url 'sync_metadata' media %}"
+                hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+                hx-vals='{"next": "{{ request.get_full_path|urlencode }}"}'
+                hx-target="body"
+                hx-swap="none"
+                x-data="{ loading: false }"
+                @click="loading = true"
+                :disabled="loading">
+          <span class="flex items-center justify-center w-8 h-8 rounded-md bg-fuchsia-600/15 text-fuchsia-400 shrink-0">
+            <span class="flex" :class="{ 'animate-spin': loading }">
+              {% include "app/icons/circle-spinning-clockwise.svg" with classes="w-4 h-4" %}
+            </span>
+          </span>
+          <span class="font-medium">{% trans "Sync metadata" %}</span>
+        </button>
+      {% endif %}
+    </div>
+  </details>
+
+  <details class="detail-disclosure">
+    <summary>{% trans "Details" %}</summary>
+    <h2 class="detail-sidebar-heading">{% trans "Details" %}</h2>
+    <div class="bg-[#2a2f35] rounded-lg divide-y divide-white/5">
+      {% if media.details %}
+        {% if media.details.items %}
+          {% for key, value in media.details.items %}
+            <div class="flex justify-between gap-x-4 px-4 py-2.5">
+              <h3 class="text-xs font-semibold text-gray-400 uppercase shrink-0 mt-0.5">{{ key|media_detail_label }}</h3>
+              <div class="text-sm text-gray-200 text-right">
+                {% if value|is_list %}
+                  {% for item in value %}<p>{{ item|iso_date_format:request.user }}</p>{% endfor %}
+                {% else %}
+                  <p>{{ value|default_if_none:unknown_label|iso_date_format:request.user }}</p>
+                {% endif %}
+              </div>
+            </div>
+          {% endfor %}
+          <div class="flex justify-between gap-x-4 px-4 py-2.5">
+            <h3 class="text-xs font-semibold text-gray-400 uppercase shrink-0 mt-0.5">{% trans "Provider" %}</h3>
+            <a href="{{ media.source_url }}"
+               class="text-sm text-gray-200 text-right hover:text-indigo-400 transition-colors duration-200"
+               target="_blank">{{ media.source|source_readable }}</a>
+          </div>
+          {% if media.external_links %}
+            <div class="flex justify-between gap-x-4 px-4 py-2.5">
+              <h3 class="text-xs font-semibold text-gray-400 uppercase shrink-0 mt-0.5">{% trans "Links" %}</h3>
+              <div class="text-right">
+                {% for name, url in media.external_links.items %}
+                  <a href="{{ url }}"
+                     class="block text-sm text-gray-200 hover:text-indigo-400 transition-colors duration-200"
+                     target="_blank">{{ name }}</a>
+                {% endfor %}
+              </div>
+            </div>
+          {% endif %}
+        {% else %}
+          <div class="px-4 py-3 text-sm text-gray-200">{% trans "No details available" %}</div>
+        {% endif %}
+      {% else %}
+        <div class="px-4 py-3 text-sm text-gray-200">{% trans "No details available" %}</div>
+      {% endif %}
+    </div>
+  </details>
+</aside>

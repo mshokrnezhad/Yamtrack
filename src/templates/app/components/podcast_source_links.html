@@ -1,0 +1,48 @@
+{% load i18n %}
+
+{% if capabilities.has_castbox_links %}
+  {% if podcast_metadata.author or podcast_metadata.rss_url or castbox_channels or podcast_metadata.castbox_url or podcast_lists %}
+    <details class="detail-disclosure podcast-source-links">
+      <summary>{% trans "Show links" %}</summary>
+      <div class="podcast-source-links-body">
+        {% if podcast_metadata.author %}
+          <p>
+            <span class="text-gray-400">{% trans "Author" %}:</span>
+            {{ podcast_metadata.author }}
+          </p>
+        {% endif %}
+        {% if podcast_metadata.rss_url %}
+          <p>
+            <span class="text-gray-400">{% trans "RSS" %}:</span>
+            <a href="{{ podcast_metadata.rss_url }}">{% trans "RSS feed" %}</a>
+          </p>
+        {% endif %}
+        {% if castbox_channels %}
+          <p class="text-gray-400">{% trans "Castbox" %}</p>
+          <ul>
+            {% for channel in castbox_channels %}
+              <li>
+                {% if channel.url %}
+                  <a href="{{ channel.url }}">{% trans "Castbox" %} {{ channel.id }}</a>
+                {% elif channel.id %}
+                  {{ channel.id }}
+                {% endif %}
+              </li>
+            {% endfor %}
+          </ul>
+        {% elif podcast_metadata.castbox_url %}
+          <p>
+            <span class="text-gray-400">{% trans "Castbox" %}:</span>
+            <a href="{{ podcast_metadata.castbox_url }}">{% trans "Castbox" %}</a>
+          </p>
+        {% endif %}
+        {% if podcast_lists %}
+          <p>
+            <span class="text-gray-400">{% trans "Lists" %}:</span>
+            {{ podcast_lists|join:", " }}
+          </p>
+        {% endif %}
+      </div>
+    </details>
+  {% endif %}
+{% endif %}

@@ -1,0 +1,19 @@
+<script>
+  (() => {
+    const media = window.matchMedia("(min-width: 768px)");
+    const sync = (root = document) => {
+      const scope = root instanceof Element ? root : document;
+      const nodes = [];
+      if (scope.matches?.("details.detail-disclosure")) {
+        nodes.push(scope);
+      }
+      scope.querySelectorAll?.("details.detail-disclosure").forEach((el) => nodes.push(el));
+      nodes.forEach((el) => {
+        el.open = media.matches;
+      });
+    };
+    sync();
+    media.addEventListener("change", () => sync());
+    document.body.addEventListener("htmx:afterSwap", (event) => sync(event.target));
+  })();
+</script>

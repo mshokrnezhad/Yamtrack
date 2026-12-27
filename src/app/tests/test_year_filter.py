@@ -191,6 +191,10 @@ class YearPreferenceTests(TestCase):
         self.assertEqual(self.owner.release_year_filter, "2026")
         self.assertEqual(saved.context["media_list"].paginator.count, 1)
         self.assertContains(saved, "Year: 2026")
+        self.assertContains(saved, 'class="year-filter-form"')
+        self.assertContains(saved, 'name="from"')
+        self.assertContains(saved, 'name="to"')
+        self.assertContains(saved, "Apply")
 
         again = self.client.get(url)
         self.assertEqual(again.context["media_list"].paginator.count, 1)
@@ -199,6 +203,9 @@ class YearPreferenceTests(TestCase):
         self.owner.refresh_from_db()
         self.assertEqual(self.owner.release_year_filter, "")
         self.assertEqual(cleared.context["media_list"].paginator.count, 2)
+
+        ranged = self.client.get(url + "?year=range&from=2020&to=2026")
+        self.assertEqual(ranged.context["media_list"].paginator.count, 2)
 
     def test_other_users_page_does_not_save(self):
         """A year on someone else's library is not stored for either user."""
