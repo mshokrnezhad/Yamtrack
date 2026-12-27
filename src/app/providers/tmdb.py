@@ -1,5 +1,6 @@
 import logging
 from datetime import timedelta
+from functools import wraps
 
 import requests
 from django.conf import settings
@@ -368,6 +369,77 @@ def fetch_and_cache_seasons(media_id, season_numbers, tv_data):
     return result_data, fetched_tv_data
 
 
+# Stand-up AbuTalib has one season with 13 episodes. TMDB also lists
+# empty placeholder episodes (14-73), which should not appear in Yamtrack.
+ABUTALIB_TMDB_ID = "301077"
+ABUTALIB_EPISODE_COUNT = 13
+
+
+def limit_abutalib_metadata(media_id, data):
+    """Limit only Stand-up AbuTalib to its actual season and episodes."""
+    if str(media_id) != ABUTALIB_TMDB_ID or not data:
+        return data
+
+    data = dict(data)
+    if data.get("media_type") == MediaTypes.TV.value:
+        seasons = [
+            {**season, "max_progress": ABUTALIB_EPISODE_COUNT}
+            for season in data.get("related", {}).get("seasons", [])
+            if int(season["season_number"]) == 1
+        ]
+        data["related"] = {**data.get("related", {}), "seasons": seasons}
+        data["max_progress"] = ABUTALIB_EPISODE_COUNT
+        data["details"] = {
+            **data["details"],
+            "episodes": ABUTALIB_EPISODE_COUNT,
+            "seasons": 1,
+        }
+        if data.get("next_episode_season") not in (None, 1):
+            data["next_episode_season"] = None
+        if data.get("last_episode_season") not in (None, 1):
+            data["last_episode_season"] = 1
+
+    for key in list(data):
+        if key.startswith("season/") and isinstance(data[key], dict):
+            season = dict(data[key])
+            episodes = [
+                episode
+                for episode in season.get("episodes", [])
+                if int(season["season_number"]) == 1
+                and 1 <= int(episode["episode_number"]) <= ABUTALIB_EPISODE_COUNT
+            ]
+            season["episodes"] = episodes
+            season["max_progress"] = episodes[-1]["episode_number"] if episodes else 0
+            runtimes = [e["runtime"] for e in episodes if e.get("runtime") is not None]
+            season["details"] = {
+                **season["details"],
+                "episodes": len(episodes),
+                "last_air_date": episodes[-1]["air_date"] if episodes else None,
+                "runtime": (
+                    get_readable_duration(sum(runtimes) / len(runtimes))
+                    if runtimes
+                    else None
+                ),
+                "total_runtime": (
+                    get_readable_duration(sum(runtimes))
+                    if runtimes and sum(runtimes)
+                    else None
+                ),
+            }
+            data[key] = season
+    return data
+
+
+def abutalib_limited(func):
+    """Apply the Stand-up AbuTalib limit to fresh and cached metadata."""
+    @wraps(func)
+    def wrapper(media_id, *args, **kwargs):
+        return limit_abutalib_metadata(media_id, func(media_id, *args, **kwargs))
+
+    return wrapper
+
+
+@abutalib_limited
 def tv_with_seasons(media_id, season_numbers):
     """Return the metadata for the tv show with seasons appended to the response."""
     if not season_numbers:
@@ -396,6 +468,7 @@ def tv_with_seasons(media_id, season_numbers):
     return tv_data | cached_seasons
 
 
+@abutalib_limited
 def tv(media_id):
     """Return the metadata for the selected tv show from The Movie Database."""
     cache_key = f"{Sources.TMDB.value}_{MediaTypes.TV.value}_{media_id}"
