@@ -1301,6 +1301,12 @@ ul.bg-\[\#2a2e33\] {
   max-width: 100%;
 }
 
+.podcast-detail a,
+.podcast-detail p,
+.podcast-detail li {
+  overflow-wrap: anywhere;
+}
+
 .podcast-episode {
   background: var(--card);
   border: 3px solid var(--ink);
