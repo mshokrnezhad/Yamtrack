@@ -1670,34 +1670,59 @@ ul.bg-\[\#2a2e33\] {
   min-height: 44px;
 }
 
+.detail-page a,
+.detail-page p,
+.detail-page li,
+.detail-hero-body a {
+  overflow-wrap: anywhere;
+}
+
 @media (width < 768px) {
   .detail-hero {
     display: grid;
-    grid-template-columns: 108px minmax(0, 1fr);
+    grid-template-columns: 118px minmax(0, 1fr);
     gap: 12px;
     align-items: start;
   }
 
   .detail-poster {
-    width: 108px;
-    max-width: 108px;
+    width: 118px;
+    max-width: 118px;
     margin: 0;
   }
 
   .detail-poster img,
   .detail-poster .episode-tile-poster {
-    width: 108px;
+    width: 118px;
+  }
+
+  .detail-poster .detail-actions button,
+  .detail-poster .detail-actions a {
+    font-size: 11px;
+    padding: 8px 6px;
+    letter-spacing: 0.03em;
+  }
+
+  .detail-poster .tv-episode-actions {
+    flex-wrap: wrap;
+    gap: 4px;
+    justify-content: space-between;
+  }
+
+  .detail-poster .tv-episode-actions button {
+    padding: 8px;
+    min-height: 36px;
+    min-width: 36px;
   }
 
   .detail-hero-body h1 {
     font-size: 1.35rem;
-    text-align: start;
     margin-bottom: 8px;
   }
 
   .detail-actions {
-    flex-wrap: nowrap;
-    overflow-x: auto;
+    flex-wrap: wrap;
+    overflow-x: visible;
   }
 
   .filter-chips,
