@@ -141,7 +141,7 @@
         {% with episode=row.episode %}
           <article class="tv-episode-row bg-[#2a2f35] rounded-lg overflow-hidden shadow-lg"
                    x-data="{ obfuscated: {% if user.obfuscate_unseen_episodes and not episode.history %} true {% else %} false {% endif %} , hasImage: {% if episode.image and episode.image != IMG_NONE %} true {% else %} false {% endif %} }">
-            <a href="{{ row.url }}" class="shrink-0">
+            <a href="{{ row.url }}" class="tv-episode-thumb-link shrink-0">
               <img src="{{ IMG_NONE }}"
                    alt="E{{ episode.episode_number }}"
                    data-src="{{ episode.image }}"
@@ -149,37 +149,35 @@
                    :class="{ 'blur': obfuscated && hasImage, 'cursor-pointer': obfuscated && hasImage, 'cursor-default': !obfuscated || !hasImage }"
                    @click="obfuscated = false">
             </a>
-            <div class="min-w-0 flex-1 py-2">
-              <div class="flex justify-between items-start gap-3">
-                <div class="min-w-0">
-                  <h3 class="text-base font-semibold line-clamp-1 {% if user.obfuscate_unseen_episodes and not episode.history %}blur cursor-pointer{% else %}cursor-text{% endif %}"
-                      dir="{{ episode.title|text_dir }}"
-                      :class="{ 'blur': obfuscated, 'cursor-pointer': obfuscated, 'cursor-text': !obfuscated }"
-                      @click="obfuscated = false">
-                    <a href="{{ row.url }}">{{ episode.title }}</a>
-                  </h3>
-                  <p class="text-sm text-gray-400">
-                    {% trans "Episode" %} {{ episode.episode_number }}
-                    · {{ episode.air_date|iso_date_format:request.user|default_if_none:unknown_air_date }}
-                    {% if episode.runtime %}· {{ episode.runtime }}{% endif %}
-                    {% if episode.history %}
-                      · {% trans "Watched" %}
-                      {% if episode.history|length > 1 %}
-                        · {% blocktrans with watch_count=episode.history|length %}Watched {{ watch_count }} times{% endblocktrans %}
-                      {% endif %}
-                    {% else %}
-                      · {% trans "Unwatched" %}
-                    {% endif %}
-                  </p>
-                  {% if episode.overview %}
-                    <p class="text-sm text-gray-300 mt-1 line-clamp-2 {% if user.obfuscate_unseen_episodes and not episode.history %}blur cursor-pointer{% else %}cursor-text{% endif %}"
-                       dir="{{ episode.overview|text_dir }}"
-                       :class="{ 'blur': obfuscated, 'cursor-pointer': obfuscated, 'cursor-text': !obfuscated }"
-                       @click="obfuscated = false">{{ episode.overview }}</p>
+            <div class="tv-episode-row-body min-w-0 flex-1 py-2">
+              <h3 class="text-base font-semibold line-clamp-1 {% if user.obfuscate_unseen_episodes and not episode.history %}blur cursor-pointer{% else %}cursor-text{% endif %}"
+                  dir="{{ episode.title|text_dir }}"
+                  :class="{ 'blur': obfuscated, 'cursor-pointer': obfuscated, 'cursor-text': !obfuscated }"
+                  @click="obfuscated = false">
+                <a href="{{ row.url }}">{{ episode.title }}</a>
+              </h3>
+              <p class="text-sm text-gray-400">
+                {% trans "Episode" %} {{ episode.episode_number }}
+                · {{ episode.air_date|iso_date_format:request.user|default_if_none:unknown_air_date }}
+                {% if episode.runtime %}· {{ episode.runtime }}{% endif %}
+                {% if episode.history %}
+                  · {% trans "Watched" %}
+                  {% if episode.history|length > 1 %}
+                    · {% blocktrans with watch_count=episode.history|length %}Watched {{ watch_count }} times{% endblocktrans %}
                   {% endif %}
-                </div>
-                {% include "app/components/tv_episode_actions.html" %}
-              </div>
+                {% else %}
+                  · {% trans "Unwatched" %}
+                {% endif %}
+              </p>
+              {% if episode.overview %}
+                <p class="text-sm text-gray-300 mt-1 line-clamp-2 {% if user.obfuscate_unseen_episodes and not episode.history %}blur cursor-pointer{% else %}cursor-text{% endif %}"
+                   dir="{{ episode.overview|text_dir }}"
+                   :class="{ 'blur': obfuscated, 'cursor-pointer': obfuscated, 'cursor-text': !obfuscated }"
+                   @click="obfuscated = false">{{ episode.overview }}</p>
+              {% endif %}
+            </div>
+            <div class="tv-episode-row-actions">
+              {% include "app/components/tv_episode_actions.html" %}
             </div>
           </article>
         {% endwith %}

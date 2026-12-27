@@ -460,7 +460,7 @@ def podcast_detail_bundle(request, media_id, source):
         )
         previous_row, next_row = podcast_episode_neighbors(ordered_for_nav, selected)
 
-    back_url, back_label = _podcast_back(
+    back_url, back_label, back_title = _podcast_back(
         request,
         item,
         view_mode=view_mode,
@@ -537,6 +537,7 @@ def podcast_detail_bundle(request, media_id, source):
         "episodes_back_url": back_url,
         "back_url": back_url,
         "back_label": back_label,
+        "back_title": back_title,
         "status_choices": Status.choices,
         "completed_status": Status.COMPLETED.value,
         "podcast_lists": lists,
@@ -578,15 +579,15 @@ def podcast_detail_bundle(request, media_id, source):
 
 
 def _podcast_back(request, item, **state):
-    """Return the parent URL and label for podcast season or episode pages."""
+    """Return the parent URL, label, and title for podcast season or episode pages."""
     view_mode = state["view_mode"]
     order = state["order"]
     page = state["page"]
     work = podcast_page_url(request, view=view_mode, order=order)
     if page == "work":
-        return work, ""
+        return work, "", ""
     if page == "season":
-        return work, _("← Back to %(title)s") % {"title": item.title}
+        return work, _("← Back to %(title)s") % {"title": item.title}, item.title
     selected = state["selected"]
     has_seasons = state["has_seasons"]
     season = state["season_param"]
@@ -603,16 +604,16 @@ def _podcast_back(request, item, **state):
     )
     if has_seasons:
         if current_season:
-            label = _("← Back to %(season)s") % {"season": current_season["label"]}
+            title = current_season["label"]
         elif selected and selected["episode"].season_number:
-            label = _("← Back to Season %(season)s") % {
+            title = _("Season %(season)s") % {
                 "season": selected["episode"].season_number,
             }
         else:
-            label = _("← Back to Other episodes")
+            title = _("Other episodes")
     else:
-        label = _("← Back to Episodes")
-    return parent, label
+        title = _("Episodes")
+    return parent, _("← Back to %(title)s") % {"title": title}, title
 
 
 def tv_season_episode_context(request, season_metadata, source, media_id, title):

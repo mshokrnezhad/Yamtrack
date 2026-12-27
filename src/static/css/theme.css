@@ -1197,7 +1197,7 @@ ul.bg-\[\#2a2e33\] {
 .year-filter {
   display: flex;
   flex-wrap: wrap;
-  align-items: stretch;
+  align-items: center;
   gap: 8px;
   max-width: 100%;
   min-width: 0;
@@ -1305,8 +1305,11 @@ ul.bg-\[\#2a2e33\] {
 .year-chip {
   display: inline-flex;
   align-items: center;
+  align-self: center;
   gap: 8px;
   padding: 6px 10px;
+  height: auto;
+  white-space: nowrap;
 }
 
 .year-chip a {
@@ -1446,8 +1449,15 @@ ul.bg-\[\#2a2e33\] {
   margin-bottom: 0;
 }
 
-.podcast-back {
+.podcast-back,
+.detail-back {
   margin-bottom: 12px;
+  direction: ltr;
+  text-align: left;
+}
+
+.detail-back bdi {
+  unicode-bidi: isolate;
 }
 
 .podcast-stats {
@@ -1487,8 +1497,14 @@ ul.bg-\[\#2a2e33\] {
   margin-bottom: 8px;
 }
 
-.tv-episode-action-label {
+.tv-episode-action-label,
+.tv-episode-action-label-short {
   display: none;
+}
+
+.tv-episode-row-actions {
+  flex: 0 0 auto;
+  align-self: center;
 }
 
 .podcast-refresh,
@@ -1551,7 +1567,13 @@ ul.bg-\[\#2a2e33\] {
 .podcast-episode-form textarea {
   width: 100%;
   max-width: 100%;
+  min-width: 0;
   box-sizing: border-box;
+}
+
+.podcast-episode-form input[type="date"] {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .podcast-form-flags input {
@@ -1735,6 +1757,13 @@ ul.bg-\[\#2a2e33\] {
   min-height: 44px;
   white-space: nowrap;
   flex-shrink: 0;
+}
+
+.list-filters .filter-chips a {
+  text-transform: uppercase;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  letter-spacing: 0.06em;
 }
 
 .detail-disclosure > summary {
@@ -2051,6 +2080,20 @@ main .detail-page h1.detail-title,
   .list-filters .filter-chips a {
     flex: 1 1 0;
     justify-content: center;
+    text-transform: uppercase;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+  }
+
+  .detail-section-tabs {
+    gap: 0.6rem;
+  }
+
+  .detail-section-tabs button {
+    font-size: 12px;
+    letter-spacing: 0;
+    padding-inline: 0;
   }
 
   .podcast-season-heading {
@@ -2149,16 +2192,29 @@ main .detail-page h1.detail-title,
 
   .detail-actions.tv-episode-actions button {
     width: 100%;
+    min-width: 0;
     min-height: 44px;
     border-radius: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    padding: 8px 6px;
+    gap: 4px;
+    padding: 8px 4px;
+    flex-shrink: 1;
+    overflow: visible;
   }
 
-  .detail-actions .tv-episode-action-label {
+  .detail-actions.tv-episode-actions button svg {
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+  }
+
+  .detail-actions .tv-episode-action-label-full {
+    display: none;
+  }
+
+  .detail-actions .tv-episode-action-label-short {
     display: inline;
     font-size: 11px;
     font-weight: 700;
@@ -2168,12 +2224,27 @@ main .detail-page h1.detail-title,
   .podcast-episode-form {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     margin-top: 8px;
+    gap: 8px;
   }
 
   .podcast-field-status,
   .podcast-field-progress,
   .podcast-field-score {
     grid-column: auto;
+  }
+
+  .podcast-field-start,
+  .podcast-field-end {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  .podcast-episode-form input[type="date"] {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    font-size: 14px;
+    padding: 6px 8px;
   }
 
   .podcast-episode-settings {
@@ -2343,9 +2414,14 @@ main .detail-page h1.detail-title,
     width: auto;
   }
 
+  .year-filter {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+
   .year-filter-form {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     gap: 8px;
   }
@@ -2353,7 +2429,9 @@ main .detail-page h1.detail-title,
   .year-filter-form:has(select[name="year"] option[value="range"]:checked)
     .year-filter-range-fields {
     display: flex;
-    flex: 1 1 100%;
+    flex: 0 0 auto;
+    width: auto;
+    align-items: center;
   }
 
   .year-filter-label,
@@ -2362,8 +2440,20 @@ main .detail-page h1.detail-title,
     grid-row: auto;
   }
 
+  .year-filter-label {
+    width: auto;
+  }
+
+  .year-filter select {
+    width: auto;
+  }
+
   .year-filter input[type="number"] {
     width: 5.5rem;
+  }
+
+  .year-chip {
+    align-self: center;
   }
 
   .list-toolbar {
@@ -2387,5 +2477,38 @@ main .detail-page h1.detail-title,
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
+  }
+}
+
+@media (width < 640px) {
+  .tv-episode-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "thumb body"
+      "actions actions";
+    align-items: start;
+    gap: 10px 12px;
+  }
+
+  .tv-episode-thumb-link {
+    grid-area: thumb;
+  }
+
+  .tv-episode-row-body {
+    grid-area: body;
+    padding-top: 0;
+    min-width: 0;
+  }
+
+  .tv-episode-row-actions {
+    grid-area: actions;
+    width: 100%;
+  }
+
+  .tv-episode-row-actions > .flex {
+    display: flex;
+    justify-content: flex-start;
+    gap: 8px;
   }
 }

@@ -14,9 +14,8 @@
   {% trans "Read more" as read_more_label %}
   <div class="detail-page season-detail min-w-0" x-data="{ tab: 'overview' }">
     {% if back_url %}
-      <p class="podcast-back detail-back"
-         dir="{% if parent_title %}{{ parent_title|text_dir }}{% else %}{{ media.title|text_dir }}{% endif %}">
-        <a href="{{ back_url }}">{{ back_label }}</a>
+      <p class="podcast-back detail-back" dir="ltr">
+        <a href="{{ back_url }}">← {% trans "Back to" %} <bdi>{{ back_title }}</bdi></a>
       </p>
     {% endif %}
     <div class="detail-top">

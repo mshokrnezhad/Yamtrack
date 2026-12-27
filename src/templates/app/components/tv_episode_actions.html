@@ -5,13 +5,15 @@
   <div x-data="{ trackOpen: false }">
     <button @click="trackOpen = true"
             title="{% trans 'Track Episode' %}"
+            aria-label="{% trans 'Track Episode' %}"
             class="p-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-full transition duration-300 cursor-pointer">
       {% if episode.history %}
         {% include "app/icons/eye.svg" with classes="w-4 h-4" %}
       {% else %}
         {% include "app/icons/eye-closed.svg" with classes="w-4 h-4" %}
       {% endif %}
-      <span class="tv-episode-action-label">{% trans "Track Episode" %}</span>
+      <span class="tv-episode-action-label tv-episode-action-label-full">{% trans "Track Episode" %}</span>
+      <span class="tv-episode-action-label tv-episode-action-label-short" aria-hidden="true">{% trans "Track" %}</span>
     </button>
     {% include "app/components/fill_track_episode.html" with request=request media=media episode=episode episode_title=episode.title csrf_token=csrf_token TRACK_TIME=TRACK_TIME only %}
   </div>
@@ -19,13 +21,15 @@
   <div x-data="{ listsOpen: false }">
     <button class="p-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-full transition duration-300 cursor-pointer"
             title="{% trans 'Add to custom lists' %}"
+            aria-label="{% trans 'Add to lists' %}"
             hx-get="{% media_view_url 'lists_modal' episode %}"
             hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'
             hx-target="#{% component_id 'lists' episode %}"
             hx-trigger="click once"
             @click="listsOpen = true">
       {% include "app/icons/list-add.svg" with classes="w-4 h-4" %}
-      <span class="tv-episode-action-label">{% trans "Add to lists" %}</span>
+      <span class="tv-episode-action-label tv-episode-action-label-full">{% trans "Add to lists" %}</span>
+      <span class="tv-episode-action-label tv-episode-action-label-short" aria-hidden="true">{% trans "Lists" %}</span>
     </button>
     <div x-show="listsOpen"
          @keydown.escape.window="listsOpen = false"
@@ -40,13 +44,15 @@
   <div x-data="{ historyOpen: false }">
     <button class="p-2 bg-amber-600 hover:bg-amber-700 text-white rounded-full transition duration-300 cursor-pointer"
             title="{% trans 'View your activity history' %}"
+            aria-label="{% trans 'History' %}"
             hx-get="{% media_view_url 'history_modal' episode %}"
             hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'
             hx-target="#{% component_id 'history' episode %}"
             hx-trigger="click once"
             @click="historyOpen = true">
       {% include "app/icons/history.svg" with classes="w-4 h-4" %}
-      <span class="tv-episode-action-label">{% trans "History" %}</span>
+      <span class="tv-episode-action-label tv-episode-action-label-full">{% trans "History" %}</span>
+      <span class="tv-episode-action-label tv-episode-action-label-short" aria-hidden="true">{% trans "History" %}</span>
     </button>
     <div x-show="historyOpen"
          @keydown.escape.window="historyOpen = false"

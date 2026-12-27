@@ -103,7 +103,9 @@ class PodcastViewTests(TestCase):
         self.assertContains(season, "Pilot")
         self.assertContains(season, "Unstarted")
         self.assertContains(season, "episode-list-toolbar")
-        self.assertContains(season, "← Back to Detail Show")
+        self.assertContains(season, 'class="podcast-back detail-back" dir="ltr"')
+        self.assertContains(season, "← Back to")
+        self.assertContains(season, "<bdi>Detail Show</bdi>")
         self.assertTemplateUsed(season, "app/views/season_detail.html")
 
     def test_episode_update_changes_progress_without_completing(self):
@@ -263,7 +265,8 @@ class PodcastViewTests(TestCase):
         self.assertNotContains(home, "Save episode")
         other = self.client.get(self.detail_url + "?season=other")
         self.assertContains(other, "Bonus")
-        self.assertContains(other, "← Back to Detail Show")
+        self.assertContains(other, 'dir="ltr"')
+        self.assertContains(other, "<bdi>Detail Show</bdi>")
         self.assertTemplateUsed(other, "app/views/season_detail.html")
         settings = self.client.get(
             self.detail_url + f"?season=other&episode={loose.id}",
@@ -274,7 +277,8 @@ class PodcastViewTests(TestCase):
         self.assertContains(settings, "Extra episode")
         self.assertContains(settings, "Save episode")
         self.assertContains(settings, "Episode links")
-        self.assertContains(settings, "← Back to Other episodes")
+        self.assertContains(settings, 'class="podcast-back detail-back" dir="ltr"')
+        self.assertContains(settings, "<bdi>Other episodes</bdi>")
         settings_html = settings.content.decode()
         self.assertEqual(settings_html.count("1m 30s"), 1)
         self.assertLess(
@@ -323,7 +327,7 @@ class PodcastViewTests(TestCase):
         self.assertNotContains(response, "All seasons")
         settings = self.client.get(url + f"?episode={episode.id}")
         self.assertContains(settings, "Save episode")
-        self.assertContains(settings, "← Back to Episodes")
+        self.assertContains(settings, "<bdi>Episodes</bdi>")
         self.assertTemplateUsed(settings, "app/views/item_detail.html")
 
     def test_list_and_tile_views_for_seasons_and_episodes(self):

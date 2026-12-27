@@ -539,7 +539,8 @@ class MediaDetailsViewTests(TestCase):
         self.assertEqual(episode.status_code, 200)
         self.assertTemplateUsed(episode, "app/views/item_detail.html")
         self.assertContains(episode, "Pilot")
-        self.assertContains(episode, "← Back to Season 1")
+        self.assertContains(episode, 'class="podcast-back detail-back" dir="ltr"')
+        self.assertContains(episode, "<bdi>Season 1</bdi>")
         self.assertContains(episode, "Track Episode")
 
         short = self.client.get(

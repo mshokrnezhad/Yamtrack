@@ -699,6 +699,7 @@ def season_details(request, source, media_id, title, season_number):
         ),
         "back_label": _("← Back to %(title)s")
         % {"title": season_metadata.get("title") or title},
+        "back_title": season_metadata.get("title") or title,
         "parent_url": shared_views.work_url(
             source,
             MediaTypes.TV.value,
@@ -800,6 +801,7 @@ def episode_details(request, source, media_id, title, season_number, episode_num
         ),
         "back_label": _("← Back to %(title)s")
         % {"title": season_metadata.get("season_title") or f"Season {season_number}"},
+        "back_title": season_metadata.get("season_title") or f"Season {season_number}",
         "parent_url": shared_views.tv_season_url(
             source,
             media_id,
