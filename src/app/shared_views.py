@@ -373,6 +373,7 @@ def normalize_podcast_episodes(rows, image):
                 "url": row.get("settings_url"),
                 "badge": row.get("badge"),
                 "status": row.get("status"),
+                "progress_percent": row.get("progress_percent") or 0,
                 "is_favorite": row.get("is_favorite"),
                 "is_downloaded": row.get("is_downloaded"),
             },

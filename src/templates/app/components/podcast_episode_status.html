@@ -1,0 +1,26 @@
+{% load i18n %}
+<div class="podcast-episode-status">
+  <p class="podcast-episode-badge">
+    <span class="episode-status-pill{% if row.status %} episode-status-{{ row.status|slugify }}{% else %} episode-status-unstarted{% endif %}">{{ row.badge }}</span>
+    {% if row.is_favorite %}
+      · {% trans "Favorite" %}
+    {% endif %}
+    {% if row.is_downloaded %}
+      · {% trans "Downloaded" %}
+    {% endif %}
+  </p>
+  {% if row.progress_percent > 0 %}
+    {% if row.status == "In progress" or row.status == "Completed" or row.progress_percent >= 100 %}
+      <div class="episode-progress">
+        <div class="episode-progress-bar"
+             role="progressbar"
+             aria-valuemin="0"
+             aria-valuemax="100"
+             aria-valuenow="{{ row.progress_percent }}">
+          <span style="width: {{ row.progress_percent }}%"></span>
+        </div>
+        <span class="episode-progress-label">{{ row.progress_percent }}%</span>
+      </div>
+    {% endif %}
+  {% endif %}
+</div>

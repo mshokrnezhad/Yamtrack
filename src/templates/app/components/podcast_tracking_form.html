@@ -17,14 +17,23 @@
         {% endfor %}
       </select>
     </label>
-    <label class="podcast-field-progress">
-      {% trans "Progress %" %}
-      <input type="number"
-             name="progress_percent"
-             min="0"
-             max="100"
-             value="{{ selected_episode.progress_percent }}">
-    </label>
+    <div class="podcast-field-progress">
+      <label>
+        {% trans "Progress %" %}
+        <input type="number"
+               name="progress_percent"
+               min="0"
+               max="100"
+               value="{{ selected_episode.progress_percent }}">
+      </label>
+      <div class="podcast-progress-presets">
+        <button type="button" data-progress="0">0%</button>
+        <button type="button" data-progress="25">25%</button>
+        <button type="button" data-progress="50">50%</button>
+        <button type="button" data-progress="75">75%</button>
+        <button type="button" data-progress="100">100%</button>
+      </div>
+    </div>
     <label class="podcast-field-score">
       {% trans "Score" %}
       <input type="number"
@@ -62,4 +71,22 @@
       <button type="submit" class="podcast-refresh podcast-save">{% trans "Save episode" %}</button>
     </div>
   </form>
+  <script>
+    (() => {
+      const form = document.currentScript.previousElementSibling;
+      form.querySelectorAll(".podcast-progress-presets button").forEach((button) => {
+        button.addEventListener("click", () => {
+          const progress = form.querySelector('[name="progress_percent"]');
+          const status = form.querySelector('[name="status"]');
+          const value = Number(button.dataset.progress);
+          progress.value = value;
+          if (value === 100 && (status.value === "" || status.value === "In progress")) {
+            status.value = "Completed";
+          } else if (value > 0 && value < 100 && status.value === "") {
+            status.value = "In progress";
+          }
+        });
+      });
+    })();
+  </script>
 </article>

@@ -13,15 +13,7 @@
   {% trans "Read more" as read_more_label %}
   <div class="detail-page item-detail min-w-0" x-data="{ tab: 'overview' }">
     {% if back_url %}
-      <p class="podcast-back detail-back" dir="ltr">
-        <a href="{{ back_url }}">← {% trans "Back to" %} <bdi>{{ back_title }}</bdi></a>
-        {% if prev_episode_url %}
-          · <a href="{{ prev_episode_url }}">{% trans "Previous" %}</a>
-        {% endif %}
-        {% if next_episode_url %}
-          · <a href="{{ next_episode_url }}">{% trans "Next" %}</a>
-        {% endif %}
-      </p>
+      {% include "app/components/episode_nav.html" %}
     {% endif %}
     <div class="detail-top">
       <div class="detail-poster">
@@ -70,7 +62,7 @@
             <p x-ref="synopsisText"
                :class="isExpanded ? '' : 'line-clamp-3'"
                class="detail-synopsis text-gray-300 text-pretty"
-               dir="{% if selected_episode %}{{ selected_episode.episode.description|text_dir }}{% else %}{{ media.synopsis|text_dir }}{% endif %}">{% if selected_episode %}{{ selected_episode.episode.description|linebreaksbr }}{% else %}{{ media.synopsis|linebreaksbr|safe }}{% endif %}</p>
+               dir="auto">{% if selected_episode %}{{ selected_episode.episode.description|linebreaksbr }}{% else %}{{ media.synopsis|linebreaksbr|safe }}{% endif %}</p>
             <button x-show="isClamped"
                     @click="isExpanded = !isExpanded"
                     class="text-indigo-400 hover:text-indigo-300 text-sm mt-2 focus:outline-none transition-colors cursor-pointer">
@@ -123,6 +115,10 @@
           </div>
         </details>
       {% endif %}
+    {% endif %}
+
+    {% if prev_episode_url or next_episode_url %}
+      {% include "app/components/episode_nav.html" with nav_place="bottom" %}
     {% endif %}
 
     <div class="detail-body">

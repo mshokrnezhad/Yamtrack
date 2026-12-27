@@ -23,15 +23,7 @@
                 {% endif %}
                 {% if row.runtime %} · {{ row.runtime }}{% endif %}
               </p>
-              <p class="podcast-episode-badge">
-                {{ row.badge }}
-                {% if row.is_favorite %}
-                  · {% trans "Favorite" %}
-                {% endif %}
-                {% if row.is_downloaded %}
-                  · {% trans "Downloaded" %}
-                {% endif %}
-              </p>
+              {% include "app/components/podcast_episode_status.html" %}
             </div>
           </a>
           <div class="podcast-episode-actions">
@@ -95,7 +87,7 @@
         {% endwith %}
       {% endif %}
     {% empty %}
-      <p class="text-gray-400">{% trans "No episodes match this filter." %}</p>
+      {% include "app/components/episode_empty_state.html" %}
     {% endfor %}
   </div>
 {% else %}
@@ -113,15 +105,7 @@
                 {% endif %}
                 {% if row.runtime %} · {{ row.runtime }}{% endif %}
               </p>
-              <p class="podcast-episode-badge">
-                {{ row.badge }}
-                {% if row.is_favorite %}
-                  · {% trans "Favorite" %}
-                {% endif %}
-                {% if row.is_downloaded %}
-                  · {% trans "Downloaded" %}
-                {% endif %}
-              </p>
+              {% include "app/components/podcast_episode_status.html" %}
             </div>
           </a>
           <div class="podcast-episode-actions">
@@ -183,7 +167,7 @@
         {% endwith %}
       {% endif %}
     {% empty %}
-      <p class="text-gray-400">{% trans "No episodes match this filter." %}</p>
+      {% include "app/components/episode_empty_state.html" %}
     {% endfor %}
   </div>
 {% endif %}

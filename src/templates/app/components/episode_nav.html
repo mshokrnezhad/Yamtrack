@@ -1,0 +1,17 @@
+{% load i18n %}
+<nav class="podcast-back detail-back{% if nav_place == 'bottom' %} episode-nav-bottom{% endif %}" dir="ltr"
+     aria-label="{% trans 'Episode navigation' %}">
+  {% if nav_place != "bottom" and back_url %}
+    <a href="{{ back_url }}" class="episode-nav-back">← {% trans "Back to" %} <bdi>{{ back_title }}</bdi></a>
+  {% endif %}
+  {% if prev_episode_url or next_episode_url %}
+    <div class="episode-nav-pager">
+      {% if prev_episode_url %}
+        <a href="{{ prev_episode_url }}" class="podcast-filter episode-nav-pill">← {% trans "Prev" %}</a>
+      {% endif %}
+      {% if next_episode_url %}
+        <a href="{{ next_episode_url }}" class="podcast-filter episode-nav-pill">{% trans "Next" %} →</a>
+      {% endif %}
+    </div>
+  {% endif %}
+</nav>

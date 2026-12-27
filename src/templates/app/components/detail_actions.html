@@ -71,10 +71,24 @@
   {% if capabilities.has_rss_refresh and podcast_metadata.rss_url %}
     <form method="post"
           action="{% url 'podcast_rss_refresh' source=media.source media_id=media.media_id %}"
-          class="detail-refresh-form">
+          class="detail-refresh-form"
+          data-refresh-rss>
       {% csrf_token %}
       <input type="hidden" name="next" value="{{ request.get_full_path }}">
-      <button type="submit" class="podcast-refresh">{% trans "Refresh RSS" %}</button>
+      <button type="submit"
+              class="podcast-refresh"
+              data-busy-label="{% trans 'Refreshing…' %}">{% trans "Refresh RSS" %}</button>
     </form>
+    <script>
+      document.querySelectorAll("form[data-refresh-rss]").forEach((form) => {
+        form.addEventListener("submit", () => {
+          const button = form.querySelector('button[type="submit"]');
+          if (!button || button.disabled) return;
+          button.disabled = true;
+          button.setAttribute("aria-busy", "true");
+          button.textContent = button.dataset.busyLabel;
+        });
+      });
+    </script>
   {% endif %}
 {% endif %}

@@ -18,6 +18,7 @@
               · {% trans "In progress" %} {{ card.in_progress }}
               · {% trans "Total" %} {{ card.total }}
             </p>
+            {% include "app/components/season_progress.html" with completed=card.completed total=card.total %}
             <p class="podcast-season-dates">
               {% if card.earliest and card.latest and card.earliest != card.latest %}
                 {{ card.earliest }} – {{ card.latest }}
@@ -53,6 +54,11 @@
                 · {{ card.first_air_date|iso_date_format:request.user }}
               {% endif %}
             </p>
+            {% if card.media %}
+              {% include "app/components/season_progress.html" with completed=card.media.progress total=card.max_progress %}
+            {% else %}
+              {% include "app/components/season_progress.html" with completed=0 total=card.max_progress %}
+            {% endif %}
             {% if card.media.status %}
               <p class="text-xs text-gray-300 mt-1">
                 {{ card.media.status|media_status_readable }}
@@ -82,10 +88,18 @@
               {% trans "Completed" %} {{ card.completed }}
               · {% trans "Total" %} {{ card.total }}
             </p>
+            {% include "app/components/season_progress.html" with completed=card.completed total=card.total %}
           </div>
         </a>
       {% else %}
-        {% include "app/components/media_card.html" with item=card.item title=card.title media=card.media from_grid=True %}
+        <div class="tv-season-tile-wrap">
+          {% include "app/components/media_card.html" with item=card.item title=card.title media=card.media from_grid=True %}
+          {% if card.media %}
+            {% include "app/components/season_progress.html" with completed=card.media.progress total=card.max_progress %}
+          {% else %}
+            {% include "app/components/season_progress.html" with completed=0 total=card.max_progress %}
+          {% endif %}
+        </div>
       {% endif %}
     {% empty %}
       <p class="text-gray-400">{% trans "No seasons yet." %}</p>

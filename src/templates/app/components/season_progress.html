@@ -1,0 +1,12 @@
+{% if total > 0 %}
+  <div class="season-progress">
+    <p class="season-progress-count">{{ completed }} / {{ total }}</p>
+    <div class="season-progress-bar"
+         role="progressbar"
+         aria-valuemin="0"
+         aria-valuemax="{{ total }}"
+         aria-valuenow="{{ completed }}">
+      <span style="width: {% widthratio completed total 100 %}%"></span>
+    </div>
+  </div>
+{% endif %}

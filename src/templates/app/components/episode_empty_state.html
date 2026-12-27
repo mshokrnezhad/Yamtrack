@@ -1,0 +1,11 @@
+{% load i18n %}
+<div class="empty-filter-state">
+  <p>{% trans "No episodes match this filter." %}</p>
+  {% if episode_status and episode_status != "all" %}
+    {% for filter in episode_filters %}
+      {% if filter.value == "all" %}
+        <a href="{{ filter.url }}" class="podcast-refresh">{% trans "Show all episodes" %}</a>
+      {% endif %}
+    {% endfor %}
+  {% endif %}
+</div>

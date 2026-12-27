@@ -15,5 +15,9 @@
     sync();
     media.addEventListener("change", () => sync());
     document.body.addEventListener("htmx:afterSwap", (event) => sync(event.target));
+    document.querySelector(".episode-filter-rail .is-active")?.scrollIntoView({
+      inline: "nearest",
+      block: "nearest",
+    });
   })();
 </script>

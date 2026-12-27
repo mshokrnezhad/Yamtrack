@@ -125,7 +125,7 @@
             <p x-ref="synopsisText"
                :class="isExpanded ? '' : 'line-clamp-3'"
                class="detail-synopsis text-gray-300 text-pretty"
-               dir="{{ media.synopsis|text_dir }}">{{ media.synopsis|linebreaksbr|safe }}</p>
+               dir="auto">{{ media.synopsis|linebreaksbr|safe }}</p>
             <button x-show="isClamped"
                     @click="isExpanded = !isExpanded"
                     class="text-indigo-400 hover:text-indigo-300 text-sm mt-2 focus:outline-none transition-colors cursor-pointer">
@@ -193,7 +193,7 @@
                 {% include "app/components/view_toggle.html" with view_mode=view_mode list_url=list_url tile_url=tile_url %}
               </div>
               {% if capabilities.has_episode_status_filter %}
-                <div class="podcast-filters filter-chips">
+                <div class="podcast-filters filter-chips episode-filter-rail">
                   {% for filter in episode_filters %}
                     <a href="{{ filter.url }}"
                        class="podcast-filter {% if filter.active %}is-active{% endif %}">{{ filter.label }}</a>
