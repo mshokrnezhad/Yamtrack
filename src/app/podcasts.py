@@ -3,8 +3,10 @@
 import re
 from datetime import date, datetime
 
+from django.db.models import F
 from django.utils import timezone
 from django.utils.dateparse import parse_date
+from django.utils.translation import gettext as _
 
 from app.models import (
     Podcast,
@@ -16,6 +18,13 @@ from app.models import (
 
 ISO_DATE_LENGTH = 10
 COMPLETE_PERCENT = 100
+SECONDS_PER_HOUR = 3600
+SECONDS_PER_MINUTE = 60
+EPISODE_ORDER = (
+    F("release_date").desc(nulls_last=True),
+    "-episode_number",
+    "-id",
+)
 _NON_ALNUM = re.compile(r"[^a-z0-9]+")
 _CASTBOX_ID = re.compile(r"(?:channel/)?id(\d+)", re.IGNORECASE)
 _PROGRESS_RANK = {
@@ -177,9 +186,28 @@ def maybe_mark_in_progress(podcast):
         podcast.save(update_fields=["status"])
 
 
-def episode_stats(user, item):
+def ordered_episodes(item):
+    """Return this podcast's episodes newest first, undated last."""
+    return PodcastEpisode.objects.filter(item=item).order_by(*EPISODE_ORDER)
+
+
+def format_duration(seconds):
+    """Return a short duration label such as 1h 2m, or empty when missing."""
+    if not seconds:
+        return ""
+    hours, remainder = divmod(int(seconds), SECONDS_PER_HOUR)
+    minutes, secs = divmod(remainder, SECONDS_PER_MINUTE)
+    if hours:
+        return f"{hours}h {minutes}m" if minutes else f"{hours}h"
+    if minutes:
+        return f"{minutes}m {secs}s" if secs else f"{minutes}m"
+    return f"{secs}s"
+
+
+def episode_stats(user, item, episodes=None):
     """Return completed, in-progress, unstarted, and total episode counts."""
-    episodes = list(PodcastEpisode.objects.filter(item=item))
+    if episodes is None:
+        episodes = list(PodcastEpisode.objects.filter(item=item))
     statuses = {
         row.episode_id: row
         for row in PodcastEpisodeStatus.objects.filter(
@@ -201,4 +229,84 @@ def episode_stats(user, item):
         "in_progress": in_progress,
         "unstarted": unstarted,
         "total": len(episodes),
+    }
+
+
+def episode_rows(user, item):
+    """Return tracking rows for every episode, newest first."""
+    episodes = list(ordered_episodes(item))
+    statuses = {
+        row.episode_id: row
+        for row in PodcastEpisodeStatus.objects.filter(
+            user=user,
+            episode__item=item,
+        )
+    }
+    rows = []
+    for episode in episodes:
+        tracking = statuses.get(episode.id)
+        status = tracking.status if tracking else ""
+        progress = tracking.progress_percent if tracking else 0
+        rows.append(
+            {
+                "episode": episode,
+                "status": status,
+                "progress_percent": progress,
+                "start_date": tracking.start_date if tracking else None,
+                "end_date": tracking.end_date if tracking else None,
+                "score": tracking.score if tracking else None,
+                "notes": tracking.notes if tracking else "",
+                "is_favorite": tracking.is_favorite if tracking else False,
+                "is_downloaded": tracking.is_downloaded if tracking else False,
+                "duration": format_duration(episode.duration_seconds),
+                "badge": _episode_badge(status, progress),
+            },
+        )
+    return rows
+
+
+def season_summaries(rows):
+    """Return season cards newest first, with Other episodes last."""
+    buckets = {}
+    for row in rows:
+        buckets.setdefault(row["episode"].season_number, []).append(row)
+    numbered = sorted(
+        (season for season in buckets if season is not None),
+        reverse=True,
+    )
+    summaries = [_season_summary(season, buckets[season]) for season in numbered]
+    if None in buckets:
+        summaries.append(_season_summary(None, buckets[None]))
+    return summaries
+
+
+def _episode_badge(status, progress):
+    """Return the compact status label shown on episode rows and tiles."""
+    if status == Status.COMPLETED.value or progress >= COMPLETE_PERCENT:
+        return _("Completed")
+    if status == Status.IN_PROGRESS.value or progress:
+        return _("In progress · %(percent)s%%") % {"percent": progress}
+    if status:
+        return dict(Status.choices).get(status, status)
+    return _("Unstarted")
+
+
+def _season_summary(season, rows):
+    """Return counts and dates for one season card."""
+    dates = [row["episode"].release_date for row in rows if row["episode"].release_date]
+    completed = sum(1 for row in rows if row["status"] == Status.COMPLETED.value)
+    in_progress = sum(1 for row in rows if row["status"] == Status.IN_PROGRESS.value)
+    earliest = min(dates) if dates else None
+    latest = max(dates) if dates else None
+    return {
+        "season": season,
+        "key": "other" if season is None else str(season),
+        "label": _("Other episodes")
+        if season is None
+        else _("Season %(season)s") % {"season": season},
+        "completed": completed,
+        "in_progress": in_progress,
+        "total": len(rows),
+        "earliest": earliest,
+        "latest": latest,
     }

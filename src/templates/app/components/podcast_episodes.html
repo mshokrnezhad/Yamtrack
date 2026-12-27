@@ -1,79 +1,46 @@
 {% load i18n %}
 
-<div class="podcast-episodes space-y-4 min-w-0">
+<div class="podcast-episodes {% if view_mode == 'tile' %}podcast-tiles{% else %}podcast-list{% endif %} min-w-0">
   {% for row in episode_rows %}
-    <article class="podcast-episode min-w-0">
-      <div class="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
+    <article class="podcast-episode {% if view_mode == 'tile' %}podcast-episode-tile{% else %}podcast-episode-row{% endif %} min-w-0">
+      <a href="{{ row.settings_url }}" class="podcast-episode-main">
+        {% if view_mode == "tile" %}
+          <img alt="{{ row.episode.title }}"
+               class="podcast-poster aspect-2/3 object-cover"
+               src="{{ media.image }}">
+        {% endif %}
         <div class="min-w-0">
           <h3 class="font-semibold break-words">{{ row.episode.title }}</h3>
-          <p class="text-sm text-gray-400">
+          <p class="podcast-episode-meta">
             {% if row.episode.release_date %}{{ row.episode.release_date }}{% endif %}
             {% if row.episode.episode_number %}
               · {% trans "Episode" %} {{ row.episode.episode_number }}
             {% endif %}
-            {% if row.status %}
-              · {{ row.status }}
-            {% else %}
-              · {% trans "Unstarted" %}
+            {% if row.duration %} · {{ row.duration }}{% endif %}
+          </p>
+          <p class="podcast-episode-badge">
+            {{ row.badge }}
+            {% if row.is_favorite %}
+              · {% trans "Favorite" %}
             {% endif %}
-            {% if row.progress_percent %} · {{ row.progress_percent }}%{% endif %}
+            {% if row.is_downloaded %}
+              · {% trans "Downloaded" %}
+            {% endif %}
           </p>
         </div>
+      </a>
+      <div class="podcast-episode-actions">
+        {% if row.status != completed_status %}
+          <form method="post"
+                action="{% url 'podcast_episode_save' episode_id=row.episode.id %}">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="complete">
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <button type="submit" class="podcast-refresh">{% trans "Mark completed" %}</button>
+          </form>
+        {% endif %}
+        <a href="{{ row.settings_url }}" class="podcast-filter">{% trans "Settings" %}</a>
       </div>
-      <form method="post"
-            action="{% url 'podcast_episode_save' episode_id=row.episode.id %}"
-            class="podcast-episode-form mt-3 grid gap-2 md:grid-cols-4">
-        {% csrf_token %}
-        <input type="hidden" name="next" value="{{ request.get_full_path }}">
-        <label class="text-sm">
-          {% trans "Status" %}
-          <select name="status" class="w-full">
-            <option value="" {% if not row.status %}selected{% endif %}>{% trans "Unstarted" %}</option>
-            {% for value, label in status_choices %}
-              <option value="{{ value }}" {% if row.status == value %}selected{% endif %}>{{ label }}</option>
-            {% endfor %}
-          </select>
-        </label>
-        <label class="text-sm">
-          {% trans "Progress %" %}
-          <input class="w-full"
-                 type="number"
-                 name="progress_percent"
-                 min="0"
-                 max="100"
-                 value="{{ row.progress_percent }}">
-        </label>
-        <label class="text-sm">
-          {% trans "Start" %}
-          <input class="w-full" type="date" name="start_date" value="{{ row.start_date|date:'Y-m-d' }}">
-        </label>
-        <label class="text-sm">
-          {% trans "End" %}
-          <input class="w-full" type="date" name="end_date" value="{{ row.end_date|date:'Y-m-d' }}">
-        </label>
-        <label class="text-sm">
-          {% trans "Score" %}
-          <input class="w-full"
-                 type="number"
-                 name="score"
-                 min="0"
-                 max="10"
-                 value="{{ row.score|default_if_none:'' }}">
-        </label>
-        <label class="text-sm md:col-span-3">
-          {% trans "Notes" %}
-          <input class="w-full" type="text" name="notes" value="{{ row.notes }}">
-        </label>
-        <label class="text-sm flex items-center gap-2">
-          <input type="checkbox" name="is_favorite" {% if row.is_favorite %}checked{% endif %}>
-          {% trans "Favorite" %}
-        </label>
-        <label class="text-sm flex items-center gap-2">
-          <input type="checkbox" name="is_downloaded" {% if row.is_downloaded %}checked{% endif %}>
-          {% trans "Downloaded" %}
-        </label>
-        <button type="submit" class="podcast-refresh">{% trans "Save episode" %}</button>
-      </form>
     </article>
   {% empty %}
     <p class="text-gray-400">{% trans "No episodes match this filter." %}</p>

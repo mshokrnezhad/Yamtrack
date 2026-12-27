@@ -1,0 +1,80 @@
+{% load i18n %}
+
+<article class="podcast-episode-settings min-w-0">
+  <h2 class="podcast-episode-title">{{ selected_episode.episode.title }}</h2>
+  <p class="podcast-episode-meta">
+    {% if selected_episode.episode.release_date %}{{ selected_episode.episode.release_date }}{% endif %}
+    {% if selected_episode.episode.season_number %}
+      · {% trans "Season" %} {{ selected_episode.episode.season_number }}
+    {% endif %}
+    {% if selected_episode.episode.episode_number %}
+      · {% trans "Episode" %} {{ selected_episode.episode.episode_number }}
+    {% endif %}
+    {% if selected_duration %} · {{ selected_duration }}{% endif %}
+  </p>
+  {% if selected_episode.episode.link %}
+    <p class="podcast-episode-link">
+      <a href="{{ selected_episode.episode.link }}">{{ selected_episode.episode.link }}</a>
+    </p>
+  {% endif %}
+  {% if selected_episode.episode.description %}
+    <p class="podcast-episode-description">{{ selected_episode.episode.description }}</p>
+  {% endif %}
+
+  <form method="post"
+        action="{% url 'podcast_episode_save' episode_id=selected_episode.episode.id %}"
+        class="podcast-episode-form">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <label class="podcast-field-status">
+      {% trans "Status" %}
+      <select name="status">
+        <option value="" {% if not selected_episode.status %}selected{% endif %}>{% trans "Unstarted" %}</option>
+        {% for value, label in status_choices %}
+          <option value="{{ value }}" {% if selected_episode.status == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="podcast-field-progress">
+      {% trans "Progress %" %}
+      <input type="number"
+             name="progress_percent"
+             min="0"
+             max="100"
+             value="{{ selected_episode.progress_percent }}">
+    </label>
+    <label class="podcast-field-score">
+      {% trans "Score" %}
+      <input type="number"
+             name="score"
+             min="0"
+             max="10"
+             value="{{ selected_episode.score|default_if_none:'' }}">
+    </label>
+    <label class="podcast-field-start">
+      {% trans "Start" %}
+      <input type="date" name="start_date" value="{{ selected_episode.start_date|date:'Y-m-d' }}">
+    </label>
+    <label class="podcast-field-end">
+      {% trans "End" %}
+      <input type="date" name="end_date" value="{{ selected_episode.end_date|date:'Y-m-d' }}">
+    </label>
+    <label class="podcast-field-notes">
+      {% trans "Notes" %}
+      <input type="text" name="notes" value="{{ selected_episode.notes }}">
+    </label>
+    <div class="podcast-form-actions">
+      <div class="podcast-form-flags">
+        <label>
+          <input type="checkbox" name="is_favorite" {% if selected_episode.is_favorite %}checked{% endif %}>
+          {% trans "Favorite" %}
+        </label>
+        <label>
+          <input type="checkbox" name="is_downloaded" {% if selected_episode.is_downloaded %}checked{% endif %}>
+          {% trans "Downloaded" %}
+        </label>
+      </div>
+      <button type="submit" class="podcast-refresh podcast-save">{% trans "Save episode" %}</button>
+    </div>
+  </form>
+</article>

@@ -14,7 +14,12 @@ from app.models import (
     Sources,
     Status,
 )
-from app.podcasts import episode_match, sync_podcast_progress
+from app.podcasts import (
+    episode_match,
+    format_duration,
+    ordered_episodes,
+    sync_podcast_progress,
+)
 
 
 class PodcastModelTests(TestCase):
@@ -114,3 +119,28 @@ class PodcastModelTests(TestCase):
             ),
             saved,
         )
+
+    def test_ordered_episodes_newest_first_null_dates_last(self):
+        """Episodes sort by release date descending, with undated last."""
+        older = PodcastEpisode.objects.create(
+            item=self.item,
+            title="Older",
+            release_date=date(2023, 1, 1),
+            episode_number=1,
+        )
+        newer = PodcastEpisode.objects.create(
+            item=self.item,
+            title="Newer",
+            release_date=date(2024, 6, 1),
+            episode_number=2,
+        )
+        undated = PodcastEpisode.objects.create(
+            item=self.item,
+            title="Undated",
+            episode_number=3,
+        )
+        self.assertEqual(
+            list(ordered_episodes(self.item)),
+            [newer, older, undated],
+        )
+        self.assertEqual(format_duration(3723), "1h 2m")

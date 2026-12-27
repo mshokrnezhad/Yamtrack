@@ -64,6 +64,15 @@ class PodcastViewTests(TestCase):
         )
         favorites = CustomList.objects.create(name="Favorites", owner=self.user)
         favorites.items.add(self.item)
+        self.detail_url = reverse(
+            "media_details",
+            args=[
+                Sources.PODCAST.value,
+                MediaTypes.PODCAST.value,
+                self.item.media_id,
+                "detail-show",
+            ],
+        )
 
     def test_detail_page_shows_metadata_stats_and_season(self):
         """The podcast page shows local metadata, Castbox links, and seasons."""
@@ -86,9 +95,14 @@ class PodcastViewTests(TestCase):
         self.assertContains(response, "https://castbox.fm/channel/id2")
         self.assertContains(response, "Refresh RSS")
         self.assertContains(response, "Season 1")
-        self.assertContains(response, "Pilot")
+        self.assertNotContains(response, "Pilot")
         self.assertContains(response, "Favorites")
-        self.assertContains(response, "Unstarted")
+        self.assertContains(response, "aspect-2/3")
+        self.assertContains(response, "object-cover")
+        season = self.client.get(url + "?season=1")
+        self.assertContains(season, "Pilot")
+        self.assertContains(season, "Unstarted")
+        self.assertContains(season, "← All seasons")
 
     def test_episode_update_changes_progress_without_completing(self):
         """Saving completed episodes updates progress and keeps In progress."""
@@ -126,7 +140,12 @@ class PodcastViewTests(TestCase):
             status=Status.COMPLETED.value,
             progress_percent=100,
         )
-        PodcastEpisode.objects.create(item=self.item, title="Later", guid="later")
+        PodcastEpisode.objects.create(
+            item=self.item,
+            title="Later",
+            guid="later",
+            season_number=1,
+        )
         url = reverse(
             "media_details",
             args=[
@@ -136,7 +155,7 @@ class PodcastViewTests(TestCase):
                 "detail-show",
             ],
         )
-        response = self.client.get(url + "?episode_status=unstarted")
+        response = self.client.get(url + "?season=1&episode_status=unstarted")
         self.assertContains(response, "Later")
         self.assertNotContains(response, "Pilot")
 
@@ -185,3 +204,185 @@ class PodcastViewTests(TestCase):
         )
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Detail Show")
+
+    def test_seasons_and_episodes_are_newest_first(self):
+        """Seasons and episodes list newest first, with undated episodes last."""
+        PodcastEpisode.objects.create(
+            item=self.item,
+            title="Old season",
+            guid="old",
+            release_date=date(2023, 1, 1),
+            season_number=1,
+            episode_number=2,
+        )
+        PodcastEpisode.objects.create(
+            item=self.item,
+            title="New season",
+            guid="new",
+            release_date=date(2025, 1, 1),
+            season_number=3,
+            episode_number=1,
+        )
+        PodcastEpisode.objects.create(
+            item=self.item,
+            title="Loose",
+            guid="loose",
+            release_date=date(2024, 6, 1),
+        )
+        PodcastEpisode.objects.create(
+            item=self.item,
+            title="Undated",
+            guid="undated",
+            season_number=3,
+            episode_number=9,
+        )
+        seasons = self.client.get(self.detail_url)
+        content = seasons.content.decode()
+        self.assertLess(content.index("Season 3"), content.index("Season 1"))
+        self.assertLess(content.index("Season 1"), content.index("Other episodes"))
+        season = self.client.get(self.detail_url + "?season=3")
+        season_html = season.content.decode()
+        self.assertLess(season_html.index("New season"), season_html.index("Undated"))
+        self.assertNotContains(season, "Old season")
+
+    def test_season_episode_settings_navigation(self):
+        """Seasonal podcasts go seasons, then episodes, then settings."""
+        loose = PodcastEpisode.objects.create(
+            item=self.item,
+            title="Bonus",
+            guid="bonus",
+            duration_seconds=90,
+            link="https://example.com/bonus",
+            description="Extra episode",
+        )
+        home = self.client.get(self.detail_url)
+        self.assertContains(home, "Season 1")
+        self.assertContains(home, "Other episodes")
+        self.assertNotContains(home, "Save episode")
+        other = self.client.get(self.detail_url + "?season=other")
+        self.assertContains(other, "Bonus")
+        self.assertContains(other, "← All seasons")
+        settings = self.client.get(
+            self.detail_url + f"?season=other&episode={loose.id}",
+        )
+        self.assertContains(settings, "Bonus")
+        self.assertContains(settings, "1m 30s")
+        self.assertContains(settings, "https://example.com/bonus")
+        self.assertContains(settings, "Extra episode")
+        self.assertContains(settings, "Save episode")
+        self.assertContains(settings, "← Back to Other episodes")
+        self.assertContains(settings, 'name="progress_percent"')
+        self.assertContains(settings, 'name="score"')
+        self.assertContains(settings, 'name="notes"')
+        self.assertContains(settings, 'name="is_favorite"')
+        self.assertContains(settings, 'name="is_downloaded"')
+
+    def test_flat_podcast_opens_episodes_without_seasons(self):
+        """Podcasts without seasons show episodes directly."""
+        item = Item.objects.create(
+            media_id="flat-1",
+            source=Sources.PODCAST.value,
+            media_type=MediaTypes.PODCAST.value,
+            title="Flat Show",
+            image="http://example.com/f.jpg",
+        )
+        Podcast.objects.create(
+            item=item,
+            user=self.user,
+            status=Status.PLANNING.value,
+        )
+        episode = PodcastEpisode.objects.create(
+            item=item,
+            title="Only episode",
+            guid="only",
+            release_date=date(2024, 2, 2),
+        )
+        url = reverse(
+            "media_details",
+            args=[
+                Sources.PODCAST.value,
+                MediaTypes.PODCAST.value,
+                item.media_id,
+                "flat-show",
+            ],
+        )
+        response = self.client.get(url)
+        self.assertContains(response, "Only episode")
+        self.assertNotContains(response, "Season ")
+        self.assertNotContains(response, "All seasons")
+        settings = self.client.get(url + f"?episode={episode.id}")
+        self.assertContains(settings, "Save episode")
+        self.assertContains(settings, "← Back to Episodes")
+
+    def test_list_and_tile_views_for_seasons_and_episodes(self):
+        """List is the default, and Tile keeps portrait posters."""
+        home = self.client.get(self.detail_url)
+        self.assertContains(home, "podcast-list")
+        self.assertContains(home, "view=tile")
+        tiles = self.client.get(self.detail_url + "?view=tile")
+        self.assertContains(tiles, "podcast-tiles")
+        self.assertContains(tiles, "podcast-season-tile")
+        self.assertContains(tiles, "aspect-2/3")
+        episodes = self.client.get(self.detail_url + "?season=1&view=list")
+        self.assertContains(episodes, "podcast-episode-row")
+        self.assertContains(episodes, "view=tile")
+        episode_tiles = self.client.get(self.detail_url + "?season=1&view=tile")
+        self.assertContains(episode_tiles, "podcast-episode-tile")
+        self.assertContains(episode_tiles, "aspect-2/3")
+        self.assertContains(episode_tiles, "object-cover")
+
+    def test_quick_complete_preserves_existing_tracking(self):
+        """Mark completed keeps notes, score, dates, favorite, and downloaded."""
+        PodcastEpisodeStatus.objects.create(
+            user=self.user,
+            episode=self.episode,
+            status=Status.IN_PROGRESS.value,
+            progress_percent=40,
+            start_date=date(2024, 1, 2),
+            end_date=date(2024, 1, 3),
+            score=9,
+            notes="keep me",
+            is_favorite=True,
+            is_downloaded=True,
+        )
+        response = self.client.post(
+            reverse("podcast_episode_save", args=[self.episode.id]),
+            {"action": "complete", "next": self.detail_url},
+        )
+        self.assertEqual(response.status_code, 302)
+        tracking = PodcastEpisodeStatus.objects.get(episode=self.episode)
+        self.assertEqual(tracking.status, Status.COMPLETED.value)
+        self.assertEqual(tracking.progress_percent, 100)
+        self.assertEqual(tracking.notes, "keep me")
+        self.assertEqual(tracking.score, 9)
+        self.assertEqual(tracking.start_date, date(2024, 1, 2))
+        self.assertEqual(tracking.end_date, date(2024, 1, 3))
+        self.assertTrue(tracking.is_favorite)
+        self.assertTrue(tracking.is_downloaded)
+
+    def test_full_episode_form_saves_all_fields(self):
+        """The settings form stores every tracking field."""
+        response = self.client.post(
+            reverse("podcast_episode_save", args=[self.episode.id]),
+            {
+                "status": Status.IN_PROGRESS.value,
+                "progress_percent": 55,
+                "start_date": "2024-03-01",
+                "end_date": "2024-03-02",
+                "score": 6,
+                "notes": "halfway",
+                "is_favorite": "on",
+                "is_downloaded": "on",
+                "next": self.detail_url,
+            },
+        )
+        self.assertEqual(response.status_code, 302)
+        tracking = PodcastEpisodeStatus.objects.get(episode=self.episode)
+        self.assertEqual(tracking.status, Status.IN_PROGRESS.value)
+        self.assertEqual(tracking.progress_percent, 55)
+        self.assertEqual(str(tracking.start_date), "2024-03-01")
+        self.assertEqual(str(tracking.end_date), "2024-03-02")
+        self.assertEqual(tracking.score, 6)
+        self.assertEqual(tracking.notes, "halfway")
+        self.assertTrue(tracking.is_favorite)
+        self.assertTrue(tracking.is_downloaded)

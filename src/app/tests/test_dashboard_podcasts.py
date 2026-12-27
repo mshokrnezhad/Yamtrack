@@ -61,6 +61,18 @@ class DashboardPodcastTests(TestCase):
         self.assertIn("Favorites", titles)
         self.assertIn("Planning", titles)
 
+    def test_dashboard_uses_portrait_podcast_posters(self):
+        """Podcast dashboard cards use the same 2:3 poster crop as other media."""
+        self._podcast("art", "Portrait Cast", Status.PLANNING.value)
+        response = self.client.get(reverse("dashboard_podcasts"))
+        self.assertContains(response, "aspect-2/3")
+        self.assertContains(response, "object-cover")
+        listing = self.client.get(
+            reverse("medialist", args=[self.user.username, MediaTypes.PODCAST.value]),
+        )
+        self.assertContains(listing, "aspect-2/3")
+        self.assertContains(listing, "object-cover")
+
     def test_chooser_sidebar_and_existing_dashboards(self):
         """Home links to Podcasts, and the other dashboards still render."""
         home = self.client.get(reverse("dashboard"))

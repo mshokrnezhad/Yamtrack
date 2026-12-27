@@ -47,10 +47,14 @@ from app.models import (
     UserMessage,
 )
 from app.podcasts import (
+    COMPLETE_PERCENT,
     channel_entries,
+    episode_rows,
     episode_stats,
+    format_duration,
     maybe_mark_in_progress,
     metadata_for,
+    season_summaries,
     sync_podcast_progress,
 )
 from app.providers import manual, services, tmdb
@@ -1404,46 +1408,40 @@ def _podcast_item(media_id, source):
 
 
 def _podcast_detail_context(request, media_id, source):
-    """Episode list, stats, and metadata for the podcast detail page."""
+    """Seasons, episodes, or one episode's settings for the podcast page."""
     item = _podcast_item(media_id, source)
     metadata = metadata_for(item)
+    view_mode = _podcast_view_mode(request)
     status_filter = request.GET.get("episode_status", "all")
-    episodes = list(PodcastEpisode.objects.filter(item=item))
-    statuses = {
-        row.episode_id: row
-        for row in PodcastEpisodeStatus.objects.filter(
-            user=request.user,
-            episode__item=item,
+    season_param = request.GET.get("season") or ""
+    rows = episode_rows(request.user, item)
+    has_seasons = any(row["episode"].season_number for row in rows)
+    selected = _selected_podcast_episode(request, rows)
+    show_seasons = has_seasons and not season_param and selected is None
+    season_rows = season_summaries(rows) if has_seasons else []
+    for summary in season_rows:
+        summary["url"] = _podcast_page_url(
+            request,
+            view=view_mode,
+            season=summary["key"],
         )
-    }
-    rows = []
-    has_seasons = any(episode.season_number for episode in episodes)
-    for episode in episodes:
-        tracking = statuses.get(episode.id)
-        row = {
-            "episode": episode,
-            "status": tracking.status if tracking else "",
-            "progress_percent": tracking.progress_percent if tracking else 0,
-            "start_date": tracking.start_date if tracking else None,
-            "end_date": tracking.end_date if tracking else None,
-            "score": tracking.score if tracking else None,
-            "notes": tracking.notes if tracking else "",
-            "is_favorite": tracking.is_favorite if tracking else False,
-            "is_downloaded": tracking.is_downloaded if tracking else False,
-        }
-        if not _episode_matches_filter(row, status_filter):
-            continue
-        rows.append(row)
-    grouped = []
-    if has_seasons:
-        buckets = {}
-        for row in rows:
-            season = row["episode"].season_number
-            buckets.setdefault(season, []).append(row)
-        grouped = [
-            {"season": season, "episodes": buckets[season]}
-            for season in sorted(buckets, key=lambda value: (value is None, value or 0))
+    visible = []
+    if selected is None and not show_seasons:
+        visible = [
+            row
+            for row in rows
+            if _episode_in_season(row, season_param, has_seasons)
+            and _episode_matches_filter(row, status_filter)
         ]
+        for row in visible:
+            row["settings_url"] = _podcast_page_url(
+                request,
+                view=view_mode,
+                season=season_param,
+                episode_status=status_filter,
+                episode=row["episode"].id,
+            )
+    current_season = _current_season_summary(season_rows, season_param)
     lists = list(
         item.custom_lists.filter(owner=request.user).values_list("name", flat=True),
     )
@@ -1451,25 +1449,186 @@ def _podcast_detail_context(request, media_id, source):
         "podcast_item": item,
         "podcast_metadata": metadata,
         "castbox_channels": channel_entries(metadata.castbox_channel_ids),
-        "episode_stats": episode_stats(request.user, item),
-        "episode_rows": rows,
-        "episode_groups": grouped,
+        "episode_stats": episode_stats(
+            request.user,
+            item,
+            [row["episode"] for row in rows],
+        ),
+        "episode_rows": visible,
+        "season_rows": season_rows,
+        "current_season": current_season,
+        "selected_episode": selected,
+        "selected_duration": (
+            format_duration(selected["episode"].duration_seconds) if selected else ""
+        ),
         "has_seasons": has_seasons,
+        "show_seasons": show_seasons,
+        "season_param": season_param,
+        "view_mode": view_mode,
         "episode_status": status_filter,
-        "episode_filters": [
-            ("all", _("All")),
-            ("unstarted", _("Unstarted")),
-            (Status.IN_PROGRESS.value, _("In progress")),
-            (Status.COMPLETED.value, _("Completed")),
-            (Status.PLANNING.value, _("Planning")),
-            (Status.PAUSED.value, _("Paused")),
-            (Status.DROPPED.value, _("Dropped")),
-            ("favorites", _("Favorites")),
-            ("downloaded", _("Downloaded")),
-        ],
+        "episode_filters": _podcast_filter_links(
+            request,
+            view_mode,
+            season_param,
+            status_filter,
+        ),
+        "list_url": _podcast_page_url(
+            request,
+            view="list",
+            season=season_param,
+            episode_status=status_filter,
+            episode=selected["episode"].id if selected else None,
+        ),
+        "tile_url": _podcast_page_url(
+            request,
+            view="tile",
+            season=season_param,
+            episode_status=status_filter,
+            episode=selected["episode"].id if selected else None,
+        ),
+        "seasons_url": _podcast_page_url(request, view=view_mode),
+        "episodes_back_url": _podcast_back_url(
+            request,
+            view_mode,
+            status_filter,
+            season_param,
+            has_seasons,
+            selected,
+        ),
+        "back_label": _podcast_back_label(has_seasons, selected, current_season),
         "status_choices": Status.choices,
+        "completed_status": Status.COMPLETED.value,
         "podcast_lists": lists,
     }
+
+
+def _podcast_view_mode(request):
+    """Return list or tile, defaulting to list."""
+    view_mode = request.GET.get("view", "list")
+    return view_mode if view_mode in {"list", "tile"} else "list"
+
+
+def _selected_podcast_episode(request, rows):
+    """Return the episode settings row named by ?episode=, or None."""
+    episode_param = request.GET.get("episode")
+    if not episode_param:
+        return None
+    try:
+        episode_id = int(episode_param)
+    except (TypeError, ValueError) as exc:
+        raise Http404 from exc
+    for row in rows:
+        if row["episode"].id == episode_id:
+            return row
+    raise Http404
+
+
+def _episode_in_season(row, season_param, has_seasons):
+    """Return whether the episode belongs on the current season page."""
+    if not has_seasons or not season_param:
+        return True
+    season_number = row["episode"].season_number
+    if season_param == "other":
+        return season_number is None
+    try:
+        return season_number == int(season_param)
+    except (TypeError, ValueError):
+        return False
+
+
+def _current_season_summary(season_rows, season_param):
+    """Return the season card matching the current ?season= value."""
+    if not season_param:
+        return None
+    for summary in season_rows:
+        if summary["key"] == season_param:
+            return summary
+    return None
+
+
+def _podcast_page_url(request, **params):
+    """Return the podcast detail URL with preserved view and filter params."""
+    query = {}
+    view_mode = params.get("view") or "list"
+    if view_mode in {"list", "tile"}:
+        query["view"] = view_mode
+    season = params.get("season")
+    if season:
+        query["season"] = season
+    status_filter = params.get("episode_status")
+    if status_filter and status_filter != "all":
+        query["episode_status"] = status_filter
+    episode = params.get("episode")
+    if episode:
+        query["episode"] = episode
+    encoded = urlencode(query)
+    return f"{request.path}?{encoded}" if encoded else request.path
+
+
+def _podcast_filter_links(request, view_mode, season_param, status_filter):
+    """Return status filter pills that keep season and view."""
+    filters = [
+        ("all", _("All")),
+        ("unstarted", _("Unstarted")),
+        (Status.IN_PROGRESS.value, _("In progress")),
+        (Status.COMPLETED.value, _("Completed")),
+        (Status.PLANNING.value, _("Planning")),
+        (Status.PAUSED.value, _("Paused")),
+        (Status.DROPPED.value, _("Dropped")),
+        ("favorites", _("Favorites")),
+        ("downloaded", _("Downloaded")),
+    ]
+    return [
+        {
+            "value": value,
+            "label": label,
+            "url": _podcast_page_url(
+                request,
+                view=view_mode,
+                season=season_param,
+                episode_status=value,
+            ),
+            "active": status_filter == value,
+        }
+        for value, label in filters
+    ]
+
+
+def _podcast_back_url(
+    request,
+    view_mode,
+    status_filter,
+    season_param,
+    has_seasons,
+    selected,
+):
+    """Return the parent list URL for season or episode pages."""
+    if selected is None:
+        return _podcast_page_url(request, view=view_mode)
+    season = season_param
+    if has_seasons and not season:
+        number = selected["episode"].season_number
+        season = "other" if number is None else str(number)
+    return _podcast_page_url(
+        request,
+        view=view_mode,
+        season=season if has_seasons else "",
+        episode_status=status_filter,
+    )
+
+
+def _podcast_back_label(has_seasons, selected, current_season):
+    """Return the back-link label for the current podcast subpage."""
+    if selected is None:
+        return _("← All seasons")
+    if has_seasons:
+        if current_season:
+            return _("← Back to %(season)s") % {"season": current_season["label"]}
+        number = selected["episode"].season_number
+        if number:
+            return _("← Back to Season %(season)s") % {"season": number}
+        return _("← Back to Other episodes")
+    return _("← Back to Episodes")
 
 
 def _episode_matches_filter(row, status_filter):
@@ -1518,6 +1677,22 @@ def podcast_episode_save(request, episode_id):
         user=request.user,
         episode=episode,
     )
+    if request.POST.get("action") == "complete":
+        tracking.status = Status.COMPLETED.value
+        tracking.progress_percent = COMPLETE_PERCENT
+        tracking.save()
+    else:
+        error = _apply_episode_form(request, tracking)
+        if error is not None:
+            return error
+    podcast = sync_podcast_progress(request.user, episode.item)
+    maybe_mark_in_progress(podcast)
+    next_url = request.POST.get("next") or request.headers.get("referer") or "/"
+    return redirect(next_url)
+
+
+def _apply_episode_form(request, tracking):
+    """Copy posted tracking fields onto the episode status row."""
     status = request.POST.get("status", tracking.status)
     if status not in {"", *Status.values}:
         return HttpResponseBadRequest(_("Invalid status"))
@@ -1530,7 +1705,7 @@ def podcast_episode_save(request, episode_id):
     except (TypeError, ValueError):
         return HttpResponseBadRequest(_("Invalid progress"))
     if tracking.status == Status.COMPLETED.value:
-        tracking.progress_percent = 100
+        tracking.progress_percent = COMPLETE_PERCENT
     tracking.start_date = request.POST.get("start_date") or None
     tracking.end_date = request.POST.get("end_date") or None
     score = request.POST.get("score")
@@ -1539,7 +1714,4 @@ def podcast_episode_save(request, episode_id):
     tracking.is_favorite = request.POST.get("is_favorite") == "on"
     tracking.is_downloaded = request.POST.get("is_downloaded") == "on"
     tracking.save()
-    podcast = sync_podcast_progress(request.user, episode.item)
-    maybe_mark_in_progress(podcast)
-    next_url = request.POST.get("next") or request.headers.get("referer") or "/"
-    return redirect(next_url)
+    return None

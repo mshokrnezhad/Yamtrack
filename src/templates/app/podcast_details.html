@@ -11,7 +11,7 @@
     <div class="flex flex-col md:flex-row gap-8 md:gap-10 mb-8">
       <div class="w-full md:w-1/4 max-w-62.5 mx-auto md:mx-0">
         <img alt="{{ media.title }}"
-             class="w-full object-cover"
+             class="podcast-poster w-full aspect-2/3 object-cover rounded-lg shadow-lg bg-[#2a2f35]"
              src="{{ media.image }}">
         <div class="mt-4 relative flex items-stretch"
              x-data="{ trackOpen: false }"
@@ -132,47 +132,96 @@
       </div>
     </div>
 
-    <div class="podcast-stats grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-      <div>
-        <p class="text-gray-400 text-sm">{% trans "Completed" %}</p>
-        <p class="text-xl font-bold">{{ episode_stats.completed }}</p>
-      </div>
-      <div>
-        <p class="text-gray-400 text-sm">{% trans "In progress" %}</p>
-        <p class="text-xl font-bold">{{ episode_stats.in_progress }}</p>
-      </div>
-      <div>
-        <p class="text-gray-400 text-sm">{% trans "Unstarted" %}</p>
-        <p class="text-xl font-bold">{{ episode_stats.unstarted }}</p>
-      </div>
-      <div>
-        <p class="text-gray-400 text-sm">{% trans "Total" %}</p>
-        <p class="text-xl font-bold">{{ episode_stats.total }}</p>
-      </div>
-    </div>
-
-    <div class="flex flex-wrap gap-2 mb-4">
-      {% for value, label in episode_filters %}
-        <a href="?episode_status={{ value }}"
-           class="podcast-filter {% if episode_status == value %}is-active{% endif %}">{{ label }}</a>
-      {% endfor %}
-    </div>
-
-    {% if has_seasons %}
-      {% for group in episode_groups %}
-        <section class="mb-6 min-w-0">
-          <h2 class="text-xl font-semibold mb-3">
-            {% if group.season %}
-              {% blocktrans with season=group.season %}Season {{ season }}{% endblocktrans %}
-            {% else %}
-              {% trans "Episodes" %}
-            {% endif %}
-          </h2>
-          {% include "app/components/podcast_episodes.html" with episode_rows=group.episodes %}
-        </section>
-      {% endfor %}
+    {% if selected_episode %}
+      <p class="podcast-back">
+        <a href="{{ episodes_back_url }}">{{ back_label }}</a>
+      </p>
+      {% include "app/components/podcast_episode_settings.html" %}
     {% else %}
-      {% include "app/components/podcast_episodes.html" %}
+      {% if show_seasons %}
+        <div class="podcast-stats grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+          <div>
+            <p class="text-gray-400 text-sm">{% trans "Completed" %}</p>
+            <p class="text-xl font-bold">{{ episode_stats.completed }}</p>
+          </div>
+          <div>
+            <p class="text-gray-400 text-sm">{% trans "In progress" %}</p>
+            <p class="text-xl font-bold">{{ episode_stats.in_progress }}</p>
+          </div>
+          <div>
+            <p class="text-gray-400 text-sm">{% trans "Unstarted" %}</p>
+            <p class="text-xl font-bold">{{ episode_stats.unstarted }}</p>
+          </div>
+          <div>
+            <p class="text-gray-400 text-sm">{% trans "Total" %}</p>
+            <p class="text-xl font-bold">{{ episode_stats.total }}</p>
+          </div>
+        </div>
+        {% include "app/components/podcast_view_toggle.html" %}
+        {% include "app/components/podcast_seasons.html" %}
+      {% else %}
+        {% if has_seasons %}
+          <p class="podcast-back">
+            <a href="{{ seasons_url }}">{% trans "← All seasons" %}</a>
+          </p>
+        {% endif %}
+        {% if current_season %}
+          <h2 class="podcast-season-heading">{{ current_season.label }}</h2>
+          <div class="podcast-stats grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+            <div>
+              <p class="text-gray-400 text-sm">{% trans "Completed" %}</p>
+              <p class="text-xl font-bold">{{ current_season.completed }}</p>
+            </div>
+            <div>
+              <p class="text-gray-400 text-sm">{% trans "In progress" %}</p>
+              <p class="text-xl font-bold">{{ current_season.in_progress }}</p>
+            </div>
+            <div>
+              <p class="text-gray-400 text-sm">{% trans "Total" %}</p>
+              <p class="text-xl font-bold">{{ current_season.total }}</p>
+            </div>
+            <div>
+              <p class="text-gray-400 text-sm">{% trans "Latest" %}</p>
+              <p class="text-xl font-bold">
+                {% if current_season.latest %}
+                  {{ current_season.latest }}
+                {% else %}
+                  —
+                {% endif %}
+              </p>
+            </div>
+          </div>
+        {% else %}
+          <div class="podcast-stats grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+            <div>
+              <p class="text-gray-400 text-sm">{% trans "Completed" %}</p>
+              <p class="text-xl font-bold">{{ episode_stats.completed }}</p>
+            </div>
+            <div>
+              <p class="text-gray-400 text-sm">{% trans "In progress" %}</p>
+              <p class="text-xl font-bold">{{ episode_stats.in_progress }}</p>
+            </div>
+            <div>
+              <p class="text-gray-400 text-sm">{% trans "Unstarted" %}</p>
+              <p class="text-xl font-bold">{{ episode_stats.unstarted }}</p>
+            </div>
+            <div>
+              <p class="text-gray-400 text-sm">{% trans "Total" %}</p>
+              <p class="text-xl font-bold">{{ episode_stats.total }}</p>
+            </div>
+          </div>
+        {% endif %}
+        <div class="podcast-toolbar">
+          <div class="podcast-filters">
+            {% for filter in episode_filters %}
+              <a href="{{ filter.url }}"
+                 class="podcast-filter {% if filter.active %}is-active{% endif %}">{{ filter.label }}</a>
+            {% endfor %}
+          </div>
+          {% include "app/components/podcast_view_toggle.html" %}
+        </div>
+        {% include "app/components/podcast_episodes.html" %}
+      {% endif %}
     {% endif %}
   </div>
 {% endblock content %}
