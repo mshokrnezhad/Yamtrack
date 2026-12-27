@@ -8,7 +8,7 @@
       <label class="year-filter-label">
         {% trans "Year" %}
         <select name="year"
-                onchange="if (this.value === 'range') { this.form.querySelector('details').open = true; } else { this.form.submit(); }">
+                onchange="if (this.value !== 'range') { this.form.submit(); }">
           <option value="all"{% if not year.active %} selected{% endif %}>{% trans "All" %}</option>
           {% for choice in year.choices %}
             <option value="{{ choice }}"{% if year.value == choice|stringformat:"s" %} selected{% endif %}>{{ choice }}</option>
@@ -16,19 +16,19 @@
           <option value="range"{% if year.from or year.to %} selected{% endif %}>{% trans "Range" %}</option>
         </select>
       </label>
-      <details class="year-filter-range" {% if year.from or year.to %}open{% endif %}>
-        <summary>{% trans "Range" %}</summary>
-        <div class="year-filter-range-fields">
-          <label>
-            {% trans "From" %}
-            <input type="number" name="from" inputmode="numeric" min="1000" max="9999" value="{{ year.from }}">
-          </label>
-          <label>
-            {% trans "To" %}
-            <input type="number" name="to" inputmode="numeric" min="1000" max="9999" value="{{ year.to }}">
-          </label>
-        </div>
-      </details>
+      <div class="year-filter-range-fields">
+        <label>
+          {% trans "From" %}
+          <input type="number" name="from" inputmode="numeric" min="1000" max="9999" value="{{ year.from }}">
+        </label>
+        <label>
+          {% trans "To" %}
+          <input type="number" name="to" inputmode="numeric" min="1000" max="9999" value="{{ year.to }}">
+        </label>
+      </div>
+      <noscript>
+        <p class="year-filter-range-fallback">{% trans "Choose Range, then enter From and To." %}</p>
+      </noscript>
       <button type="submit">{% trans "Apply" %}</button>
     </form>
     {% if year.active %}

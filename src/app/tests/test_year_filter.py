@@ -195,6 +195,8 @@ class YearPreferenceTests(TestCase):
         self.assertContains(saved, 'name="from"')
         self.assertContains(saved, 'name="to"')
         self.assertContains(saved, "Apply")
+        self.assertContains(saved, 'value="range"')
+        self.assertNotContains(saved, "<summary>Range</summary>")
 
         again = self.client.get(url)
         self.assertEqual(again.context["media_list"].paginator.count, 1)

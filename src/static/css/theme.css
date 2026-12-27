@@ -1214,11 +1214,6 @@ ul.bg-\[\#2a2e33\] {
   width: 100%;
 }
 
-.year-filter-range {
-  grid-column: 1 / -1;
-  grid-row: 2;
-}
-
 .year-filter-form button {
   grid-column: 2;
   grid-row: 1;
@@ -1230,7 +1225,6 @@ ul.bg-\[\#2a2e33\] {
 }
 
 .year-filter-label,
-.year-filter-form summary,
 .year-filter-form button,
 .year-chip {
   font-family: var(--font-mono);
@@ -1249,10 +1243,23 @@ ul.bg-\[\#2a2e33\] {
 }
 
 .year-filter-range-fields {
-  display: grid;
+  display: none;
+  grid-column: 1 / -1;
+  grid-row: 2;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 8px;
   width: 100%;
+}
+
+.year-filter-form:has(select[name="year"] option[value="range"]:checked)
+  .year-filter-range-fields {
+  display: grid;
+}
+
+.year-filter-range-fallback {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 12px;
 }
 
 .year-filter select,
@@ -1283,30 +1290,6 @@ ul.bg-\[\#2a2e33\] {
   padding: 6px 8px;
 }
 
-.year-filter details {
-  min-width: 0;
-}
-
-.year-filter summary {
-  cursor: pointer;
-  list-style: none;
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 3px solid var(--ink);
-  background: var(--card);
-  color: var(--ink);
-  box-shadow: var(--shadow-sm-hard);
-  padding: 6px 10px;
-}
-
-.year-filter details[open] {
-  display: grid;
-  gap: 8px;
-}
-
-.year-filter details label,
 .year-filter-range-fields label {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -1467,10 +1450,45 @@ ul.bg-\[\#2a2e33\] {
   margin-bottom: 12px;
 }
 
+.podcast-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
 .podcast-stats > div {
   background: var(--card);
   border: 3px solid var(--ink);
   padding: 12px;
+}
+
+.episode-list-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.episode-list-toolbar h2 {
+  margin: 0;
+  margin-inline-end: auto;
+  font-size: 1.15rem;
+  width: auto;
+  flex: 0 0 auto;
+}
+
+.episode-list-toolbar .podcast-view-toggle {
+  margin-bottom: 0;
+}
+
+.episode-list-toolbar .podcast-toolbar,
+.episode-list-toolbar.podcast-toolbar {
+  margin-bottom: 8px;
+}
+
+.tv-episode-action-label {
+  display: none;
 }
 
 .podcast-refresh,
@@ -1598,8 +1616,10 @@ ul.bg-\[\#2a2e33\] {
 }
 
 .episode-tile-still {
-  width: 100%;
-  height: 100%;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
   object-fit: contain;
   object-position: center;
 }
@@ -1721,6 +1741,11 @@ ul.bg-\[\#2a2e33\] {
   display: none;
   cursor: pointer;
   min-height: 44px;
+  list-style: none;
+}
+
+.detail-disclosure > summary::-webkit-details-marker {
+  display: none;
 }
 
 .detail-page a,
@@ -1771,12 +1796,31 @@ main .detail-page h1.detail-title,
   margin-bottom: 8px;
 }
 
-.detail-poster img,
-.detail-poster .episode-tile-poster {
+.detail-poster > img,
+.detail-poster > .episode-tile-poster {
   display: block;
   width: 100%;
   aspect-ratio: 2 / 3;
+}
+
+.detail-poster > img {
   object-fit: cover;
+}
+
+.detail-poster > .episode-tile-poster {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.detail-poster .episode-tile-still {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: auto;
+  object-fit: contain;
+  object-position: center;
 }
 
 .detail-actions {
@@ -1812,10 +1856,30 @@ main .detail-page h1.detail-title,
   min-width: 0;
 }
 
+.detail-score-strip {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+
+.detail-score-strip:not(:has(.detail-scores, .public-ratings)) {
+  display: none;
+}
+
 .public-ratings-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
   gap: 8px;
+}
+
+.public-ratings-grid form,
+.public-ratings-grid > div {
+  min-width: 0;
+}
+
+.public-ratings-grid input[type="number"] {
+  width: 4.5rem;
+  max-width: 100%;
 }
 
 .podcast-source-links-body,
@@ -1935,8 +1999,25 @@ main .detail-page h1.detail-title,
   .detail-disclosure > summary {
     display: flex;
     align-items: center;
+    gap: 8px;
     font-weight: 700;
     padding: 8px 0;
+  }
+
+  .detail-disclosure > summary::after {
+    content: "";
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-inline-start: auto;
+    border-right: 3px solid currentColor;
+    border-bottom: 3px solid currentColor;
+    transform: rotate(45deg);
+    flex-shrink: 0;
+  }
+
+  .detail-disclosure[open] > summary::after {
+    transform: rotate(-135deg);
+    margin-top: 4px;
   }
 
   .detail-disclosure:not([open]) > :not(summary) {
@@ -1972,17 +2053,136 @@ main .detail-page h1.detail-title,
     justify-content: center;
   }
 
-  .year-filter summary {
-    width: 100%;
-  }
-
   .podcast-season-heading {
     display: none;
   }
 
-  .detail-score-card,
+  .detail-score-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 6px;
+    max-width: 100%;
+  }
+
+  .detail-scores {
+    display: flex;
+    flex: 1 1 100%;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .detail-score-card {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .detail-score-card.bg-\[\#2a2f35\],
   .detail-score-card > .bg-\[\#2a2f35\] {
-    padding: 8px;
+    min-height: 44px;
+    max-height: 52px;
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .detail-score-card h3,
+  .detail-score-card > .bg-\[\#2a2f35\] h3 {
+    margin: 0;
+    font-size: 10px;
+    text-align: start;
+    white-space: nowrap;
+  }
+
+  .detail-score-card p,
+  .detail-score-card > .bg-\[\#2a2f35\] p {
+    display: none;
+  }
+
+  .detail-score-card .text-lg,
+  .detail-score-card > .bg-\[\#2a2f35\] .text-lg {
+    font-size: 1rem;
+  }
+
+  .detail-score-card svg,
+  .detail-score-card > .bg-\[\#2a2f35\] svg {
+    display: none;
+  }
+
+  .public-ratings {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .public-ratings > summary {
+    min-height: 44px;
+    max-height: 52px;
+    padding: 6px 8px;
+    border: 3px solid var(--ink);
+    background: var(--card);
+    box-shadow: var(--shadow-sm-hard);
+  }
+
+  .detail-score-strip:has(.public-ratings[open]) .public-ratings {
+    flex: 1 1 100%;
+  }
+
+  .list-filters > .relative > button {
+    width: 100%;
+    min-height: 44px;
+    justify-content: space-between;
+  }
+
+  .detail-actions.tv-episode-actions,
+  .detail-actions.tv-episode-actions > .flex {
+    width: 100%;
+  }
+
+  .detail-actions.tv-episode-actions > .flex {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .detail-actions.tv-episode-actions button {
+    width: 100%;
+    min-height: 44px;
+    border-radius: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 6px;
+  }
+
+  .detail-actions .tv-episode-action-label {
+    display: inline;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  .podcast-episode-form {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-top: 8px;
+  }
+
+  .podcast-field-status,
+  .podcast-field-progress,
+  .podcast-field-score {
+    grid-column: auto;
+  }
+
+  .podcast-episode-settings {
+    padding: 10px;
+    margin-bottom: 8px;
+  }
+
+  .detail-body {
+    gap: 10px;
   }
 
   .media-grid {
@@ -1997,21 +2197,51 @@ main .detail-page h1.detail-title,
   }
 
   .podcast-stats {
-    gap: 8px;
+    gap: 6px;
+    margin-bottom: 8px;
   }
 
   .podcast-stats > div {
-    padding: 8px;
+    padding: 6px 4px;
+    text-align: center;
+  }
+
+  .podcast-stats p {
+    font-size: 10px;
+    line-height: 1.2;
   }
 
   .podcast-stats .text-xl {
-    font-size: 1rem;
+    font-size: 0.95rem;
     line-height: 1.2;
   }
 
   .podcast-season-heading,
-  .detail-main h2.text-xl {
-    margin-bottom: 8px;
+  main .detail-main h2.text-xl,
+  main .episode-list-toolbar h2.text-xl {
+    margin-bottom: 0;
+    font-size: 1rem;
+    width: auto;
+  }
+
+  .episode-list-toolbar .podcast-filter,
+  .episode-list-toolbar .filter-chips a {
+    min-height: 32px;
+    padding: 4px 6px;
+    font-size: 10px;
+  }
+
+  .episode-list-toolbar {
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  .detail-hero-body .detail-synopsis-wrap {
+    margin-bottom: 4px;
+  }
+
+  .detail-synopsis.line-clamp-3 {
+    -webkit-line-clamp: 2;
   }
 }
 
@@ -2100,7 +2330,12 @@ main .detail-page h1.detail-title,
 
   .detail-score-card,
   .detail-score-card > .bg-\[\#2a2f35\] {
-    width: 7.5rem;
+    width: 9.5rem;
+  }
+
+  .detail-score-strip {
+    display: grid;
+    gap: 12px;
   }
 
   .year-filter,
@@ -2115,12 +2350,13 @@ main .detail-page h1.detail-title,
     gap: 8px;
   }
 
-  .year-filter-range[open] {
+  .year-filter-form:has(select[name="year"] option[value="range"]:checked)
+    .year-filter-range-fields {
+    display: flex;
     flex: 1 1 100%;
   }
 
   .year-filter-label,
-  .year-filter-range,
   .year-filter-form button {
     grid-column: auto;
     grid-row: auto;

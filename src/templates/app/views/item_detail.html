@@ -13,7 +13,8 @@
   {% trans "Read more" as read_more_label %}
   <div class="detail-page item-detail min-w-0" x-data="{ tab: 'overview' }">
     {% if back_url %}
-      <p class="podcast-back detail-back">
+      <p class="podcast-back detail-back"
+         dir="{% if parent_title %}{{ parent_title|text_dir }}{% else %}{{ media.title|text_dir }}{% endif %}">
         <a href="{{ back_url }}">{{ back_label }}</a>
         {% if prev_episode_url %}
           · <a href="{{ prev_episode_url }}">{% trans "Previous" %}</a>
@@ -42,14 +43,16 @@
       <div class="detail-hero-body">
         {% if selected_episode %}
           {% if parent_title %}
-            <h2 class="detail-parent-title text-xl font-semibold mb-2 text-gray-400">
-              <a href="{{ parent_url }}" dir="{{ parent_title|text_dir }}">{{ parent_title }}</a>
+            <h2 class="detail-parent-title text-xl font-semibold mb-2 text-gray-400"
+                dir="{{ parent_title|text_dir }}">
+              <a href="{{ parent_url }}">{{ parent_title }}</a>
             </h2>
           {% endif %}
           <h1 class="detail-title" dir="{{ selected_episode.episode.title|text_dir }}">{{ selected_episode.episode.title }}</h1>
         {% elif media.episode_title %}
-          <h2 class="detail-parent-title text-xl font-semibold mb-2 text-gray-400">
-            <a href="{{ parent_url }}" dir="{{ media.title|text_dir }}">{{ media.title }}</a>
+          <h2 class="detail-parent-title text-xl font-semibold mb-2 text-gray-400"
+              dir="{{ media.title|text_dir }}">
+            <a href="{{ parent_url }}">{{ media.title }}</a>
           </h2>
           <h1 class="detail-title" dir="{{ media.episode_title|text_dir }}">{{ media.episode_title }}</h1>
         {% else %}
@@ -88,22 +91,7 @@
             {% endif %}
             {% if selected_duration %} · {{ selected_duration }}{% endif %}
           </p>
-          {% if selected_episode.episode.link or selected_episode.episode.enclosure_url %}
-            <details class="detail-disclosure episode-source-links">
-              <summary>{% trans "Episode links" %}</summary>
-              <div class="podcast-source-links-body">
-                {% if selected_episode.episode.link %}
-                  <p><a href="{{ selected_episode.episode.link }}">{% trans "Episode page" %}</a></p>
-                {% endif %}
-                {% if selected_episode.episode.enclosure_url %}
-                  <p><a href="{{ selected_episode.episode.enclosure_url }}">{% trans "Audio file" %}</a></p>
-                {% endif %}
-              </div>
-            </details>
-          {% endif %}
         {% endif %}
-
-        {% include "app/components/media_section_tabs.html" with extra_classes="max-md:hidden mt-auto pt-6" %}
       </div>
 
       <div class="detail-actions-row">
@@ -111,15 +99,31 @@
       </div>
 
       <div class="detail-meta">
-        {% include "app/components/detail_scores.html" %}
-        {% if capabilities.has_public_ratings %}
-          {% include "app/components/public_ratings.html" %}
-        {% endif %}
+        <div class="detail-score-strip">
+          {% include "app/components/detail_scores.html" %}
+          {% if capabilities.has_public_ratings %}
+            {% include "app/components/public_ratings.html" %}
+          {% endif %}
+        </div>
+        {% include "app/components/media_section_tabs.html" with extra_classes="max-md:hidden" %}
       </div>
     </div>
 
     {% if capabilities.has_inline_tracking_form and selected_episode %}
       {% include "app/components/podcast_tracking_form.html" %}
+      {% if selected_episode.episode.link or selected_episode.episode.enclosure_url %}
+        <details class="detail-disclosure episode-source-links">
+          <summary>{% trans "Episode links" %}</summary>
+          <div class="podcast-source-links-body">
+            {% if selected_episode.episode.link %}
+              <p><a href="{{ selected_episode.episode.link }}">{% trans "Episode page" %}</a></p>
+            {% endif %}
+            {% if selected_episode.episode.enclosure_url %}
+              <p><a href="{{ selected_episode.episode.enclosure_url }}">{% trans "Audio file" %}</a></p>
+            {% endif %}
+          </div>
+        </details>
+      {% endif %}
     {% endif %}
 
     <div class="detail-body">

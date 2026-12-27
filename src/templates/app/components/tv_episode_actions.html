@@ -11,6 +11,7 @@
       {% else %}
         {% include "app/icons/eye-closed.svg" with classes="w-4 h-4" %}
       {% endif %}
+      <span class="tv-episode-action-label">{% trans "Track Episode" %}</span>
     </button>
     {% include "app/components/fill_track_episode.html" with request=request media=media episode=episode episode_title=episode.title csrf_token=csrf_token TRACK_TIME=TRACK_TIME only %}
   </div>
@@ -24,6 +25,7 @@
             hx-trigger="click once"
             @click="listsOpen = true">
       {% include "app/icons/list-add.svg" with classes="w-4 h-4" %}
+      <span class="tv-episode-action-label">{% trans "Add to lists" %}</span>
     </button>
     <div x-show="listsOpen"
          @keydown.escape.window="listsOpen = false"
@@ -44,6 +46,7 @@
             hx-trigger="click once"
             @click="historyOpen = true">
       {% include "app/icons/history.svg" with classes="w-4 h-4" %}
+      <span class="tv-episode-action-label">{% trans "History" %}</span>
     </button>
     <div x-show="historyOpen"
          @keydown.escape.window="historyOpen = false"

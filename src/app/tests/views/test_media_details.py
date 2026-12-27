@@ -407,6 +407,13 @@ class MediaDetailsViewTests(TestCase):
         self.assertTemplateUsed(default, "app/views/work_detail.html")
         self.assertContains(default, "seasons_view=list")
         self.assertContains(default, "aspect-2/3")
+        self.assertContains(default, "episode-list-toolbar")
+        default_html = default.content.decode()
+        if "YOUR SCORE" in default_html and "Overview" in default_html:
+            self.assertLess(
+                default_html.index("YOUR SCORE"),
+                default_html.index("Overview"),
+            )
         season_titles = [
             row["item"]["season_title"]
             for row in default.context["media"]["related"]["seasons"]
@@ -551,6 +558,10 @@ class MediaDetailsViewTests(TestCase):
         self.assertContains(short, "Pilot")
         self.assertNotContains(short, "Your History")
         self.assertContains(episode, "Track Episode")
+        self.assertContains(episode, "episode-tile-still")
+        self.assertContains(episode, "object-contain")
+        self.assertContains(episode, "Add to lists")
+        self.assertContains(episode, "History")
         self.assertLess(
             episode.content.decode().index("Track Episode"),
             episode.content.decode().index("Actions"),

@@ -3,20 +3,6 @@
 
 <article class="podcast-episode-settings min-w-0">
   <h2 class="podcast-episode-settings-heading">{% trans "Episode tracking" %}</h2>
-  <p class="podcast-episode-meta">
-    {% if selected_episode.episode.release_date %}{{ selected_episode.episode.release_date }}{% endif %}
-    {% if selected_episode.episode.season_number %}
-      · {% trans "Season" %} {{ selected_episode.episode.season_number }}
-    {% endif %}
-    {% if selected_episode.episode.episode_number %}
-      · {% trans "Episode" %} {{ selected_episode.episode.episode_number }}
-    {% endif %}
-    {% if selected_duration %} · {{ selected_duration }}{% endif %}
-    {% if selected_episode.progress_percent or selected_episode.status %}
-      · {% trans "Progress" %} {{ selected_episode.progress_percent }}%
-    {% endif %}
-  </p>
-
   <form method="post"
         action="{% url 'podcast_episode_save' episode_id=selected_episode.episode.id %}"
         class="podcast-episode-form">

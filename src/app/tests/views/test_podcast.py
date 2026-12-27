@@ -102,6 +102,7 @@ class PodcastViewTests(TestCase):
         season = self.client.get(url + "?season=1")
         self.assertContains(season, "Pilot")
         self.assertContains(season, "Unstarted")
+        self.assertContains(season, "episode-list-toolbar")
         self.assertContains(season, "← Back to Detail Show")
         self.assertTemplateUsed(season, "app/views/season_detail.html")
 
@@ -272,7 +273,14 @@ class PodcastViewTests(TestCase):
         self.assertContains(settings, "https://example.com/bonus")
         self.assertContains(settings, "Extra episode")
         self.assertContains(settings, "Save episode")
+        self.assertContains(settings, "Episode links")
         self.assertContains(settings, "← Back to Other episodes")
+        settings_html = settings.content.decode()
+        self.assertEqual(settings_html.count("1m 30s"), 1)
+        self.assertLess(
+            settings_html.index("Save episode"),
+            settings_html.index("Episode links"),
+        )
         self.assertTemplateUsed(settings, "app/views/item_detail.html")
         self.assertContains(settings, 'name="progress_percent"')
         self.assertContains(settings, 'name="score"')

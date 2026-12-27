@@ -22,9 +22,9 @@
 
       <div class="detail-hero-body">
         {% if media.media_type == MediaTypes.SEASON.value %}
-          <h2 class="detail-parent-title text-xl font-semibold mb-2 text-gray-400">
-            <a href="{% url 'media_details' source=media.source media_type=MediaTypes.TV.value media_id=media.media_id title=media.title|slug %}"
-               dir="{{ media.title|text_dir }}">{{ media.title }}</a>
+          <h2 class="detail-parent-title text-xl font-semibold mb-2 text-gray-400"
+              dir="{{ media.title|text_dir }}">
+            <a href="{% url 'media_details' source=media.source media_type=MediaTypes.TV.value media_id=media.media_id title=media.title|slug %}">{{ media.title }}</a>
           </h2>
           <div class="detail-title-row">
             <h1 class="detail-title" dir="{{ media.season_title|text_dir }}">{{ media.season_title }}</h1>
@@ -54,7 +54,6 @@
           </div>
         </div>
 
-        {% include "app/components/media_section_tabs.html" with extra_classes="max-md:hidden mt-auto pt-6" %}
       </div>
 
       <div class="detail-actions-row">
@@ -62,11 +61,14 @@
       </div>
 
       <div class="detail-meta">
-        {% include "app/components/detail_scores.html" %}
-        {% if capabilities.has_public_ratings %}
-          {% include "app/components/public_ratings.html" %}
-        {% endif %}
+        <div class="detail-score-strip">
+          {% include "app/components/detail_scores.html" %}
+          {% if capabilities.has_public_ratings %}
+            {% include "app/components/public_ratings.html" %}
+          {% endif %}
+        </div>
         {% include "app/components/podcast_source_links.html" %}
+        {% include "app/components/media_section_tabs.html" with extra_classes="max-md:hidden" %}
       </div>
     </div>
 
@@ -78,7 +80,7 @@
 
         {% if show_seasons and season_cards %}
           {% if capabilities.has_episode_status_filter %}
-            <div class="podcast-stats grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+            <div class="podcast-stats mb-4">
               <div>
                 <p class="text-gray-400 text-sm">{% trans "Completed" %}</p>
                 <p class="text-xl font-bold">{{ episode_stats.completed }}</p>
@@ -98,7 +100,7 @@
             </div>
           {% endif %}
           <section class="mb-8">
-            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div class="episode-list-toolbar">
               <h2 class="text-xl font-bold">{% trans "Seasons" %}</h2>
               <div class="filter-chips flex items-center gap-2">
                 {% include "app/components/order_toggle.html" with order_mode=order_mode asc_url=asc_url desc_url=desc_url %}
@@ -110,7 +112,7 @@
         {% elif capabilities.has_episodes and shared_episodes %}
           <section class="mb-8">
             {% if capabilities.has_episode_status_filter %}
-              <div class="podcast-stats grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+              <div class="podcast-stats mb-4">
                 <div>
                   <p class="text-gray-400 text-sm">{% trans "Completed" %}</p>
                   <p class="text-xl font-bold">{{ episode_stats.completed }}</p>
@@ -128,19 +130,17 @@
                   <p class="text-xl font-bold">{{ episode_stats.total }}</p>
                 </div>
               </div>
-              <div class="podcast-toolbar">
-                <details class="detail-disclosure podcast-filter-disclosure">
-                  <summary>{% trans "Filter episodes" %}</summary>
-                  <div class="podcast-filters filter-chips">
-                    {% for filter in episode_filters %}
-                      <a href="{{ filter.url }}"
-                         class="podcast-filter {% if filter.active %}is-active{% endif %}">{{ filter.label }}</a>
-                    {% endfor %}
-                  </div>
-                </details>
+              <div class="episode-list-toolbar podcast-toolbar">
+                <h2 class="text-xl font-bold">{% trans "Episodes" %}</h2>
                 <div class="filter-chips flex items-center gap-2">
                   {% include "app/components/order_toggle.html" %}
                   {% include "app/components/view_toggle.html" %}
+                </div>
+                <div class="podcast-filters filter-chips">
+                  {% for filter in episode_filters %}
+                    <a href="{{ filter.url }}"
+                       class="podcast-filter {% if filter.active %}is-active{% endif %}">{{ filter.label }}</a>
+                  {% endfor %}
                 </div>
               </div>
             {% endif %}
