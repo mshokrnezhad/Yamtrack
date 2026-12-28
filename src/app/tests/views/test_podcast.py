@@ -1,6 +1,8 @@
 from datetime import date
+from pathlib import Path
 from unittest.mock import patch
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -406,6 +408,28 @@ class PodcastViewTests(TestCase):
         self.assertNotContains(episode_tiles, 'class="podcast-filter">Settings')
         self.assertContains(episodes, "icon-action")
         self.assertContains(episodes, 'aria-label="Settings"')
+
+    def test_episode_and_season_tiles_share_meta_slot_and_clip_titles(self):
+        """Tile titles stay clipped and metadata slots match."""
+        css = (Path(settings.BASE_DIR) / "static" / "css" / "theme.css").read_text()
+        self.assertIn("max-height: 2.5rem;", css)
+        self.assertIn(".episode-tile-title a {", css)
+        self.assertIn(".episode-tile-body > .episode-meta {", css)
+        shared_meta = (
+            ".season-tile .episode-meta,\n.episode-tile-body > .episode-meta {"
+        )
+        self.assertIn(shared_meta, css)
+        self.assertIn("min-height: 3.375rem;", css)
+        self.assertNotIn(".episode-tile .episode-meta {", css)
+        self.assertNotIn("margin-right: 4px;", css)
+        refresh_form = (
+            ".detail-title-refresh-form {\n  flex: 0 0 auto;\n  margin: 0;\n}"
+        )
+        self.assertIn(refresh_form, css)
+
+        episode_tiles = self.client.get(self.detail_url + "?season=1&view=tile")
+        self.assertContains(episode_tiles, "episode-meta-item")
+        self.assertContains(episode_tiles, "episode-tile-status")
 
     def test_quick_complete_preserves_existing_tracking(self):
         """Mark completed keeps notes, score, dates, favorite, and downloaded."""

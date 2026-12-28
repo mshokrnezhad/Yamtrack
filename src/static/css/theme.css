@@ -2131,7 +2131,6 @@ main .detail-page h1.detail-title,
 .detail-title-refresh-form {
   flex: 0 0 auto;
   margin: 0;
-  margin-right: 4px;
 }
 
 .podcast-title-refresh {
@@ -3914,11 +3913,24 @@ button.score-pill {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+  line-clamp: 2;
   overflow: hidden;
   min-height: 2.5rem;
+  max-height: 2.5rem;
   line-height: 1.25rem;
   font-size: 0.875rem;
   font-weight: 600;
+  flex-shrink: 0;
+}
+
+.episode-tile-title a {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  max-height: 2.5rem;
+  color: inherit;
 }
 
 .episode-meta {
@@ -3926,33 +3938,43 @@ button.score-pill {
   font-size: 14px;
 }
 
-.season-tile .episode-meta {
-  min-height: 2.25rem;
+.season-tile .episode-meta,
+.episode-tile-body > .episode-meta {
+  min-height: 3.375rem;
   line-height: 1.125rem;
+  margin-block-start: 0.25rem;
+  flex-shrink: 0;
+}
+
+.season-tile .episode-meta {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
 }
 
-.episode-tile .episode-meta {
-  min-height: 3.375rem;
-  line-height: 1.125rem;
+.episode-tile-body > .episode-meta {
   display: flex;
   flex-wrap: wrap;
   align-content: flex-start;
   column-gap: 0.25em;
-  overflow: visible;
+  overflow: hidden;
   overflow-wrap: normal;
   word-break: normal;
 }
 
-.episode-tile .episode-meta-item {
+.episode-tile-body > .episode-meta .episode-meta-item {
   white-space: nowrap;
 }
 
-.episode-tile .episode-meta-item:not(:last-child)::after {
+.episode-tile-body > .episode-meta .episode-meta-item:not(:last-child)::after {
   content: " ·";
+}
+
+.episode-tile-status .episode-meta {
+  min-height: 0;
+  display: block;
+  overflow: visible;
 }
 
 .episode-tile-status {
