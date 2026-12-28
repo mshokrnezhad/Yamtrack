@@ -1889,8 +1889,13 @@ main .detail-page h1.detail-title,
 
 .detail-synopsis-wrap.is-rtl .detail-read-more,
 .detail-synopsis-wrap[dir="rtl"] .detail-read-more {
-  margin-inline-start: auto;
-  margin-inline-end: 0;
+  margin-left: auto;
+  margin-right: 0;
+  text-align: right;
+}
+
+.detail-top.is-rtl .detail-synopsis[dir="ltr"],
+.detail-top.is-rtl .podcast-source-links-body {
   text-align: right;
 }
 
