@@ -28,6 +28,8 @@ from app.models import (
     MediaTypes,
     Movie,
     Podcast,
+    PodcastEpisode,
+    PodcastEpisodeStatus,
     Season,
     Sources,
     Status,
@@ -74,13 +76,24 @@ CURRENTLY_READING_KEY = "currently-reading"
 BOOK_TAG_PREFIX = "book-tag-"
 FAVORITES_LIST = "Favorites"
 _PODCAST_ROWS = {
+    "favorite-podcasts": ("favorites", _("Favorites")),
+    "subscribed-listened": ("listened", _("Subscribed & Listened")),
+    "subscribed-unlistened": ("unlistened", _("Subscribed · Unlistened")),
+}
+# Old See all keys stay reachable even though the dashboard no longer shows them.
+_LEGACY_PODCAST_ROWS = {
     "listening-now": (Status.IN_PROGRESS.value, _("Listening now")),
     "planning-podcasts": (Status.PLANNING.value, _("Planning")),
     "completed-podcasts": (Status.COMPLETED.value, _("Completed")),
     "paused-podcasts": (Status.PAUSED.value, _("Paused")),
     "dropped-podcasts": (Status.DROPPED.value, _("Dropped")),
-    "favorite-podcasts": ("favorites", _("Favorites")),
 }
+_LISTENED_EPISODES = (Status.COMPLETED.value, Status.IN_PROGRESS.value)
+_INACTIVE_PODCASTS = (
+    Status.COMPLETED.value,
+    Status.PAUSED.value,
+    Status.DROPPED.value,
+)
 # Exclusive Goodreads shelves are a status. Keep in step with the importer.
 EXCLUSIVE_SHELVES = frozenset(
     {
@@ -144,12 +157,14 @@ _SIDEBAR_LABELS = {
     "best-owned-xbox": _("Best Owned - Xbox"),
     "best-owned-switch": _("Best Owned - Switch"),
     CURRENTLY_READING_KEY: _("Currently reading"),
+    "favorite-podcasts": _("Favorites"),
+    "subscribed-listened": _("Subscribed & Listened"),
+    "subscribed-unlistened": _("Subscribed · Unlistened"),
     "listening-now": _("Listening now"),
     "planning-podcasts": _("Planning"),
     "completed-podcasts": _("Completed"),
     "paused-podcasts": _("Paused"),
     "dropped-podcasts": _("Dropped"),
-    "favorite-podcasts": _("Favorites"),
 }
 _SIDEBAR_GROUPS = (
     (
@@ -341,7 +356,7 @@ def build_book_rows(user):
 
 
 def build_podcast_rows(user):
-    """Return podcast status rows, hiding any that are empty."""
+    """Return the three exclusive podcast rows, hiding any that are empty."""
     rows = [_podcast_row(user, key) for key in _PODCAST_ROWS]
     return [row for row in rows if row["media"]]
 
@@ -351,7 +366,7 @@ def row_page(user, key, page, *, year=None, year_label=""):
     if (
         key not in _ROWS
         and key not in _GAME_ROWS
-        and key not in _PODCAST_ROWS
+        and not _is_podcast_key(key)
         and not _book_row_exists(user, key)
     ):
         return None
@@ -383,7 +398,7 @@ def _ordered(user, key, *, downloaded=_UNSET, year=None):
         return _ordered_books(user, key)
     if key in _GAME_ROWS:
         return _ordered_games(user, key)
-    if key in _PODCAST_ROWS:
+    if _is_podcast_key(key):
         return _ordered_podcasts(user, key)
     kind, media_type = _ROWS[key]
     if kind == "downloaded":
@@ -508,7 +523,7 @@ def _cards(user, key, records):
         return _tag_cards(user, records)
     if key in _GAME_ROWS:
         return _game_cards(user, key, records)
-    if key in _PODCAST_ROWS:
+    if _is_podcast_key(key):
         return records
     kind, media_type = _ROWS[key]
     if kind == "downloaded":
@@ -833,7 +848,7 @@ def _row_media_type(key):
         return MediaTypes.BOOK.value
     if key in _GAME_ROWS:
         return MediaTypes.GAME.value
-    if key in _PODCAST_ROWS:
+    if _is_podcast_key(key):
         return MediaTypes.PODCAST.value
     return _ROWS[key][1]
 
@@ -844,7 +859,7 @@ def _row_dashboard(key):
         return "dashboard_books"
     if key in _GAME_ROWS:
         return "dashboard_games"
-    if key in _PODCAST_ROWS:
+    if _is_podcast_key(key):
         return "dashboard_podcasts"
     if _ROWS[key][1] == MediaTypes.MOVIE.value:
         return "dashboard_movies"
@@ -853,8 +868,8 @@ def _row_dashboard(key):
 
 def _row_title(user, key):
     """Return the heading for a dashboard row."""
-    if key in _PODCAST_ROWS:
-        return _PODCAST_ROWS[key][1]
+    if _is_podcast_key(key):
+        return _podcast_row_spec(key)[1]
     if key == CURRENTLY_READING_KEY:
         return _("Currently reading")
     if key.startswith(BOOK_TAG_PREFIX):
@@ -884,6 +899,16 @@ def _ordered_books(user, key):
     return _tag_books(user, _tag_list(user, key))
 
 
+def _is_podcast_key(key):
+    """Return whether this route key is a current or legacy podcast row."""
+    return key in _PODCAST_ROWS or key in _LEGACY_PODCAST_ROWS
+
+
+def _podcast_row_spec(key):
+    """Return the kind and title for a current or legacy podcast row."""
+    return _PODCAST_ROWS.get(key) or _LEGACY_PODCAST_ROWS[key]
+
+
 def _podcast_row(user, key):
     """One capped podcast row."""
     records = list(_ordered_podcasts(user, key)[:ROW_LIMIT])
@@ -896,18 +921,60 @@ def _podcast_row(user, key):
 
 
 def _ordered_podcasts(user, key):
-    """Return podcasts for a dashboard row, newest progress first."""
-    kind, _title = _PODCAST_ROWS[key]
+    """Return podcasts for a dashboard row. See all uses the same queryset."""
+    kind, _title = _podcast_row_spec(key)
     queryset = _latest(Podcast.objects.filter(user=user)).select_related("item")
+    if key in _LEGACY_PODCAST_ROWS:
+        return queryset.filter(status=kind).order_by(
+            F("progressed_at").desc(nulls_last=True),
+            Lower("item__title"),
+        )
     if kind == "favorites":
         favorites = _named_list(user, FAVORITES_LIST)
         if favorites is None:
             return Podcast.objects.none()
         queryset = queryset.filter(item__custom_lists=favorites)
     else:
-        queryset = queryset.filter(status=kind)
-    return queryset.order_by(
-        F("progressed_at").desc(nulls_last=True),
+        queryset = _without_favorite_podcasts(queryset, user)
+        listened = Exists(_listened_podcast_episodes(user))
+        if kind == "listened":
+            queryset = queryset.exclude(status__in=_INACTIVE_PODCASTS).filter(
+                Q(status=Status.IN_PROGRESS.value) | listened,
+            )
+        else:
+            queryset = queryset.filter(status=Status.PLANNING.value).exclude(listened)
+    return _by_latest_episode(queryset)
+
+
+def _without_favorite_podcasts(queryset, user):
+    """Drop podcasts that already sit on the Favorites list."""
+    favorites = _named_list(user, FAVORITES_LIST)
+    if favorites is None:
+        return queryset
+    return queryset.exclude(item__custom_lists=favorites)
+
+
+def _listened_podcast_episodes(user):
+    """Episodes this user has completed or started, matching in-progress."""
+    return PodcastEpisodeStatus.objects.filter(
+        user=user,
+        episode__item_id=OuterRef("item_id"),
+        status__in=_LISTENED_EPISODES,
+    )
+
+
+def _by_latest_episode(queryset):
+    """Newest released episode first. Undated podcasts last, then title."""
+    latest = (
+        PodcastEpisode.objects.filter(
+            item_id=OuterRef("item_id"),
+            release_date__isnull=False,
+        )
+        .order_by("-release_date", "-id")
+        .values("release_date")[:1]
+    )
+    return queryset.annotate(latest_episode_date=Subquery(latest)).order_by(
+        F("latest_episode_date").desc(nulls_last=True),
         Lower("item__title"),
     )
 
