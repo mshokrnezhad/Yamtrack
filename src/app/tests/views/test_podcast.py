@@ -97,6 +97,9 @@ class PodcastViewTests(TestCase):
         self.assertContains(response, "Season 1")
         self.assertNotContains(response, "Pilot")
         self.assertContains(response, "Favorites")
+        self.assertContains(response, "detail-hero-card")
+        self.assertContains(response, "detail-content-card")
+        self.assertNotContains(response, "podcast-source-links")
         self.assertContains(response, "aspect-2/3")
         self.assertContains(response, "podcast-poster-contain")
         season = self.client.get(url + "?season=1")
@@ -117,17 +120,17 @@ class PodcastViewTests(TestCase):
         metadata.save(update_fields=["description"])
 
         response = self.client.get(self.detail_url)
-        self.assertContains(response, 'class="detail-top is-rtl"')
+        self.assertContains(response, 'class="detail-top detail-hero-card is-rtl"')
         self.assertContains(response, 'class="detail-hero-body is-rtl"')
         self.assertContains(response, 'class="detail-synopsis-wrap is-rtl"')
         self.assertContains(response, 'dir="rtl"')
 
         season = self.client.get(self.detail_url + "?season=1")
-        self.assertContains(season, 'class="detail-top is-rtl"')
+        self.assertContains(season, 'class="detail-top detail-hero-card is-rtl"')
         episode = self.client.get(
             self.detail_url + f"?season=1&episode={self.episode.id}",
         )
-        self.assertContains(episode, 'class="detail-top is-rtl"')
+        self.assertContains(episode, 'class="detail-top detail-hero-card is-rtl"')
 
     def test_episode_update_changes_progress_without_completing(self):
         """Saving completed episodes updates progress and keeps In progress."""

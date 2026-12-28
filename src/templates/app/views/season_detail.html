@@ -18,7 +18,7 @@
         <a href="{{ back_url }}">← {% trans "Back to" %} <bdi>{{ back_title }}</bdi></a>
       </p>
     {% endif %}
-    <div class="detail-top{% if parent_title|is_rtl or current_season.label|is_rtl or media.season_title|is_rtl or media.title|is_rtl or media.synopsis|is_rtl %} is-rtl{% endif %}">
+    <div class="detail-top detail-hero-card{% if parent_title|is_rtl or current_season.label|is_rtl or media.season_title|is_rtl or media.title|is_rtl or media.synopsis|is_rtl %} is-rtl{% endif %}">
       <div class="detail-poster">
         {% include "app/components/detail_poster.html" %}
       </div>
@@ -106,17 +106,14 @@
       <div class="detail-actions-row" id="detail-track">
         {% include "app/components/detail_actions.html" %}
       </div>
-
-      <div class="detail-meta">
-        {% include "app/components/media_section_tabs.html" with extra_classes="max-md:hidden" %}
-      </div>
     </div>
 
     <div class="detail-body">
       {% include "app/components/detail_sidebar.html" %}
 
       <div class="detail-main">
-        {% include "app/components/media_section_tabs.html" with extra_classes="md:hidden mb-4" %}
+        <div class="detail-content-card">
+        {% include "app/components/media_section_tabs.html" %}
 
         {% if shared_episodes or media.episodes or capabilities.has_episodes %}
           <div class="detail-section w-full"
@@ -136,9 +133,10 @@
             {% include "app/components/shared_episodes.html" %}
           </div>
         {% endif %}
+        </div>
 
         {% if capabilities.has_cast and media.cast %}
-          <section class="detail-section" role="tabpanel" x-show="tab === 'overview' || tab === 'cast'">
+          <section class="detail-section detail-content-card" role="tabpanel" x-show="tab === 'overview' || tab === 'cast'">
             <h2 class="text-xl font-bold mb-4">{% trans "Cast" %}</h2>
             <div class="flex overflow-x-auto gap-x-4 pb-5">
               {% for cast in media.cast %}
@@ -162,7 +160,7 @@
         {% if capabilities.has_related and media.related %}
           {% for name, related_items in media.related.items %}
             {% if related_items %}
-              <section class="detail-section"
+              <section class="detail-section detail-content-card"
                        role="tabpanel"
                        x-show="tab === 'overview' || tab === 'related-{{ name }}'">
                 <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -187,7 +185,7 @@
         {% endif %}
 
         {% if capabilities.has_repeats and user_medias|length > 1 %}
-          <section class="detail-section" role="tabpanel" x-show="tab === 'overview' || tab === 'repeats'">
+          <section class="detail-section detail-content-card" role="tabpanel" x-show="tab === 'overview' || tab === 'repeats'">
             <h2 class="text-xl font-bold mb-4">{% blocktrans with repeats=user_medias|length|add:"-1" %}Repeats ({{ repeats }}){% endblocktrans %}</h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
               {% for user_media in user_medias|slice:"1:" %}
@@ -274,7 +272,7 @@
 
         {% if capabilities.has_watch_providers %}
           {% if watch_provider_region == "UNSET" or watch_providers %}
-            <section class="detail-section" role="tabpanel" x-show="tab === 'overview' || tab === 'streaming'">
+            <section class="detail-section detail-content-card" role="tabpanel" x-show="tab === 'overview' || tab === 'streaming'">
               <h2 class="text-xl font-bold mb-4">{% trans "Streaming" %}</h2>
               {% if watch_provider_region == "UNSET" %}
                 {% url 'preferences' as preferences_url %}
@@ -302,7 +300,7 @@
         {% endif %}
 
         {% if media.time_to_beat %}
-          <section class="detail-section" role="tabpanel" x-show="tab === 'overview' || tab === 'ttb'">
+          <section class="detail-section detail-content-card" role="tabpanel" x-show="tab === 'overview' || tab === 'ttb'">
             <h2 class="text-xl font-bold mb-4">{% trans "Time to Beat" %}</h2>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-2xl">
               {% if media.time_to_beat.hastily %}
