@@ -108,6 +108,27 @@ class PodcastViewTests(TestCase):
         self.assertContains(season, "<bdi>Detail Show</bdi>")
         self.assertTemplateUsed(season, "app/views/season_detail.html")
 
+    def test_persian_header_marks_detail_block_rtl(self):
+        """Persian titles keep the header, synopsis, and Read more in one RTL block."""
+        self.item.title = "شب‌های روشن"
+        self.item.save(update_fields=["title"])
+        metadata = self.item.podcast_metadata
+        metadata.description = "خلاصه‌ای از پادکست برای آزمون جهت متن."
+        metadata.save(update_fields=["description"])
+
+        response = self.client.get(self.detail_url)
+        self.assertContains(response, 'class="detail-top is-rtl"')
+        self.assertContains(response, 'class="detail-hero-body is-rtl"')
+        self.assertContains(response, 'class="detail-synopsis-wrap is-rtl"')
+        self.assertContains(response, 'dir="rtl"')
+
+        season = self.client.get(self.detail_url + "?season=1")
+        self.assertContains(season, 'class="detail-top is-rtl"')
+        episode = self.client.get(
+            self.detail_url + f"?season=1&episode={self.episode.id}",
+        )
+        self.assertContains(episode, 'class="detail-top is-rtl"')
+
     def test_episode_update_changes_progress_without_completing(self):
         """Saving completed episodes updates progress and keeps In progress."""
         second = PodcastEpisode.objects.create(

@@ -15,7 +15,7 @@
     {% if back_url %}
       {% include "app/components/episode_nav.html" %}
     {% endif %}
-    <div class="detail-top">
+    <div class="detail-top{% if parent_title|is_rtl or selected_episode.episode.title|is_rtl or selected_episode.episode.description|is_rtl or media.episode_title|is_rtl or media.title|is_rtl or media.synopsis|is_rtl %} is-rtl{% endif %}">
       <div class="detail-poster">
         {% if capabilities.episode_tile_mode == "dominant_color_centered" and media.media_type == MediaTypes.EPISODE.value %}
           <div class="episode-tile-poster aspect-2/3"
@@ -31,7 +31,7 @@
         {% endif %}
       </div>
 
-      <div class="detail-hero-body">
+      <div class="detail-hero-body{% if parent_title|is_rtl or selected_episode.episode.title|is_rtl or selected_episode.episode.description|is_rtl or media.episode_title|is_rtl or media.title|is_rtl or media.synopsis|is_rtl %} is-rtl{% endif %}">
         {% if selected_episode %}
           {% if parent_title %}
             <h2 class="detail-parent-title text-xl font-semibold mb-2 text-gray-400"
@@ -58,13 +58,14 @@
           {% endfor %}
         </div>
 
-        <div class="detail-synopsis-wrap" dir="auto">
+        <div class="detail-synopsis-wrap{% if selected_episode.episode.description|is_rtl or media.synopsis|is_rtl %} is-rtl{% endif %}"
+             dir="{% if selected_episode.episode.description|is_rtl or media.synopsis|is_rtl %}rtl{% else %}ltr{% endif %}">
           <div x-data="{ isExpanded: false, isClamped: false, checkClamp() { const element = this.$refs.synopsisText; this.isClamped = element.scrollHeight > element.clientHeight; } }"
                x-init="$nextTick(() => checkClamp())">
             <p x-ref="synopsisText"
                :class="isExpanded ? '' : 'line-clamp-3'"
                class="detail-synopsis text-gray-300 text-pretty"
-               dir="auto">{% if selected_episode %}{{ selected_episode.episode.description|linebreaksbr }}{% else %}{{ media.synopsis|linebreaksbr|safe }}{% endif %}</p>
+               dir="{% if selected_episode.episode.description|is_rtl or media.synopsis|is_rtl %}rtl{% else %}ltr{% endif %}">{% if selected_episode %}{{ selected_episode.episode.description|linebreaksbr }}{% else %}{{ media.synopsis|linebreaksbr|safe }}{% endif %}</p>
             <button x-show="isClamped"
                     @click="isExpanded = !isExpanded"
                     class="detail-read-more text-indigo-400 hover:text-indigo-300 text-sm mt-2 focus:outline-none transition-colors cursor-pointer">
@@ -332,8 +333,10 @@
         {% endif %}
       </div>
     </div>
-    {% if prev_episode_url or next_episode_url %}
-      {% include "app/components/episode_nav.html" with nav_place="bottom" %}
+    {% if capabilities.has_inline_tracking_form %}
+      {% if prev_episode_url or next_episode_url %}
+        {% include "app/components/episode_nav.html" with nav_place="bottom" %}
+      {% endif %}
     {% endif %}
   </div>
   {% include "app/components/detail_disclosure_script.html" %}

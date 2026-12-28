@@ -158,7 +158,7 @@ class UxEnhancementTests(TestCase):
         mock_get_metadata,
         _mock_image,
     ):
-        """TV episode pages keep top and bottom prev/next navigation."""
+        """TV episode pages keep the top prev/next bar only."""
         mock_get_metadata.return_value = {
             "title": "Test TV Show",
             "media_id": "1668",
@@ -216,14 +216,14 @@ class UxEnhancementTests(TestCase):
                 },
             ),
         )
-        self.assertContains(response, "episode-nav-bottom")
+        self.assertNotContains(response, "episode-nav-bottom")
         self.assertContains(response, "Next →")
         self.assertContains(response, "<bdi>Season 1</bdi>")
         self.assertContains(response, 'class="personal-status"')
         self.assertContains(response, "personal-status-pill")
         html = response.content.decode()
-        self.assertLess(html.index("Track Episode"), html.rindex("episode-nav-bottom"))
-        self.assertLess(html.index("Actions"), html.rindex("episode-nav-bottom"))
+        self.assertLess(html.index("Next →"), html.index("Track Episode"))
+        self.assertLess(html.index("Track Episode"), html.index("Actions"))
 
     def test_mobile_section_nav_renders_for_authenticated_users(self):
         """Authenticated pages expose the one-tap mobile section bar."""

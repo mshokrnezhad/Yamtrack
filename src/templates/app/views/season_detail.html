@@ -18,14 +18,14 @@
         <a href="{{ back_url }}">← {% trans "Back to" %} <bdi>{{ back_title }}</bdi></a>
       </p>
     {% endif %}
-    <div class="detail-top">
+    <div class="detail-top{% if parent_title|is_rtl or current_season.label|is_rtl or media.season_title|is_rtl or media.title|is_rtl or media.synopsis|is_rtl %} is-rtl{% endif %}">
       <div class="detail-poster">
         <img alt="{{ media.title }}"
              class="w-full rounded-lg shadow-lg bg-[#2a2f35] aspect-2/3 object-cover"
              src="{{ media.image }}">
       </div>
 
-      <div class="detail-hero-body">
+      <div class="detail-hero-body{% if parent_title|is_rtl or current_season.label|is_rtl or media.season_title|is_rtl or media.title|is_rtl or media.synopsis|is_rtl %} is-rtl{% endif %}">
         {% if capability_type == "podcast_season" %}
           <h2 class="detail-parent-title text-xl font-semibold mb-2 text-gray-400"
               dir="{{ parent_title|text_dir }}">
@@ -121,13 +121,14 @@
           {% endfor %}
         </div>
 
-        <div class="detail-synopsis-wrap" dir="auto">
+        <div class="detail-synopsis-wrap{% if media.synopsis|is_rtl %} is-rtl{% endif %}"
+             dir="{% if media.synopsis|is_rtl %}rtl{% else %}ltr{% endif %}">
           <div x-data="{ isExpanded: false, isClamped: false, checkClamp() { const element = this.$refs.synopsisText; this.isClamped = element.scrollHeight > element.clientHeight; } }"
                x-init="$nextTick(() => checkClamp())">
             <p x-ref="synopsisText"
                :class="isExpanded ? '' : 'line-clamp-3'"
                class="detail-synopsis text-gray-300 text-pretty"
-               dir="auto">{{ media.synopsis|linebreaksbr|safe }}</p>
+               dir="{% if media.synopsis|is_rtl %}rtl{% else %}ltr{% endif %}">{{ media.synopsis|linebreaksbr|safe }}</p>
             <button x-show="isClamped"
                     @click="isExpanded = !isExpanded"
                     class="detail-read-more text-indigo-400 hover:text-indigo-300 text-sm mt-2 focus:outline-none transition-colors cursor-pointer">

@@ -95,6 +95,19 @@ def text_dir(value):
 
 
 @register.filter
+def is_rtl(value):
+    """Return True when the first strong character is Persian or Arabic."""
+    if value is None:
+        return False
+    for char in str(value):
+        if _is_rtl_char(char):
+            return True
+        if _is_ltr_char(char):
+            return False
+    return False
+
+
+@register.filter
 def no_underscore(arg1):
     """Return the title case of the string."""
     return arg1.replace("_", " ")

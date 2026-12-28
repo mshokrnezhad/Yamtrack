@@ -619,3 +619,12 @@ class AppTagsTests(TestCase):
         self.assertEqual(app_tags.text_dir("سلام Hello"), "rtl")
         self.assertEqual(app_tags.text_dir(""), "ltr")
         self.assertEqual(app_tags.text_dir(None), "ltr")
+
+    def test_is_rtl_uses_first_strong_character(self):
+        """RTL detection follows the first Persian, Arabic, or Latin letter."""
+        self.assertTrue(app_tags.is_rtl("شب‌های روشن"))
+        self.assertTrue(app_tags.is_rtl("12 سلام دنیا"))
+        self.assertFalse(app_tags.is_rtl("Hello world"))
+        self.assertFalse(app_tags.is_rtl("Episode سلام دنیا امروز"))
+        self.assertFalse(app_tags.is_rtl(""))
+        self.assertFalse(app_tags.is_rtl(None))

@@ -1881,6 +1881,56 @@ main .detail-page h1.detail-title,
   text-align: start;
 }
 
+.detail-synopsis-wrap.is-rtl,
+.detail-synopsis-wrap[dir="rtl"] {
+  max-width: none;
+  width: 100%;
+}
+
+.detail-synopsis-wrap.is-rtl .detail-read-more,
+.detail-synopsis-wrap[dir="rtl"] .detail-read-more {
+  margin-inline-start: auto;
+  margin-inline-end: 0;
+  text-align: right;
+}
+
+.detail-top.is-rtl .detail-hero-body,
+.detail-top.is-rtl .detail-meta {
+  max-width: 44rem;
+}
+
+.detail-top.is-rtl .detail-title,
+.detail-top.is-rtl .detail-parent-title,
+.detail-top.is-rtl .detail-synopsis,
+.detail-top.is-rtl .detail-genres,
+.detail-top.is-rtl .podcast-episode-meta,
+.detail-hero-body.is-rtl .detail-title,
+.detail-hero-body.is-rtl .detail-parent-title,
+.detail-hero-body.is-rtl .detail-synopsis,
+.detail-hero-body.is-rtl .detail-genres {
+  text-align: right;
+}
+
+.detail-top.is-rtl .personal-status,
+.detail-hero-body.is-rtl .personal-status {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.detail-top.is-rtl .detail-synopsis-wrap {
+  max-width: none;
+  width: 100%;
+}
+
+.detail-top.is-rtl .detail-scores {
+  justify-content: flex-end;
+}
+
+.detail-top.is-rtl .detail-score-strip,
+.detail-top.is-rtl .detail-meta {
+  justify-items: stretch;
+}
+
 .detail-hero-body,
 .detail-meta {
   max-width: 46rem;
@@ -2007,6 +2057,7 @@ main .detail-page h1.detail-title,
 .list-layout-toggle {
   display: inline-flex;
   flex-wrap: nowrap;
+  gap: 0;
   overflow: hidden;
   border: 3px solid var(--ink);
 }
@@ -2016,6 +2067,9 @@ main .detail-page h1.detail-title,
   font-family: var(--font-mono);
   font-weight: 700;
   letter-spacing: 0.06em;
+  margin: 0;
+  border: 0;
+  box-shadow: none;
 }
 
 .list-toolbar {
@@ -2083,7 +2137,7 @@ main .detail-page h1.detail-title,
   .detail-actions-row {
     grid-area: actions;
     width: 100%;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
   }
 
   .detail-actions-row:not(:has(.detail-actions)):not(:has(.detail-refresh-form)) {
@@ -2314,7 +2368,7 @@ main .detail-page h1.detail-title,
   }
 
   .podcast-episode-form {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.85fr) minmax(0, 0.7fr);
     margin-top: 8px;
     gap: 8px;
   }
@@ -2431,6 +2485,14 @@ main .detail-page h1.detail-title,
     grid-area: hero;
     display: flex;
     flex-direction: column;
+  }
+
+  .detail-top.is-rtl .detail-hero-body,
+  .detail-top.is-rtl .detail-meta,
+  .detail-top.is-rtl .detail-actions-row {
+    width: 100%;
+    max-width: 44rem;
+    justify-self: start;
   }
 
   .detail-actions-row {
@@ -2920,26 +2982,26 @@ main .detail-page h1.detail-title,
     right: 0;
     bottom: 0;
     z-index: 25;
-    justify-content: space-around;
+    justify-content: space-between;
     align-items: stretch;
-    gap: 4px;
-    padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+    gap: 2px;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
     background: var(--paper);
     border-top: 3px solid var(--ink);
     box-shadow: 0 -4px 0 var(--ink);
   }
 
   .mobile-section-nav-link {
-    flex: 1 1 0;
-    min-width: 0;
+    flex: 0 0 auto;
+    min-width: max-content;
     min-height: 44px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 2px;
-    padding: 4px 1px;
-    padding-inline: 1px;
+    padding: 4px 2px;
+    padding-inline: 2px;
     border: 3px solid transparent;
     color: var(--ink);
     text-decoration: none;
@@ -2948,6 +3010,7 @@ main .detail-page h1.detail-title,
     font-weight: 700;
     letter-spacing: 0;
     text-transform: uppercase;
+    white-space: nowrap;
   }
 
   .mobile-section-nav-link.is-active {
@@ -2962,9 +3025,9 @@ main .detail-page h1.detail-title,
   }
 
   .mobile-section-nav-link span {
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    max-width: none;
+    overflow: visible;
+    text-overflow: clip;
     white-space: nowrap;
   }
 
@@ -3109,9 +3172,53 @@ main .detail-page h1.detail-title,
     grid-template-columns: 92px minmax(0, 1fr) auto;
     grid-template-areas:
       "poster hero hero"
-      "actions actions meta";
+      "status status score"
+      "refresh refresh refresh";
     gap: 8px 10px;
     margin-bottom: 8px;
+  }
+
+  .podcast-page .detail-poster {
+    grid-area: poster;
+  }
+
+  .podcast-page .detail-hero-body {
+    grid-area: hero;
+  }
+
+  .podcast-page .detail-actions-row {
+    display: contents;
+  }
+
+  .podcast-page .detail-actions {
+    grid-area: status;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .podcast-page .detail-refresh-form {
+    grid-area: refresh;
+    width: 100%;
+    flex: 1 1 100%;
+  }
+
+  .podcast-page .detail-meta,
+  .podcast-page .detail-top.is-rtl .detail-meta {
+    grid-area: score;
+    align-self: stretch;
+    width: auto;
+    max-width: 9.5rem;
+  }
+
+  .podcast-page .detail-top:not(:has(.detail-score-card)):not(:has(.public-ratings)) .detail-actions {
+    grid-column: 1 / -1;
+  }
+
+  .podcast-page .detail-status-button {
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .podcast-page .detail-actions-row .detail-status-button,
@@ -3122,8 +3229,9 @@ main .detail-page h1.detail-title,
     padding: 6px 10px;
   }
 
-  .podcast-page .detail-meta {
-    align-self: stretch;
+  .podcast-page .detail-score-strip,
+  .podcast-page .detail-scores {
+    height: 100%;
   }
 
   .podcast-page .detail-score-card.bg-\[\#2a2f35\],

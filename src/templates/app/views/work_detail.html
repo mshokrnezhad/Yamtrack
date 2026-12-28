@@ -13,14 +13,14 @@
   {% trans "Show less" as show_less_label %}
   {% trans "Read more" as read_more_label %}
   <div class="detail-page work-detail{% if capability_type == 'podcast' %} podcast-page{% endif %} min-w-0" x-data="{ tab: 'overview' }">
-    <div class="detail-top">
+    <div class="detail-top{% if media.title|is_rtl or media.season_title|is_rtl or media.synopsis|is_rtl %} is-rtl{% endif %}">
       <div class="detail-poster">
         <img alt="{{ media.title }}"
              class="w-full rounded-lg shadow-lg bg-[#2a2f35] aspect-2/3 object-cover"
              src="{{ media.image }}">
       </div>
 
-      <div class="detail-hero-body">
+      <div class="detail-hero-body{% if media.title|is_rtl or media.season_title|is_rtl or media.synopsis|is_rtl %} is-rtl{% endif %}">
         {% if media.media_type == MediaTypes.SEASON.value %}
           <h2 class="detail-parent-title text-xl font-semibold mb-2 text-gray-400"
               dir="{{ media.title|text_dir }}">
@@ -41,13 +41,14 @@
           {% endfor %}
         </div>
 
-        <div class="detail-synopsis-wrap" dir="auto">
+        <div class="detail-synopsis-wrap{% if media.synopsis|is_rtl %} is-rtl{% endif %}"
+             dir="{% if media.synopsis|is_rtl %}rtl{% else %}ltr{% endif %}">
           <div x-data="{ isExpanded: false, isClamped: false, checkClamp() { const element = this.$refs.synopsisText; this.isClamped = element.scrollHeight > element.clientHeight; } }"
                x-init="$nextTick(() => checkClamp())">
             <p x-ref="synopsisText"
                :class="isExpanded ? '' : 'line-clamp-3'"
                class="detail-synopsis text-gray-300 text-pretty"
-               dir="auto">{{ media.synopsis|linebreaksbr|safe }}</p>
+               dir="{% if media.synopsis|is_rtl %}rtl{% else %}ltr{% endif %}">{{ media.synopsis|linebreaksbr|safe }}</p>
             <button x-show="isClamped"
                     @click="isExpanded = !isExpanded"
                     class="detail-read-more text-indigo-400 hover:text-indigo-300 text-sm mt-2 focus:outline-none transition-colors cursor-pointer">
