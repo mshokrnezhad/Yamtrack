@@ -52,11 +52,11 @@
       <div class="season-tile h-full"
            {% if card.item %}x-data="{ trackOpen: false, listsOpen: false, historyOpen: false }"{% endif %}>
         <a href="{{ card.url }}" class="season-tile-link">
-          <div class="episode-tile-poster podcast-poster-frame aspect-2/3 w-full"
+          <div class="episode-tile-poster media-poster-frame aspect-2/3 w-full"
                data-dominant-from-image
                style="background-color: {{ card.dominant_color|default:'#242830' }}">
             <img alt="{{ card.title }}"
-                 class="episode-tile-still podcast-poster-contain object-contain"
+                 class="episode-tile-still media-poster-contain object-contain"
                  src="{{ card.image }}">
           </div>
           <div class="season-tile-body min-w-0 flex flex-col flex-1">

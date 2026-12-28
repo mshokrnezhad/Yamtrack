@@ -336,6 +336,13 @@ class MediaDetailsViewTests(TestCase):
             "related": {
                 "recommendations": [
                     {
+                        "media_id": "238",
+                        "title": "Test Movie",
+                        "media_type": MediaTypes.MOVIE.value,
+                        "source": Sources.TMDB.value,
+                        "image": "http://example.com/image.jpg",
+                    },
+                    {
                         "media_id": "550",
                         "title": "Fight Club",
                         "media_type": MediaTypes.MOVIE.value,
@@ -359,9 +366,12 @@ class MediaDetailsViewTests(TestCase):
         )
 
         self.assertContains(response, "object-contain")
-        self.assertContains(response, "podcast-poster-contain")
+        self.assertContains(response, "media-poster-contain")
         self.assertContains(response, "aspect-2/3")
         self.assertNotContains(response, "h-48")
+        self.assertTemplateUsed(response, "app/components/detail_sections.html")
+        self.assertTemplateUsed(response, "app/components/media_card_actions.html")
+        self.assertContains(response, "ring-[1.5px] ring-slate-400")
 
     @patch("app.providers.services.get_media_metadata")
     def test_tv_seasons_default_to_tile_and_oldest_first(self, mock_get_metadata):
@@ -428,6 +438,8 @@ class MediaDetailsViewTests(TestCase):
         self.assertContains(default, 'data-status="Dropped"')
         self.assertNotContains(default, "Add new entry")
         self.assertContains(default, "seasons_view=list")
+        self.assertContains(default, "shared-season-tiles")
+        self.assertNotContains(default, 'class="text-xl font-bold">Seasons')
         self.assertContains(default, "aspect-2/3")
         self.assertContains(default, "h-full")
         self.assertContains(default, "episode-tile-status")

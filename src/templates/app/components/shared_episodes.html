@@ -12,12 +12,12 @@
                  x-data="{ obfuscated: {% if user.obfuscate_unseen_episodes and not row.watched %} true {% else %} false {% endif %} , hasImage: {% if row.image and row.image != IMG_NONE %} true {% else %} false {% endif %} }"
                {% endif %}>
         <a href="{{ row.url }}"
-           class="episode-tile-poster podcast-poster-frame aspect-2/3 w-full"
+           class="episode-tile-poster media-poster-frame aspect-2/3 w-full"
            data-dominant-from-image
            style="background-color: {{ row.dominant_color|default:'#242830' }}">
           <img src="{{ row.image|default:IMG_NONE }}"
                alt="{{ row.title }}"
-               class="episode-tile-still podcast-poster-contain object-contain {% if capabilities.has_obfuscate_unseen and user.obfuscate_unseen_episodes and not row.watched and row.image != IMG_NONE %}blur cursor-pointer{% endif %}"
+               class="episode-tile-still media-poster-contain object-contain {% if capabilities.has_obfuscate_unseen and user.obfuscate_unseen_episodes and not row.watched and row.image != IMG_NONE %}blur cursor-pointer{% endif %}"
                {% if capabilities.has_obfuscate_unseen %}
                  :class="{ 'blur': obfuscated && hasImage, 'cursor-pointer': obfuscated && hasImage, 'cursor-default': !obfuscated || !hasImage }"
                  @click="obfuscated = false"

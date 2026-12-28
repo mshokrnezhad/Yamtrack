@@ -66,12 +66,12 @@ class DashboardPodcastTests(TestCase):
         self._podcast("art", "Portrait Cast", Status.PLANNING.value)
         response = self.client.get(reverse("dashboard_podcasts"))
         self.assertContains(response, "aspect-2/3")
-        self.assertContains(response, "podcast-poster-contain")
+        self.assertContains(response, "media-poster-contain")
         listing = self.client.get(
             reverse("medialist", args=[self.user.username, MediaTypes.PODCAST.value]),
         )
         self.assertContains(listing, "aspect-2/3")
-        self.assertContains(listing, "podcast-poster-contain")
+        self.assertContains(listing, "media-poster-contain")
 
     def test_chooser_sidebar_and_existing_dashboards(self):
         """Home links to Podcasts, and the other dashboards still render."""

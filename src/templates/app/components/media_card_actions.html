@@ -1,0 +1,146 @@
+{% load app_tags %}
+{% load i18n %}
+
+{% if card_actions_part == "buttons" %}
+  {% if card_actions_style == "list" %}
+    {# Track Button #}
+    <button class="p-2 bg-indigo-600 text-white rounded-full hover:bg-indigo-500 transition-all duration-200 cursor-pointer"
+            title="{% trans 'Add to tracker' %}"
+            aria-label="{% trans 'Add to tracker' %}"
+            hx-get="{% media_view_url 'track_modal' item %}"
+            hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}", "instance_id": "{{ media.id }}"}'
+            hx-target="#{{ track_component_id }}"
+            hx-trigger="click once"
+            @click="trackOpen = true">{% include "app/icons/edit.svg" with classes="w-4 h-4" %}</button>
+
+    {# Lists Button #}
+    <button class="p-2 bg-emerald-600 text-white rounded-full hover:bg-emerald-500 transition-all duration-200 cursor-pointer"
+            title="{% trans 'Add to custom lists' %}"
+            aria-label="{% trans 'Add to custom lists' %}"
+            hx-get="{% media_view_url 'lists_modal' item %}"
+            hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'
+            hx-target="#{{ lists_component_id }}"
+            hx-trigger="click once"
+            @click="listsOpen = true">{% include "app/icons/list-add.svg" with classes="w-4 h-4" %}</button>
+
+    {# History Button #}
+    <button class="p-2 bg-amber-600 text-white rounded-full hover:bg-amber-500 transition-all duration-200 cursor-pointer"
+            title="{% trans 'View your activity history' %}"
+            aria-label="{% trans 'View your activity history' %}"
+            hx-get="{% media_view_url 'history_modal' item %}"
+            hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'
+            hx-target="#{{ history_component_id }}"
+            hx-trigger="click once"
+            @click="historyOpen = true">{% include "app/icons/history.svg" with classes="w-4 h-4" %}</button>
+  {% elif card_actions_style == "home" %}
+    <button class="cursor-pointer rounded-full bg-indigo-600 p-2.5 text-white transition-all duration-200 hover:scale-110 hover:bg-indigo-500 hover:shadow-[0_0_15px_rgba(99,102,241,0.5)]"
+            title="{% trans 'Add to tracker' %}"
+            hx-get="{% media_view_url 'track_modal' item %}"
+            hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}", "instance_id": "{{ media.id }}"}'
+            hx-target="#{{ track_component_id }}"
+            hx-trigger="click once"
+            @click="trackOpen = true">{% include "app/icons/edit.svg" with classes="w-4 h-4" %}</button>
+
+    <button class="cursor-pointer rounded-full bg-emerald-600 p-2.5 text-white transition-all duration-200 hover:scale-110 hover:bg-emerald-500 hover:shadow-[0_0_15px_rgba(16,185,129,0.5)]"
+            title="{% trans 'Add to custom lists' %}"
+            hx-get="{% media_view_url 'lists_modal' item %}"
+            hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'
+            hx-target="#{{ lists_component_id }}"
+            hx-trigger="click once"
+            @click="listsOpen = true">{% include "app/icons/list-add.svg" with classes="w-4 h-4" %}</button>
+
+    <button class="cursor-pointer rounded-full bg-amber-600 p-2.5 text-white transition-all duration-200 hover:scale-110 hover:bg-amber-500 hover:shadow-[0_0_15px_rgba(245,158,11,0.5)]"
+            title="{% trans 'View your activity history' %}"
+            hx-get="{% media_view_url 'history_modal' item %}"
+            hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'
+            hx-target="#{{ history_component_id }}"
+            hx-trigger="click once"
+            @click="historyOpen = true">{% include "app/icons/history.svg" with classes="w-4 h-4" %}</button>
+  {% else %}
+    {% if item.media_type == MediaTypes.EPISODE.value %}
+      <button @click="trackOpen = true"
+              title="{% trans 'Track Episode' %}"
+              aria-label="{% trans 'Track Episode' %}"
+              class="p-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-full hover:scale-110 hover:shadow-[0_0_15px_rgba(99,102,241,0.5)] transition-all duration-200 cursor-pointer">
+        {% if media %}
+          {% include "app/icons/eye.svg" with classes="w-4 h-4" %}
+        {% else %}
+          {% include "app/icons/eye-closed.svg" with classes="w-4 h-4" %}
+        {% endif %}
+      </button>
+    {% else %}
+      {# Track Button #}
+      <button class="p-2.5 bg-indigo-600 text-white rounded-full hover:bg-indigo-500 hover:scale-110 hover:shadow-[0_0_15px_rgba(99,102,241,0.5)] transition-all duration-200 cursor-pointer"
+              title="{% trans 'Add to tracker' %}"
+              aria-label="{% trans 'Add to tracker' %}"
+              hx-get="{% media_view_url 'track_modal' item %}"
+              hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}", "instance_id": "{{ media.id }}"}'
+              hx-target="#{{ track_component_id }}"
+              hx-trigger="click once"
+              @click="trackOpen = true">{% include "app/icons/edit.svg" with classes="w-4 h-4" %}</button>
+    {% endif %}
+
+    {# Lists Button #}
+    <button class="p-2.5 bg-emerald-600 text-white rounded-full hover:bg-emerald-500 hover:scale-110 hover:shadow-[0_0_15px_rgba(16,185,129,0.5)] transition-all duration-200 cursor-pointer"
+            title="{% trans 'Add to custom lists' %}"
+            aria-label="{% trans 'Add to custom lists' %}"
+            hx-get="{% media_view_url 'lists_modal' item %}"
+            hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'
+            hx-target="#{{ lists_component_id }}"
+            hx-trigger="click once"
+            @click="listsOpen = true">{% include "app/icons/list-add.svg" with classes="w-4 h-4" %}</button>
+
+    {# History Button #}
+    <button class="p-2.5 bg-amber-600 text-white rounded-full hover:bg-amber-500 hover:scale-110 hover:shadow-[0_0_15px_rgba(245,158,11,0.5)] transition-all duration-200 cursor-pointer"
+            title="{% trans 'View your activity history' %}"
+            aria-label="{% trans 'View your activity history' %}"
+            hx-get="{% media_view_url 'history_modal' item %}"
+            hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'
+            hx-target="#{{ history_component_id }}"
+            hx-trigger="click once"
+            @click="historyOpen = true">{% include "app/icons/history.svg" with classes="w-4 h-4" %}</button>
+  {% endif %}
+{% elif card_actions_part == "modals" %}
+  {% if card_actions_style != "home" and item.media_type == MediaTypes.EPISODE.value %}
+    {% include "app/components/fill_track_episode.html" with request=request media=item episode=item episode_title=title csrf_token=csrf_token TRACK_TIME=TRACK_TIME only %}
+  {% else %}
+    {# Track Modal #}
+    <template x-teleport="body">
+      <div x-show="trackOpen"
+           x-cloak
+           @keydown.escape.window="trackOpen = false"
+           class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        <div class="w-152 max-h-[90vh] px-4 md:px-0 relative z-60"
+             @click.outside="trackOpen = false">
+          <div id="{{ track_component_id }}"></div>
+        </div>
+      </div>
+    </template>
+  {% endif %}
+
+  {# Lists Modal #}
+  <template x-teleport="body">
+    <div x-show="listsOpen"
+         x-cloak
+         @keydown.escape.window="listsOpen = false"
+         class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+      <div class="w-96 max-h-[90vh] px-4 md:px-0 relative z-60"
+           @click.outside="listsOpen = false">
+        <div id="{{ lists_component_id }}"></div>
+      </div>
+    </div>
+  </template>
+
+  {# History Modal #}
+  <template x-teleport="body">
+    <div x-show="historyOpen"
+         x-cloak
+         @keydown.escape.window="historyOpen = false"
+         class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+      <div class="w-96 max-h-[90vh] px-4 md:px-0 relative z-60"
+           @click.outside="historyOpen = false">
+        <div id="{{ history_component_id }}"></div>
+      </div>
+    </div>
+  </template>
+{% endif %}

@@ -126,6 +126,8 @@ class ViewCapabilityConfigTests(SimpleTestCase):
             "components/shared_episodes.html",
             "components/episode_actions.html",
             "components/detail_poster.html",
+            "components/detail_sections.html",
+            "components/media_card_actions.html",
             "components/score_strip.html",
         ):
             self.assertTrue((template_root / name).exists(), name)

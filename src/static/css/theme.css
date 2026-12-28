@@ -1386,7 +1386,7 @@ ul.bg-\[\#2a2e33\] {
   max-width: 100%;
 }
 
-.podcast-poster-frame {
+.media-poster-frame {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1397,7 +1397,7 @@ ul.bg-\[\#2a2e33\] {
   box-shadow: var(--shadow-hard);
 }
 
-.podcast-poster-contain {
+.media-poster-contain {
   display: block;
   width: auto;
   height: auto;
@@ -1409,7 +1409,7 @@ ul.bg-\[\#2a2e33\] {
   background: transparent;
 }
 
-.detail-poster > .podcast-poster-frame {
+.detail-poster > .media-poster-frame {
   width: 100%;
   aspect-ratio: 2 / 3;
 }
