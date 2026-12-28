@@ -431,6 +431,27 @@ def get_sidebar_dashboard_sections(user):
     return dashboard.sidebar_sections(user)
 
 
+@register.simple_tag(takes_context=True)
+def sidebar_section_is_active(context, section):
+    """Return whether this sidebar category matches the current page."""
+    request = context.get("request")
+    if request is None:
+        return False
+    path = request.path
+    if path in {section.get("url"), section.get("library_url")}:
+        return True
+    if any(path == row.get("url") for row in section.get("rows") or []):
+        return True
+    media_type = context.get("media_type")
+    section_type = section.get("media_type")
+    if media_type == section_type:
+        return True
+    return section_type == MediaTypes.TV.value and media_type in {
+        MediaTypes.SEASON.value,
+        MediaTypes.EPISODE.value,
+    }
+
+
 @register.filter
 def media_color(media_type):
     """Return the color associated with the media type."""

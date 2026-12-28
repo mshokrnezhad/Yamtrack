@@ -1,7 +1,7 @@
 {% load app_tags %}
 {% load i18n %}
 
-<article class="podcast-episode-settings min-w-0">
+<article class="podcast-episode-settings min-w-0" id="episode-tracking">
   <h2 class="podcast-episode-settings-heading">{% trans "Episode tracking" %}</h2>
   <form method="post"
         action="{% url 'podcast_episode_save' episode_id=selected_episode.episode.id %}"

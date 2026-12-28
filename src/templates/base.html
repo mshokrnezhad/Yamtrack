@@ -96,13 +96,26 @@
               </ul>
               {% get_sidebar_dashboard_sections user as sidebar_sections %}
               {% for section in sidebar_sections %}
-                <div class="sidebar-section mb-4">
-                  <a href="{{ section.url }}"
-                     class="flex items-center space-x-3 px-4 py-2 rounded-md transition-colors duration-200 text-sm font-semibold {% if request.path == section.url %}text-white{% else %}text-gray-300 hover:text-white hover:bg-[#23272b]{% endif %}">
-                    {% icon section.media_type is_active=False %}
-                    <span>{{ section.title }}</span>
-                  </a>
-                  <ul class="space-y-1">
+                {% sidebar_section_is_active section as section_active %}
+                <div class="sidebar-section mb-4"
+                     x-data="{ open: {% if section_active %}true{% else %}false{% endif %} }"
+                     x-init="if (!open) { const stored = sessionStorage.getItem('sidebar-{{ section.media_type }}'); if (stored === '1') open = true; }">
+                  <div class="sidebar-section-header">
+                    <a href="{{ section.url }}"
+                       class="flex items-center space-x-3 px-4 py-2 rounded-md transition-colors duration-200 text-sm font-semibold {% if request.path == section.url %}text-white{% else %}text-gray-300 hover:text-white hover:bg-[#23272b]{% endif %}">
+                      {% icon section.media_type is_active=False %}
+                      <span>{{ section.title }}</span>
+                    </a>
+                    <button type="button"
+                            class="sidebar-section-toggle"
+                            @click="open = !open; sessionStorage.setItem('sidebar-{{ section.media_type }}', open ? '1' : '0')"
+                            :aria-expanded="open.toString()"
+                            aria-label="{% trans 'Toggle section lists' %}">
+                      {% include "app/icons/chevron-down.svg" with classes="w-4 h-4" %}
+                    </button>
+                  </div>
+                  <ul class="space-y-1 sidebar-section-rows{% if not section_active %} is-collapsed{% endif %}"
+                      :class="{ 'is-collapsed': !open }">
                     {% with is_library=media_type|str_equals:section.media_type %}
                       <li>
                         <a href="{{ section.library_url }}"
@@ -335,6 +348,26 @@
             </div>
           </main>
         </div>
+
+        {% if request.user.is_authenticated %}
+          {% url 'dashboard' as mobile_home_url %}
+          {% get_sidebar_dashboard_sections user as mobile_sections %}
+          <nav class="mobile-section-nav" dir="ltr" aria-label="{% trans 'Sections' %}">
+            <a href="{{ mobile_home_url }}"
+               class="mobile-section-nav-link{% if request.path == mobile_home_url %} is-active{% endif %}">
+              {% include "app/icons/house.svg" with classes="w-5 h-5" %}
+              <span>{% trans "Home" %}</span>
+            </a>
+            {% for section in mobile_sections %}
+              {% sidebar_section_is_active section as mobile_section_active %}
+              <a href="{{ section.url }}"
+                 class="mobile-section-nav-link{% if mobile_section_active %} is-active{% endif %}">
+                {% icon section.media_type is_active=mobile_section_active %}
+                <span>{{ section.title }}</span>
+              </a>
+            {% endfor %}
+          </nav>
+        {% endif %}
       </div>
     {% endblock body %}
 

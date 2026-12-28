@@ -31,7 +31,7 @@
       </noscript>
       <button type="submit">{% trans "Apply" %}</button>
     </form>
-    {% if year.active %}
+    {% if year.active and not hide_chip %}
       <span class="year-chip">
         {% blocktrans with year_value=year.value %}Year: {{ year_value }}{% endblocktrans %}
         <a href="{{ request.path }}?{{ year.clear_query }}">{% trans "×" %}</a>

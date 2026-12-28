@@ -49,7 +49,8 @@
     {{ media_type|media_type_readable_plural }}
   </h1>
 
-  <div x-data="{ sort: '{{ current_sort }}', status: '{{ current_status }}', layout: '{{ current_layout }}', search: '{{ request.GET.search|default:'' }}', statusLabels: { {% for value, label in status_choices %} '{{ value }}': '{{ label }}' {% if not forloop.last %},{% endif %}  {% endfor %} }, sortLabels: { {% for value, label in sort_choices %} '{{ value }}': '{{ label }}' {% if not forloop.last %},{% endif %}  {% endfor %} } }">
+  <div class="section-list min-w-0"
+       x-data="{ sort: '{{ current_sort }}', status: '{{ current_status }}', layout: '{{ current_layout }}', search: '{{ request.GET.search|default:''|escapejs }}', statusLabels: { {% for value, label in status_choices %} '{{ value }}': '{{ label }}' {% if not forloop.last %},{% endif %}  {% endfor %} }, sortLabels: { {% for value, label in sort_choices %} '{{ value }}': '{{ label }}' {% if not forloop.last %},{% endif %}  {% endfor %} }, statusActive() { return this.status && this.status !== 'all' && this.status !== 'All'; }, searchActive() { return (this.search || '').trim() !== ''; }, filtersActive() { return this.statusActive() || this.searchActive(){% if year.active %} || true{% endif %}; }, refreshList() { const field = this.$refs.listSearch; if (field) { field.dispatchEvent(new Event('search')); } } }">
 
     <!-- Form to manage state -->
     <form id="filter-form" class="hidden">
@@ -65,7 +66,7 @@
     <div class="list-toolbar">
       <!-- Search -->
       <div class="relative grow list-search">
-        <input placeholder="{% if target_user != request.user %}{% blocktrans with media_type_plural=media_type_plural target_username=target_user.username %}Search {{ media_type_plural }} in {{ target_username }}'s list...{% endblocktrans %}{% else %}{% blocktrans with media_type_plural=media_type_plural %}Search {{ media_type_plural }} in your list...{% endblocktrans %}{% endif %}" class="w-full py-2 pl-10 pr-4 bg-[#39404b] rounded-md text-white focus:outline-none focus:ring-2 focus:ring-[#4a9eff] appearance-none" type="text" dir="auto" x-model="search" hx-get="{% url 'medialist' target_user.username media_type %}" hx-trigger="keyup changed delay:300ms, search" {% if media_list %} hx-target="{{ layout_class }}" {% else %} hx-target="#empty_list" {% endif %} hx-include="#filter-form" hx-indicator="#search-indicator">
+        <input placeholder="{% if target_user != request.user %}{% blocktrans with media_type_plural=media_type_plural target_username=target_user.username %}Search {{ media_type_plural }} in {{ target_username }}'s list...{% endblocktrans %}{% else %}{% blocktrans with media_type_plural=media_type_plural %}Search {{ media_type_plural }} in your list...{% endblocktrans %}{% endif %}" class="w-full py-2 pl-10 pr-4 bg-[#39404b] rounded-md text-white focus:outline-none focus:ring-2 focus:ring-[#4a9eff] appearance-none" type="text" dir="auto" x-ref="listSearch" x-model="search" hx-get="{% url 'medialist' target_user.username media_type %}" hx-trigger="keyup changed delay:300ms, search" hx-replace-url="true" {% if media_list %} hx-target="{{ layout_class }}" {% else %} hx-target="#empty_list" {% endif %} hx-include="#filter-form" hx-indicator="#search-indicator">
         {% include "app/icons/magnifying-glass.svg" with classes="w-6 h-6 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" %}
         <div id="search-indicator"
              class="htmx-indicator absolute right-3 top-1/2 transform -translate-y-1/2">
@@ -98,6 +99,7 @@
               <button hx-get="{% url 'medialist' target_user.username media_type %}"
                       {% if media_list %} hx-target="{{ layout_class }}" {% else %} hx-target="#empty_list" {% endif %}
                       hx-include="#filter-form"
+                      hx-replace-url="true"
                       hx-indicator="#loading-indicator"
                       class="block w-full px-4 py-2 text-left text-sm transition-colors cursor-pointer"
                       :class="status === '{{ value }}' ? 'bg-indigo-600 text-white font-medium' : 'text-gray-300 hover:bg-[#454d5a] hover:text-white'"
@@ -131,6 +133,7 @@
               <button hx-get="{% url 'medialist' target_user.username media_type %}"
                       {% if media_list %} hx-target="{{ layout_class }}" {% else %} hx-target="#empty_list" {% endif %}
                       hx-include="#filter-form"
+                      hx-replace-url="true"
                       hx-indicator="#loading-indicator"
                       class="block w-full px-4 py-2 text-left text-sm transition-colors cursor-pointer"
                       :class="sort === '{{ value }}' ? 'bg-indigo-600 text-white font-medium' : 'text-gray-300 hover:bg-[#454d5a] hover:text-white'"
@@ -154,9 +157,42 @@
              @click="layout = 'grid'">{% trans "Tile" %}</a>
         </div>
         {% if capabilities.has_year_filter %}
-          {% include "app/components/year_filter.html" %}
+          {% include "app/components/year_filter.html" with hide_chip=True %}
         {% endif %}
       </div>
+    </div>
+
+    <div class="applied-filters"
+         x-show="filtersActive()"
+         {% if current_status == "All" and not request.GET.search and not year.active %}x-cloak{% endif %}>
+      <span class="applied-filters-label">{% trans "Applied Filters" %}</span>
+      <button type="button"
+              class="applied-filter-chip"
+              x-show="statusActive()"
+              hx-get="{% url 'medialist' target_user.username media_type %}"
+              {% if media_list %} hx-target="{{ layout_class }}" {% else %} hx-target="#empty_list" {% endif %}
+              hx-include="#filter-form"
+              hx-replace-url="true"
+              hx-indicator="#loading-indicator"
+              @click="status = 'All'">
+        {% trans "Status" %}: <span x-text="statusLabels[status] || status">{{ current_status }}</span>
+        <span aria-hidden="true">×</span>
+      </button>
+      <button type="button"
+              class="applied-filter-chip"
+              x-show="searchActive()"
+              @click="search = ''; $nextTick(() => refreshList())">
+        {% trans "Search" %}: <span x-text="search">{{ request.GET.search }}</span>
+        <span aria-hidden="true">×</span>
+      </button>
+      {% if year.active %}
+        <span class="year-chip applied-filter-chip">
+          {% blocktrans with year_value=year.value %}Year: {{ year_value }}{% endblocktrans %}
+          <a href="{{ request.path }}?{{ year.clear_query }}">{% trans "×" %}</a>
+        </span>
+      {% endif %}
+      <a href="{% url 'medialist' target_user.username media_type %}?status=All{% if capabilities.has_year_filter %}&year=all{% endif %}{% if current_layout %}&layout={{ current_layout }}{% endif %}"
+         class="applied-filters-clear">{% trans "Clear all" %}</a>
     </div>
 
     {% if not media_list %}
@@ -290,3 +326,32 @@
 {% block search_bar %}
   {% if section_kind == "dashboard" or request.user.is_authenticated %}{{ block.super }}{% endif %}
 {% endblock search_bar %}
+
+{% block js %}
+  {{ block.super }}
+  {% if section_kind != "dashboard" %}
+    <script>
+      (function () {
+        const list = document.querySelector(".section-list");
+        if (!list) return;
+        const storageKey = () => "yamtrack-scroll:" + location.pathname + location.search;
+        list.addEventListener("click", (event) => {
+          const link = event.target.closest("a[href]");
+          if (!link || !list.contains(link)) return;
+          if (link.closest(".list-toolbar, .applied-filters, .list-filters")) return;
+          sessionStorage.setItem(storageKey(), String(window.scrollY));
+        });
+        const restore = (event) => {
+          const saved = sessionStorage.getItem(storageKey());
+          if (saved === null) return;
+          const nav = performance.getEntriesByType("navigation")[0];
+          const back = nav && nav.type === "back_forward";
+          if (!(event && event.persisted) && !back) return;
+          window.scrollTo(0, parseInt(saved, 10) || 0);
+        };
+        window.addEventListener("pageshow", restore);
+        restore();
+      })();
+    </script>
+  {% endif %}
+{% endblock js %}

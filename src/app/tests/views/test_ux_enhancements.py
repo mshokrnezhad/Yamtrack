@@ -6,12 +6,17 @@ from django.test import TestCase
 from django.urls import reverse
 
 from app.models import (
+    TV,
+    Book,
+    Game,
     Item,
     MediaTypes,
+    Movie,
     Podcast,
     PodcastEpisode,
     PodcastEpisodeStatus,
     PodcastMetadata,
+    Season,
     Sources,
     Status,
 )
@@ -212,3 +217,296 @@ class UxEnhancementTests(TestCase):
         self.assertContains(response, "episode-nav-bottom")
         self.assertContains(response, "Next →")
         self.assertContains(response, "<bdi>Season 1</bdi>")
+        self.assertContains(response, 'class="personal-status"')
+        self.assertContains(response, "personal-status-pill")
+
+    def test_mobile_section_nav_renders_for_authenticated_users(self):
+        """Authenticated pages expose the one-tap mobile section bar."""
+        urls = [
+            reverse("dashboard"),
+            reverse("medialist", args=[self.user.username, MediaTypes.MOVIE.value]),
+            reverse("medialist", args=[self.user.username, MediaTypes.TV.value]),
+            reverse("medialist", args=[self.user.username, MediaTypes.BOOK.value]),
+            reverse("medialist", args=[self.user.username, MediaTypes.GAME.value]),
+            reverse("medialist", args=[self.user.username, MediaTypes.PODCAST.value]),
+        ]
+        for url in urls:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, 'class="mobile-section-nav"')
+                self.assertContains(response, 'dir="ltr"')
+                self.assertContains(response, "mobile-section-nav-link")
+                self.assertContains(response, reverse("dashboard_movies"))
+                self.assertContains(response, reverse("dashboard_series"))
+                self.assertContains(response, reverse("dashboard_books"))
+                self.assertContains(response, reverse("dashboard_games"))
+                self.assertContains(response, reverse("dashboard_podcasts"))
+
+    def test_desktop_sidebar_collapses_inactive_sections(self):
+        """The active library section stays expanded and others start collapsed."""
+        response = self.client.get(
+            reverse("medialist", args=[self.user.username, MediaTypes.MOVIE.value]),
+        )
+        self.assertContains(response, "sidebar-section-toggle")
+        self.assertContains(response, 'aria-label="Toggle section lists"')
+        html = response.content.decode()
+        self.assertEqual(html.count("sidebar-section-rows is-collapsed"), 4)
+        self.assertIn('sidebar-section-rows"', html)
+        self.assertContains(response, "sidebar-movie")
+
+        series = self.client.get(reverse("dashboard_series"))
+        series_html = series.content.decode()
+        self.assertEqual(series_html.count("sidebar-section-rows is-collapsed"), 4)
+
+    def test_section_lists_render_applied_filters_and_url_sync(self):
+        """Library lists keep filter chips and HTMX URL replacement."""
+        media_types = (
+            MediaTypes.MOVIE.value,
+            MediaTypes.TV.value,
+            MediaTypes.BOOK.value,
+            MediaTypes.GAME.value,
+            MediaTypes.PODCAST.value,
+        )
+        for media_type in media_types:
+            with self.subTest(media_type=media_type):
+                response = self.client.get(
+                    reverse("medialist", args=[self.user.username, media_type])
+                    + "?status=In progress&search=batman",
+                )
+                self.assertEqual(response.status_code, 200)
+                self.assertTemplateUsed(response, "app/views/section_list.html")
+                self.assertContains(response, 'class="applied-filters"')
+                self.assertContains(response, "Applied Filters")
+                self.assertContains(response, "Clear all")
+                self.assertContains(response, 'hx-replace-url="true"')
+                self.assertContains(response, "yamtrack-scroll:")
+                self.assertContains(response, "Status:")
+                self.assertContains(response, "Search:")
+
+    @patch("app.providers.services.get_media_metadata")
+    def test_personal_status_renders_on_shared_detail_views(self, mock_get_metadata):
+        """Work, season, and item pages show the compact personal status pill."""
+        mock_get_metadata.return_value = {
+            "title": "Test TV Show",
+            "media_id": "1668",
+            "source": Sources.TMDB.value,
+            "media_type": MediaTypes.TV.value,
+            "image": "http://example.com/image.jpg",
+            "synopsis": "A show",
+            "related": {"seasons": []},
+            "details": {},
+        }
+        tv_item = Item.objects.create(
+            media_id="1668",
+            source=Sources.TMDB.value,
+            media_type=MediaTypes.TV.value,
+            title="Test TV Show",
+            image="http://example.com/image.jpg",
+        )
+        TV.objects.create(
+            item=tv_item,
+            user=self.user,
+            status=Status.IN_PROGRESS.value,
+        )
+        work = self.client.get(
+            reverse(
+                "media_details",
+                kwargs={
+                    "source": Sources.TMDB.value,
+                    "media_type": MediaTypes.TV.value,
+                    "media_id": "1668",
+                    "title": "test-tv-show",
+                },
+            ),
+        )
+        self.assertTemplateUsed(work, "app/views/work_detail.html")
+        self.assertContains(work, 'class="personal-status"')
+        self.assertContains(work, "In Progress")
+        self.assertContains(work, 'id="detail-track"')
+
+        podcast_work = self.client.get(self.detail_url)
+        self.assertTemplateUsed(podcast_work, "app/views/work_detail.html")
+        self.assertContains(podcast_work, 'class="personal-status"')
+        self.assertContains(podcast_work, "In Progress")
+
+        podcast_season = self.client.get(self.detail_url + "?season=1")
+        self.assertTemplateUsed(podcast_season, "app/views/season_detail.html")
+        self.assertContains(podcast_season, 'class="personal-status"')
+
+        movie_item = Item.objects.create(
+            media_id="238",
+            source=Sources.TMDB.value,
+            media_type=MediaTypes.MOVIE.value,
+            title="Test Movie",
+            image="http://example.com/movie.jpg",
+        )
+        mock_get_metadata.return_value = {
+            "media_id": "238",
+            "title": "Test Movie",
+            "media_type": MediaTypes.MOVIE.value,
+            "source": Sources.TMDB.value,
+            "image": "http://example.com/movie.jpg",
+            "synopsis": "A movie",
+            "max_progress": 1,
+        }
+        Movie.objects.create(
+            item=movie_item,
+            user=self.user,
+            status=Status.COMPLETED.value,
+            progress=1,
+        )
+        movie = self.client.get(
+            reverse(
+                "media_details",
+                kwargs={
+                    "source": Sources.TMDB.value,
+                    "media_type": MediaTypes.MOVIE.value,
+                    "media_id": "238",
+                    "title": "test-movie",
+                },
+            ),
+        )
+        self.assertTemplateUsed(movie, "app/views/item_detail.html")
+        self.assertContains(movie, 'class="personal-status"')
+        self.assertContains(movie, "Completed")
+
+        book_item = Item.objects.create(
+            media_id="book-1",
+            source=Sources.HARDCOVER.value,
+            media_type=MediaTypes.BOOK.value,
+            title="Test Book",
+            image="http://example.com/book.jpg",
+        )
+        mock_get_metadata.return_value = {
+            "media_id": "book-1",
+            "title": "Test Book",
+            "media_type": MediaTypes.BOOK.value,
+            "source": Sources.HARDCOVER.value,
+            "image": "http://example.com/book.jpg",
+            "synopsis": "A book",
+            "max_progress": 60,
+        }
+        Book.objects.create(
+            item=book_item,
+            user=self.user,
+            status=Status.IN_PROGRESS.value,
+            progress=53,
+        )
+        book = self.client.get(
+            reverse(
+                "media_details",
+                kwargs={
+                    "source": Sources.HARDCOVER.value,
+                    "media_type": MediaTypes.BOOK.value,
+                    "media_id": "book-1",
+                    "title": "test-book",
+                },
+            ),
+        )
+        self.assertContains(book, 'class="personal-status"')
+        self.assertContains(book, "53")
+
+        game_item = Item.objects.create(
+            media_id="game-1",
+            source=Sources.IGDB.value,
+            media_type=MediaTypes.GAME.value,
+            title="Test Game",
+            image="http://example.com/game.jpg",
+        )
+        Game.objects.create(
+            item=game_item,
+            user=self.user,
+            status=Status.PLANNING.value,
+        )
+        mock_get_metadata.return_value = {
+            "media_id": "game-1",
+            "title": "Test Game",
+            "media_type": MediaTypes.GAME.value,
+            "source": Sources.IGDB.value,
+            "image": "http://example.com/game.jpg",
+            "synopsis": "A game",
+        }
+        game = self.client.get(
+            reverse(
+                "media_details",
+                kwargs={
+                    "source": Sources.IGDB.value,
+                    "media_type": MediaTypes.GAME.value,
+                    "media_id": "game-1",
+                    "title": "test-game",
+                },
+            ),
+        )
+        self.assertContains(game, 'class="personal-status"')
+        self.assertContains(game, "Planning")
+
+    @patch("app.services.dominant_color._load_image_bytes", return_value=None)
+    @patch("app.providers.services.get_media_metadata")
+    @patch("app.providers.tmdb.process_episodes")
+    def test_tv_season_detail_shows_personal_status(
+        self,
+        mock_process_episodes,
+        mock_get_metadata,
+        _mock_image,
+    ):
+        """TV season pages keep the personal status summary near the title."""
+        mock_get_metadata.return_value = {
+            "title": "Test TV Show",
+            "media_id": "1668",
+            "source": Sources.TMDB.value,
+            "media_type": MediaTypes.TV.value,
+            "image": "http://example.com/image.jpg",
+            "season/1": {
+                "title": "Test TV Show",
+                "season_title": "Season 1",
+                "media_id": "1668",
+                "media_type": MediaTypes.SEASON.value,
+                "source": Sources.TMDB.value,
+                "season_number": 1,
+                "image": "http://example.com/season.jpg",
+                "episodes": [],
+            },
+        }
+        mock_process_episodes.return_value = [
+            {
+                "media_id": "1668",
+                "source": Sources.TMDB.value,
+                "media_type": MediaTypes.EPISODE.value,
+                "season_number": 1,
+                "episode_number": 1,
+                "title": "Pilot",
+                "air_date": "2023-01-01",
+                "image": "http://example.com/e1.jpg",
+                "overview": "First",
+                "runtime": "22m",
+                "history": [],
+            },
+        ]
+        season_item = Item.objects.create(
+            media_id="1668",
+            source=Sources.TMDB.value,
+            media_type=MediaTypes.SEASON.value,
+            title="Test TV Show",
+            image="http://example.com/season.jpg",
+            season_number=1,
+        )
+        Season.objects.create(
+            item=season_item,
+            user=self.user,
+            status=Status.IN_PROGRESS.value,
+        )
+        response = self.client.get(
+            reverse(
+                "season_details",
+                kwargs={
+                    "source": Sources.TMDB.value,
+                    "media_id": "1668",
+                    "title": "test-tv-show",
+                    "season_number": 1,
+                },
+            ),
+        )
+        self.assertTemplateUsed(response, "app/views/season_detail.html")
+        self.assertContains(response, 'class="personal-status"')
+        self.assertContains(response, "In Progress")
