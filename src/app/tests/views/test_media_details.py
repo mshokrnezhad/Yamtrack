@@ -444,6 +444,13 @@ class MediaDetailsViewTests(TestCase):
         self.assertContains(default, "h-full")
         self.assertContains(default, "episode-tile-status")
         self.assertContains(default, "episode-list-toolbar")
+        self.assertContains(default, 'aria-label="Oldest first"')
+        self.assertContains(default, 'title="Oldest first"')
+        self.assertContains(default, 'aria-label="Newest first"')
+        self.assertContains(default, ">Old</a>")
+        self.assertContains(default, ">New</a>")
+        self.assertNotContains(default, ">Oldest first</a>")
+        self.assertNotContains(default, ">Newest first</a>")
         default_html = default.content.decode()
         self.assertLess(
             default_html.index('class="detail-title"'),

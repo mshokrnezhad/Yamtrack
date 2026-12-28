@@ -2,7 +2,11 @@
 
 <div class="podcast-view-toggle">
   <a href="{{ asc_url }}"
-     class="podcast-filter {% if order_mode == 'asc' %}is-active{% endif %}">{% trans "Oldest first" %}</a>
+     class="podcast-filter {% if order_mode == 'asc' %}is-active{% endif %}"
+     title="{% trans 'Oldest first' %}"
+     aria-label="{% trans 'Oldest first' %}">{% trans "Old" %}</a>
   <a href="{{ desc_url }}"
-     class="podcast-filter {% if order_mode == 'desc' %}is-active{% endif %}">{% trans "Newest first" %}</a>
+     class="podcast-filter {% if order_mode == 'desc' %}is-active{% endif %}"
+     title="{% trans 'Newest first' %}"
+     aria-label="{% trans 'Newest first' %}">{% trans "New" %}</a>
 </div>

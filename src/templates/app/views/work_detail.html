@@ -80,8 +80,6 @@
               <div class="episode-toolbar-controls">
                 <div class="episode-toolbar-sort">
                   {% include "app/components/order_toggle.html" with order_mode=order_mode asc_url=asc_url desc_url=desc_url %}
-                </div>
-                <div class="episode-toolbar-secondary">
                   {% include "app/components/view_toggle.html" with view_mode=view_mode list_url=list_url tile_url=tile_url %}
                 </div>
               </div>
@@ -95,9 +93,9 @@
               <div class="episode-toolbar-controls">
                 <div class="episode-toolbar-sort">
                   {% include "app/components/order_toggle.html" %}
+                  {% include "app/components/view_toggle.html" %}
                 </div>
                 <div class="episode-toolbar-secondary">
-                  {% include "app/components/view_toggle.html" %}
                   {% include "app/components/episode_status_filter.html" %}
                 </div>
               </div>
