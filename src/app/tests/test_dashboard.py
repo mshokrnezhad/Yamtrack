@@ -776,7 +776,8 @@ class DashboardRowTests(TestCase):
         self.assertContains(tile, ">Dashboard</a>")
         css = (Path(settings.BASE_DIR) / "static" / "css" / "theme.css").read_text()
         self.assertIn(
-            ".dashboard-toolbar .podcast-view-toggle {\n  margin-bottom: 0;\n}",
+            ".dashboard-toolbar .list-filters:has(.year-filter) {\n"
+            "  grid-template-columns: auto minmax(0, 1fr) auto;\n}",
             css,
         )
         self.assertIn("flex: 0 0 44px;", css)

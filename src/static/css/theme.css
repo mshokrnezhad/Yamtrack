@@ -2617,15 +2617,29 @@ button.score-pill {
   grid-column: 1 / -1;
 }
 
+.dashboard-toolbar h1 {
+  min-width: min-content;
+  overflow-wrap: normal;
+}
+
 .dashboard-toolbar .list-filters {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto auto;
   align-items: center;
   gap: 8px;
 }
 
+.dashboard-toolbar .list-filters:has(.year-filter) {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.dashboard-toolbar .list-filters .year-filter {
+  grid-column: auto;
+}
+
 .dashboard-toolbar .podcast-view-toggle {
   margin-bottom: 0;
+  min-width: max-content;
 }
 
 .dashboard-back {
@@ -2647,9 +2661,12 @@ button.score-pill {
 
 .dashboard-toolbar .year-filter,
 .dashboard-toolbar .year-filter-form {
-  flex: 1 1 auto;
   width: auto;
   min-width: 0;
+}
+
+.dashboard-toolbar .year-filter select {
+  min-width: 5.5rem;
 }
 
 .podcast-episode-settings {
@@ -3159,12 +3176,15 @@ button.score-pill {
 
   .dashboard-toolbar {
     flex-direction: row;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
   }
 
   .dashboard-toolbar .list-filters {
-    width: auto;
+    width: max-content;
+    max-width: 100%;
+    flex: 0 0 auto;
     margin-inline-start: auto;
   }
 }
@@ -3172,11 +3192,24 @@ button.score-pill {
 @media (width < 768px) {
   .dashboard-toolbar .list-filters {
     width: 100%;
+    grid-template-columns: auto auto;
   }
 
-  .dashboard-toolbar .year-filter,
-  .dashboard-toolbar .year-filter-form {
-    flex: 1 1 8rem;
+  .dashboard-toolbar .list-filters:has(.year-filter) {
+    grid-template-columns: auto 1fr;
+  }
+
+  .dashboard-toolbar .list-filters:has(.year-filter) .dashboard-back {
+    justify-self: end;
+  }
+
+  .dashboard-toolbar .list-filters:has(.year-filter) .year-filter {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .dashboard-toolbar .list-filters:has(.year-filter) .year-filter-form {
+    width: 100%;
   }
 
   .dashboard-back {
