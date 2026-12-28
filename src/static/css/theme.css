@@ -2072,6 +2072,7 @@ main .detail-page h1.detail-title,
   align-items: center;
   gap: 4px;
   height: 26px;
+  min-height: 26px;
   padding: 0 8px;
   border: 2px solid var(--ink);
   border-radius: 0;
@@ -3284,6 +3285,11 @@ button.score-pill {
   .podcast-progress-presets button {
     min-height: 36px;
     height: 36px;
+  }
+
+  .detail-score-strip .score-pill {
+    height: 26px;
+    min-height: 26px;
   }
 }
 
