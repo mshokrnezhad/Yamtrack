@@ -287,10 +287,10 @@ def _episode_badge(status, progress):
     if status == Status.COMPLETED.value or progress >= COMPLETE_PERCENT:
         return _("Completed")
     if status == Status.IN_PROGRESS.value or progress:
-        return _("In progress · %(percent)s%%") % {"percent": progress}
+        return _("In progress")
     if status:
         return dict(Status.choices).get(status, status)
-    return _("Unstarted")
+    return ""
 
 
 def _season_summary(season, rows):

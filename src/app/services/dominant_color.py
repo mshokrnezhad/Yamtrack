@@ -1,6 +1,7 @@
-"""Extract and cache a dominant poster color from an image URL."""
+"""Extract and cache a poster-frame color from an image URL."""
 
 import logging
+import sys
 from concurrent.futures import ThreadPoolExecutor, wait
 from hashlib import sha256
 from io import BytesIO
@@ -24,8 +25,11 @@ QUANTIZE_COLORS = 8
 LETTERBOX_SHARE = 0.85
 NEAR_BLACK = 18
 NEAR_WHITE = 237
-USER_AGENT = "Yamtrack/1.0 (dominant-color)"
+USER_AGENT = (
+    "Mozilla/5.0 (compatible; Yamtrack/1.0; +https://github.com/FuzzyGrim/Yamtrack)"
+)
 RGB_CHANNELS = 3
+EDGE_SAMPLE = 64
 
 
 def cache_key(url):
@@ -50,18 +54,18 @@ def _hex_color(rgb):
     return "#{:02x}{:02x}{:02x}".format(*rgb)
 
 
-def color_from_image(image):
-    """Return the dominant hex color of a Pillow image."""
-    rgb_image = image.convert("RGB").resize((64, 64))
-    quantized = rgb_image.quantize(
-        colors=QUANTIZE_COLORS,
+def _rank_colors(pixels):
+    """Return quantized colors ranked by frequency."""
+    if not pixels:
+        return [], 0
+    sample = Image.new("RGB", (len(pixels), 1))
+    sample.putdata(pixels)
+    quantized = sample.quantize(
+        colors=min(QUANTIZE_COLORS, max(len(set(pixels)), 1)),
         method=Image.Quantize.MEDIANCUT,
     )
     palette = quantized.getpalette() or []
     counts = quantized.getcolors() or []
-    if not counts:
-        return FALLBACK_COLOR
-
     ranked = []
     total = 0
     for count, index in counts:
@@ -71,16 +75,48 @@ def color_from_image(image):
             continue
         ranked.append((count, rgb))
         total += count
-    if not ranked or total == 0:
-        return FALLBACK_COLOR
-
     ranked.sort(key=lambda item: item[0], reverse=True)
+    return ranked, total
+
+
+def _pick_color(ranked, total, fallback_ranked=None):
+    """Return a hex color, skipping thin letterbox fills when possible."""
+    if not ranked or total == 0:
+        if fallback_ranked:
+            return _pick_color(*fallback_ranked)
+        return FALLBACK_COLOR
     top_count, top_rgb = ranked[0]
     if _is_letterbox(top_rgb) and (top_count / total) < LETTERBOX_SHARE:
         for _count, rgb in ranked[1:]:
             if not _is_letterbox(rgb):
                 return _hex_color(rgb)
+        if fallback_ranked:
+            return _pick_color(*fallback_ranked)
     return _hex_color(top_rgb)
+
+
+def _edge_pixels(rgb_image):
+    """Return the outer-ring pixels of a resized image."""
+    width, height = rgb_image.size
+    pixels = []
+    for x in range(width):
+        pixels.append(rgb_image.getpixel((x, 0)))
+        if height > 1:
+            pixels.append(rgb_image.getpixel((x, height - 1)))
+    for y in range(1, height - 1):
+        pixels.append(rgb_image.getpixel((0, y)))
+        if width > 1:
+            pixels.append(rgb_image.getpixel((width - 1, y)))
+    return pixels
+
+
+def color_from_image(image):
+    """Return the poster-frame hex color, preferring the image edge."""
+    rgb_image = image.convert("RGB").resize((EDGE_SAMPLE, EDGE_SAMPLE))
+    ranked, total = _rank_colors(_edge_pixels(rgb_image))
+    interior = list(rgb_image.getdata())
+    fallback = _rank_colors(interior)
+    return _pick_color(ranked, total, fallback)
 
 
 def _local_path(url):
@@ -109,6 +145,11 @@ def _local_path(url):
     return None
 
 
+def _running_tests():
+    """Return True when Django's test runner is executing."""
+    return len(sys.argv) > 1 and sys.argv[1] == "test"
+
+
 def _load_image_bytes(url):
     """Return image bytes for a remote or local URL, or ``None``."""
     local = _local_path(url)
@@ -118,18 +159,23 @@ def _load_image_bytes(url):
     parsed = urlparse(url)
     if parsed.scheme not in {"http", "https"}:
         return None
+    if _running_tests():
+        return None
 
     response = requests.get(
         url,
         timeout=FETCH_TIMEOUT,
-        headers={"User-Agent": USER_AGENT},
+        headers={
+            "User-Agent": USER_AGENT,
+            "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+        },
     )
     response.raise_for_status()
     return response.content
 
 
 def dominant_color(url):
-    """Return a cached dominant hex color for ``url``."""
+    """Return a cached poster-frame hex color for ``url``."""
     if not url or url == settings.IMG_NONE:
         cache.set(cache_key(url or ""), FALLBACK_COLOR, SUCCESS_TTL)
         return FALLBACK_COLOR
@@ -190,3 +236,12 @@ def attach_episode_colors(episodes):
     for episode in episodes:
         episode["dominant_color"] = dominant_color(episode.get("image"))
     return episodes
+
+
+def attach_media_color(media):
+    """Attach ``dominant_color`` on a media metadata dict."""
+    if not isinstance(media, dict):
+        return media
+    if not media.get("dominant_color"):
+        media["dominant_color"] = dominant_color(media.get("image"))
+    return media

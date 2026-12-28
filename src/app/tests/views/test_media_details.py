@@ -410,11 +410,6 @@ class MediaDetailsViewTests(TestCase):
         self.assertContains(default, "aspect-2/3")
         self.assertContains(default, "episode-list-toolbar")
         default_html = default.content.decode()
-        if "Your score" in default_html and "Overview" in default_html:
-            self.assertLess(
-                default_html.index("Your score"),
-                default_html.index("Overview"),
-            )
         self.assertLess(
             default_html.index('class="detail-title"'),
             default_html.index('class="detail-score-strip"'),
@@ -429,7 +424,8 @@ class MediaDetailsViewTests(TestCase):
         self.assertContains(listed, "shared-season-list")
         self.assertContains(listed, "Season 1")
         self.assertNotContains(listed, "tv-season-thumb")
-        self.assertContains(default, "tab === 'overview' || tab === 'seasons'")
+        self.assertNotContains(default, "detail-tabs-host")
+        self.assertNotContains(default, "detail-section-tabs")
         self.assertContains(default, 'class="detail-score-strip" dir="ltr"')
         self.assertContains(default, 'x-teleport="body"')
 
@@ -514,14 +510,14 @@ class MediaDetailsViewTests(TestCase):
         self.assertContains(default, "episode-actions")
         self.assertNotContains(default, "tv-episode-thumb")
         self.assertContains(default, "episodes_view=tile")
-        self.assertContains(default, "tab === 'overview' || tab === 'episodes'")
+        self.assertNotContains(default, "detail-section-tabs")
         self.assertEqual(
             [episode["title"] for episode in default.context["media"]["episodes"]],
             ["Pilot", "Second"],
         )
         self.assertContains(default, "Track Episode")
-        self.assertContains(default, "Unwatched")
-        self.assertNotContains(default, 'class="episode-status podcast-episode-status"')
+        self.assertContains(default, 'id="episode-stats"')
+        self.assertNotContains(default, 'class="episode-status"')
 
         newest = self.client.get(url + "?episodes_order=desc")
         self.assertEqual(
@@ -541,7 +537,7 @@ class MediaDetailsViewTests(TestCase):
         self.assertContains(tiles, "background-color:")
         self.assertContains(tiles, "Track Episode")
         self.assertContains(tiles, "episodes_order=asc")
-        self.assertContains(tiles, 'class="episode-status podcast-episode-status"')
+        self.assertContains(tiles, "episode-date")
         self.assertContains(tiles, "media-grid")
 
         episode = self.client.get(

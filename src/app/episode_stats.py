@@ -21,23 +21,6 @@ PODCAST_FILTERS = (
     ("favorites", "Favorites"),
     ("downloaded", "Downloaded"),
 )
-DETAIL_TABS = {
-    "overview",
-    "seasons",
-    "episodes",
-    "cast",
-    "repeats",
-    "streaming",
-    "ttb",
-}
-
-
-def detail_tab(request):
-    """Return a safe details-page tab name from the query string."""
-    tab = request.GET.get("tab") or "overview"
-    if tab in DETAIL_TABS or tab.startswith("related-"):
-        return tab
-    return "overview"
 
 
 def filter_kind(capabilities):

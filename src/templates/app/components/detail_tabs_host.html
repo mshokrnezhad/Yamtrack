@@ -1,8 +1,0 @@
-{% load app_tags %}
-{% media_section_count media user_medias watch_providers watch_provider_region as section_count %}
-{% if section_count > 1 %}
-  <div class="detail-content-card detail-tabs-host">
-    {% include "app/components/media_section_tabs.html" %}
-    <div class="detail-tabs-body" data-detail-tabs-body></div>
-  </div>
-{% endif %}

@@ -12,7 +12,6 @@ from unidecode import unidecode
 from app import config, dashboard, episode_stats, helpers, score_strip
 from app.models import MediaTypes, Sources, Status
 from app.ratings import format_public_value
-from users.models import WATCH_PROVIDER_REGION_UNSET
 
 register = template.Library()
 
@@ -780,52 +779,6 @@ def show_media_score(rating, user):
         True if we should show the media score
     """
     return rating is not None and (not user.hide_zero_rating or rating > 0)
-
-
-@register.simple_tag(takes_context=True)
-def media_section_count(
-    context,
-    media,
-    user_medias,
-    watch_providers=None,
-    watch_provider_region=None,
-):
-    """Return the number of content sections on the media details page."""
-    capabilities = context.get("capabilities") or {}
-    show_seasons = bool(context.get("show_seasons") and context.get("season_cards"))
-    has_episodes = bool(
-        context.get("shared_episodes")
-        or media.get("episodes")
-        or capabilities.get("has_episode_status_filter"),
-    )
-    related = media.get("related") or {}
-    related_count = sum(
-        1
-        for name, related_items in related.items()
-        if related_items
-        and capabilities.get("has_related", True)
-        and not (name == "seasons" and show_seasons)
-    )
-    has_streaming = (
-        watch_provider_region == WATCH_PROVIDER_REGION_UNSET or watch_providers
-    )
-    streaming_tab = bool(has_streaming) and (
-        capabilities.get("has_watch_providers")
-        or (
-            not capabilities
-            and media.get("media_type") in (MediaTypes.MOVIE.value, MediaTypes.TV.value)
-        )
-    )
-    return sum(
-        (
-            show_seasons or has_episodes,
-            bool(capabilities.get("has_cast", True) and media.get("cast")),
-            related_count,
-            bool(capabilities.get("has_repeats", True) and len(user_medias) > 1),
-            streaming_tab,
-            bool(media.get("time_to_beat")),
-        ),
-    )
 
 
 @register.filter

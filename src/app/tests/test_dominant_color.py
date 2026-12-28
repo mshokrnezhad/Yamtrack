@@ -39,13 +39,21 @@ class DominantColorTests(SimpleTestCase):
             color_from_image(Image.new("RGB", (40, 40), (200, 16, 16))), "#c81010"
         )
 
-    def test_letterbox_yields_to_the_real_color(self):
-        """A thin black border does not win over the artwork color."""
+    def test_edge_color_wins_over_the_interior(self):
+        """The poster frame uses the image edge, not a contrasting center."""
+        image = Image.new("RGB", (64, 64), (20, 40, 90))
+        for x in range(16, 48):
+            for y in range(16, 48):
+                image.putpixel((x, y), (220, 40, 40))
+        self.assertEqual(color_from_image(image), "#14285a")
+
+    def test_letterbox_edge_matches_the_border(self):
+        """A black image edge is the frame color, even with different artwork."""
         image = Image.new("RGB", (64, 64), (0, 0, 0))
         for x in range(16, 48):
             for y in range(16, 48):
                 image.putpixel((x, y), (30, 140, 70))
-        self.assertEqual(color_from_image(image), "#1e8c46")
+        self.assertEqual(color_from_image(image), "#000000")
 
     def test_dominant_color_caches_success(self):
         """A fetched image is cached under the URL key."""

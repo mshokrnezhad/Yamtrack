@@ -37,7 +37,7 @@
               {% trans "Episode" %} {{ row.episode_number }}
             {% endif %}
             {% if row.date %}
-              {% if row.episode_number %} · {% endif %}{{ row.date|iso_date_format:request.user }}
+              {% if row.episode_number %} · {% endif %}<span class="episode-date">{{ row.date|iso_date_format:request.user }}</span>
             {% endif %}
             {% if row.runtime %}
               {% if row.episode_number or row.date %} · {% endif %}{{ row.runtime }}
@@ -74,26 +74,24 @@
               {% trans "Episode" %} {{ row.episode_number }}
             {% endif %}
             {% if row.date %}
-              {% if row.episode_number %} · {% endif %}{{ row.date|iso_date_format:request.user }}
+              {% if row.episode_number %} · {% endif %}<span class="episode-date">{{ row.date|iso_date_format:request.user }}</span>
             {% elif capabilities.has_obfuscate_unseen %}
               {% if row.episode_number %} · {% endif %}{{ unknown_air_date }}
             {% endif %}
             {% if row.runtime %} · {{ row.runtime }}{% endif %}
             {% include "app/components/episode_status.html" with inline=True %}
           </p>
-          {% if row.progress_percent > 0 %}
-            {% if row.status == "In progress" or row.status == "Completed" or row.progress_percent >= 100 %}
-              <div class="episode-progress">
-                <div class="episode-progress-bar"
-                     role="progressbar"
-                     aria-valuemin="0"
-                     aria-valuemax="100"
-                     aria-valuenow="{{ row.progress_percent }}">
-                  <span style="width: {{ row.progress_percent }}%"></span>
-                </div>
-                <span class="episode-progress-label">{{ row.progress_percent }}%</span>
+          {% if row.progress_percent > 0 and row.progress_percent < 100 %}
+            <div class="episode-progress">
+              <div class="episode-progress-bar"
+                   role="progressbar"
+                   aria-valuemin="0"
+                   aria-valuemax="100"
+                   aria-valuenow="{{ row.progress_percent }}">
+                <span style="width: {{ row.progress_percent }}%"></span>
               </div>
-            {% endif %}
+              <span class="episode-progress-label">{{ row.progress_percent }}%</span>
+            </div>
           {% endif %}
           {% if row.overview %}
             <p class="text-sm text-gray-300 mt-1 line-clamp-2 {% if capabilities.has_obfuscate_unseen and user.obfuscate_unseen_episodes and not row.watched %}blur cursor-pointer{% endif %}"

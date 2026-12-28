@@ -95,7 +95,7 @@ class UxEnhancementTests(TestCase):
         self.assertContains(response, 'id="episode-stats"')
         self.assertNotContains(response, "episode-filter-rail")
         self.assertContains(response, "episode-status-pill")
-        self.assertContains(response, "In progress · 45%")
+        self.assertContains(response, "In progress")
         self.assertContains(response, 'class="episode-progress-bar"')
         self.assertContains(response, 'aria-valuenow="45"')
 
@@ -562,14 +562,14 @@ class UxEnhancementTests(TestCase):
             html.index("detail-season-picker"),
             html.index('id="score-strip"'),
         )
-        self.assertContains(response, "detail-tabs-host")
-        self.assertContains(response, 'data-detail-tab="episodes"')
+        self.assertNotContains(response, "detail-tabs-host")
+        self.assertNotContains(response, "detail-section-tabs")
         self.assertContains(response, "episode-toolbar-sort")
         self.assertContains(response, "episode-toolbar-secondary")
 
     @patch("app.providers.services.get_media_metadata")
-    def test_item_detail_keeps_tabs_host_for_first_section(self, mock_get_metadata):
-        """Movie pages keep section tabs in a host that can join the first card."""
+    def test_item_detail_shows_sections_as_cards(self, mock_get_metadata):
+        """Movie pages show cast and related sections as separate cards."""
         mock_get_metadata.return_value = {
             "media_id": "238",
             "title": "Test Movie",
@@ -622,9 +622,10 @@ class UxEnhancementTests(TestCase):
                 },
             ),
         )
-        self.assertContains(movie, "detail-tabs-host")
-        self.assertContains(movie, 'data-detail-tab="cast"')
-        self.assertContains(movie, 'data-detail-tab="related-recommendations"')
+        self.assertNotContains(movie, "detail-tabs-host")
+        self.assertNotContains(movie, "detail-section-tabs")
+        self.assertContains(movie, "Cast")
+        self.assertContains(movie, "Recommendations")
         self.assertContains(movie, "detail-sidebar-date")
         self.assertContains(movie, "detail-sidebar-links")
         self.assertContains(movie, "IMDb")

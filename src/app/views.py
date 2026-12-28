@@ -63,7 +63,7 @@ from app.podcasts import (
 )
 from app.providers import manual, services, tmdb
 from app.release_dates import remember_release_date
-from app.services.dominant_color import attach_episode_colors
+from app.services.dominant_color import attach_episode_colors, attach_media_color
 from app.services.podcast_rss import refresh_item as refresh_podcast_rss
 from app.templatetags import app_tags
 from app.view_capabilities import get_capabilities
@@ -606,6 +606,7 @@ def media_details(request, source, media_type, media_id, title):  # noqa: ARG001
         ),
     }
     if media_type == MediaTypes.PODCAST.value:
+        attach_media_color(media_metadata)
         context.update(shared_views.podcast_detail_bundle(request, media_id, source))
         page = context["podcast_page"]
         if page == "item":
@@ -618,7 +619,7 @@ def media_details(request, source, media_type, media_id, title):  # noqa: ARG001
     context["capabilities"] = capabilities
     context["capability_type"] = media_type
     context["selected_episode"] = None
-    context["detail_tab"] = episode_stats.detail_tab(request)
+    attach_media_color(media_metadata)
     return _render_standard_detail(
         request,
         context,
@@ -752,8 +753,12 @@ def season_details(request, source, media_id, title, season_number):
         season_metadata["season_number"] = season_number
     related = tv_with_seasons_metadata.get("related") or {}
     related_seasons = related.get("seasons") or []
+    attach_media_color(season_metadata)
     context["season_cards"] = shared_views.normalize_tv_season_cards(related_seasons)
-    query = request.GET.urlencode()
+    shared_views.attach_card_colors(context["season_cards"])
+    query_params = request.GET.copy()
+    query_params.pop("tab", None)
+    query = query_params.urlencode()
     if query:
         for card in context["season_cards"]:
             card["url"] = f"{card['url']}?{query}"
@@ -805,6 +810,7 @@ def episode_details(request, source, media_id, title, season_number, episode_num
         episode_number,
     )
     attach_episode_colors([episode])
+    attach_media_color(episode)
     previous_episode, next_episode = shared_views.tv_episode_neighbors(
         season_metadata.get("episodes") or [],
         episode_number,
@@ -841,7 +847,6 @@ def episode_details(request, source, media_id, title, season_number, episode_num
         "capabilities": get_capabilities(MediaTypes.EPISODE.value),
         "capability_type": MediaTypes.EPISODE.value,
         "selected_episode": None,
-        "detail_tab": episode_stats.detail_tab(request),
         "episode_action_row": shared_views.normalize_tv_episodes(
             [episode],
             source,
