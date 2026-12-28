@@ -2520,6 +2520,118 @@ button.score-pill {
   white-space: nowrap;
 }
 
+/* Shared status control: one geometry and palette for every media type. */
+.detail-status-button,
+.detail-status-menu {
+  min-height: 44px;
+  border: 3px solid var(--ink);
+  box-shadow: var(--shadow-sm-hard);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 0.8125rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: var(--card);
+  transition: var(--press), background-color 140ms;
+}
+
+.detail-status-button {
+  border-radius: 0;
+}
+
+.detail-status-button[data-status="untracked"] {
+  width: 100%;
+}
+
+.detail-status-menu {
+  border-radius: 0;
+  border-left-width: 0;
+  color: var(--ink);
+}
+
+.detail-status-button[data-status="completed"],
+.detail-status-menu[data-status="completed"] {
+  background: #86efac;
+  color: var(--ink);
+}
+
+.detail-status-button[data-status="in-progress"],
+.detail-status-menu[data-status="in-progress"] {
+  background: #93c5fd;
+  color: var(--ink);
+}
+
+.detail-status-button[data-status="planning"],
+.detail-status-menu[data-status="planning"] {
+  background: #7dd3fc;
+  color: var(--ink);
+}
+
+.detail-status-button[data-status="paused"],
+.detail-status-menu[data-status="paused"] {
+  background: #fdba74;
+  color: var(--ink);
+}
+
+.detail-status-button[data-status="dropped"],
+.detail-status-menu[data-status="dropped"] {
+  background: #fca5a5;
+  color: var(--ink);
+}
+
+.detail-status-button[data-status="untracked"] {
+  background: var(--card);
+  color: var(--ink);
+}
+
+.detail-status-button:hover,
+.detail-status-menu:hover {
+  transform: translate(-2px, -2px);
+  box-shadow: var(--shadow-hard);
+}
+
+.detail-status-button[data-status="completed"]:hover,
+.detail-status-menu[data-status="completed"]:hover {
+  background: #4ade80;
+}
+
+.detail-status-button[data-status="in-progress"]:hover,
+.detail-status-menu[data-status="in-progress"]:hover {
+  background: #60a5fa;
+}
+
+.detail-status-button[data-status="planning"]:hover,
+.detail-status-menu[data-status="planning"]:hover {
+  background: #38bdf8;
+}
+
+.detail-status-button[data-status="paused"]:hover,
+.detail-status-menu[data-status="paused"]:hover {
+  background: #fb923c;
+}
+
+.detail-status-button[data-status="dropped"]:hover,
+.detail-status-menu[data-status="dropped"]:hover {
+  background: #f87171;
+}
+
+.detail-status-button[data-status="untracked"]:hover {
+  background: var(--hover-fill);
+}
+
+.detail-status-button:focus-visible,
+.detail-status-menu:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}
+
+.detail-status-button:active,
+.detail-status-menu:active {
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 var(--ink);
+}
+
 .detail-status-dropdown {
   background: var(--card);
   color: var(--ink);
@@ -3731,21 +3843,6 @@ button.score-pill {
   .podcast-page .detail-meta,
   .podcast-page .detail-top.is-rtl .detail-meta {
     display: none;
-  }
-
-  .podcast-page .detail-status-button {
-    min-width: 0;
-    flex: 1 1 auto;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .podcast-page .detail-actions-row .detail-status-button,
-  .podcast-page .detail-actions a,
-  .podcast-page .detail-actions .detail-status-button,
-  .podcast-page .detail-actions .detail-status-menu {
-    min-height: 40px;
-    padding: 6px 10px;
   }
 
   .podcast-page .podcast-title-refresh {

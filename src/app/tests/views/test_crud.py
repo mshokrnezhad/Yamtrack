@@ -1,4 +1,5 @@
 import datetime
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase, override_settings
@@ -7,10 +8,13 @@ from django.urls import reverse
 from app.models import (
     TV,
     Anime,
+    Book,
     Episode,
+    Game,
     Item,
     MediaTypes,
     Movie,
+    Podcast,
     Season,
     Sources,
     Status,
@@ -442,6 +446,127 @@ class UpdateMediaStatus(TestCase):
                     "/",
                     fetch_redirect_response=False,
                 )
+
+    def _status_metadata(self, *_args, **_kwargs):
+        """Keep TV/Season completion from fetching remote catalogs."""
+        return {
+            "max_progress": 0,
+            "episodes": [],
+            "image": "http://example.com/image.jpg",
+            "title": "Test Title",
+            "related": {"seasons": []},
+            "details": {"seasons": 1},
+        }
+
+    def _tracked_item(self, media_type, source, media_id, title, **item_fields):
+        return Item.objects.create(
+            media_id=media_id,
+            source=source,
+            media_type=media_type,
+            title=title,
+            image="http://example.com/image.jpg",
+            **item_fields,
+        )
+
+    def _assert_status_cycle(self, media, media_type, *, writable_dates):
+        """Switch one tracked item through every status with no server error."""
+        status_url = reverse(
+            "update_media_status",
+            kwargs={"media_type": media_type, "instance_id": media.id},
+        )
+        for status in Status.values:
+            with self.subTest(media_type=media_type, status=status):
+                media.status = Status.PLANNING.value
+                media.save(update_fields=["status"])
+                response = self.client.post(
+                    status_url,
+                    {"status": status, "next": "/"},
+                )
+                self.assertEqual(response.status_code, 302)
+                media.refresh_from_db()
+                self.assertEqual(media.status, status)
+                if writable_dates:
+                    if status == Status.IN_PROGRESS.value:
+                        self.assertIsNotNone(media.start_date)
+                    elif status == Status.COMPLETED.value:
+                        self.assertIsNotNone(media.end_date)
+                else:
+                    self.assertIsNone(media.start_date)
+                    self.assertIsNone(media.end_date)
+
+    @patch("app.models.providers.services.get_media_metadata")
+    def test_switches_tv_season_movie_book_game_podcast_across_all_statuses(
+        self,
+        mock_get_metadata,
+    ):
+        """Status changes succeed for every media type, including TV and Season."""
+        mock_get_metadata.side_effect = self._status_metadata
+
+        movie = self._movie(start_date=None, end_date=None)
+        book = Book.objects.create(
+            item=self._tracked_item(
+                MediaTypes.BOOK.value,
+                Sources.HARDCOVER.value,
+                "book-1",
+                "Test Book",
+            ),
+            user=self.user,
+            status=Status.PLANNING.value,
+        )
+        game = Game.objects.create(
+            item=self._tracked_item(
+                MediaTypes.GAME.value,
+                Sources.IGDB.value,
+                "game-1",
+                "Test Game",
+            ),
+            user=self.user,
+            status=Status.PLANNING.value,
+        )
+        podcast = Podcast.objects.create(
+            item=self._tracked_item(
+                MediaTypes.PODCAST.value,
+                Sources.PODCAST.value,
+                "pod-1",
+                "Test Podcast",
+            ),
+            user=self.user,
+            status=Status.PLANNING.value,
+        )
+        tv_item = self._tracked_item(
+            MediaTypes.TV.value,
+            Sources.TMDB.value,
+            "1668",
+            "Friends",
+        )
+        tv = TV.objects.create(
+            item=tv_item,
+            user=self.user,
+            status=Status.PLANNING.value,
+        )
+        season = Season.objects.create(
+            item=self._tracked_item(
+                MediaTypes.SEASON.value,
+                Sources.TMDB.value,
+                "1668",
+                "Friends",
+                season_number=1,
+            ),
+            user=self.user,
+            related_tv=tv,
+            status=Status.PLANNING.value,
+        )
+
+        self._assert_status_cycle(movie, MediaTypes.MOVIE.value, writable_dates=True)
+        self._assert_status_cycle(book, MediaTypes.BOOK.value, writable_dates=True)
+        self._assert_status_cycle(game, MediaTypes.GAME.value, writable_dates=True)
+        self._assert_status_cycle(
+            podcast,
+            MediaTypes.PODCAST.value,
+            writable_dates=True,
+        )
+        self._assert_status_cycle(tv, MediaTypes.TV.value, writable_dates=False)
+        self._assert_status_cycle(season, MediaTypes.SEASON.value, writable_dates=False)
 
 
 class DeleteMedia(TestCase):

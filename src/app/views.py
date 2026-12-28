@@ -967,9 +967,19 @@ def update_media_status(request, media_type, instance_id):
     if media.status != status:
         media.status = status
         now = timezone.now().replace(second=0, microsecond=0)
-        if status == Status.IN_PROGRESS.value and media.start_date is None:
+        # TV and Season expose start/end as read-only properties, not fields.
+        date_fields = {field.name for field in media._meta.concrete_fields}
+        if (
+            status == Status.IN_PROGRESS.value
+            and "start_date" in date_fields
+            and media.start_date is None
+        ):
             media.start_date = now
-        elif status == Status.COMPLETED.value and media.end_date is None:
+        elif (
+            status == Status.COMPLETED.value
+            and "end_date" in date_fields
+            and media.end_date is None
+        ):
             media.end_date = now
         media.save()
         logger.info("%s status updated to %s", media, status)
