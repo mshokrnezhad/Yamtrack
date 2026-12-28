@@ -1,6 +1,8 @@
 from datetime import UTC, datetime
+from pathlib import Path
 from unittest.mock import patch
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -353,3 +355,49 @@ class EpisodeStatsPageTests(TestCase):
         self.assertContains(empty, "Show all episodes")
         self.assertEqual(empty.context["episode_progress"]["watched"], 0)
         self.assertEqual(empty.context["episode_progress"]["unwatched"], 2)
+
+    @patch("app.services.dominant_color._load_image_bytes", return_value=None)
+    @patch("app.providers.services.get_media_metadata")
+    @patch("app.providers.tmdb.process_episodes")
+    def test_watched_and_completed_pills_share_compact_status_style(
+        self,
+        mock_process_episodes,
+        mock_get_metadata,
+        _mock_image,
+    ):
+        """TV Watched pills use the same compact fill as podcast Completed pills."""
+        css = (Path(settings.BASE_DIR) / "static" / "css" / "theme.css").read_text()
+        shared_fill = (
+            ".episode-status-completed,\n"
+            ".episode-status-watched {\n"
+            "  background: var(--signal);\n"
+            "}"
+        )
+        self.assertIn(shared_fill, css)
+
+        mock_get_metadata.return_value = self._season_metadata()
+        mock_process_episodes.return_value = self._processed_episodes(
+            watched_first=True,
+        )
+        tv_url = reverse(
+            "season_details",
+            kwargs={
+                "source": Sources.TMDB.value,
+                "media_id": "1668",
+                "title": "test-tv-show",
+                "season_number": 1,
+            },
+        )
+        tv_list = self.client.get(tv_url)
+        tv_tiles = self.client.get(tv_url + "?episodes_view=tile")
+        self.assertContains(tv_list, "episode-status-watched")
+        self.assertContains(tv_tiles, "episode-status-watched")
+        self.assertContains(tv_list, "Watched")
+        self.assertContains(tv_tiles, "Watched")
+
+        podcast_list = self.client.get(self.podcast_url + "?season=1")
+        podcast_tiles = self.client.get(self.podcast_url + "?season=1&view=tile")
+        self.assertContains(podcast_list, "episode-status-completed")
+        self.assertContains(podcast_tiles, "episode-status-completed")
+        self.assertContains(podcast_list, "Completed")
+        self.assertContains(podcast_tiles, "Completed")
