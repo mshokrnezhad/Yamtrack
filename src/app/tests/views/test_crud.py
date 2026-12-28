@@ -394,6 +394,55 @@ class UpdateMediaStatus(TestCase):
         movie.refresh_from_db()
         self.assertEqual(movie.status, Status.PLANNING.value)
 
+    def test_redirects_to_safe_next_url(self):
+        """A same-host next URL is used after a status change."""
+        movie = self._movie()
+        response = self.client.post(
+            reverse(
+                "update_media_status",
+                kwargs={
+                    "media_type": MediaTypes.MOVIE.value,
+                    "instance_id": movie.id,
+                },
+            ),
+            {"status": Status.PAUSED.value, "next": "/details/movie"},
+        )
+
+        self.assertRedirects(
+            response,
+            "/details/movie",
+            fetch_redirect_response=False,
+        )
+
+    def test_rejects_unsafe_next_url(self):
+        """Open redirects and missing next values fall back to home."""
+        movie = self._movie()
+        status_url = reverse(
+            "update_media_status",
+            kwargs={
+                "media_type": MediaTypes.MOVIE.value,
+                "instance_id": movie.id,
+            },
+        )
+        unsafe_next_values = (
+            "https://evil.example/phish",
+            "//evil.example/phish",
+            "",
+        )
+        for next_url in unsafe_next_values:
+            with self.subTest(next_url=next_url):
+                movie.status = Status.PLANNING.value
+                movie.save(update_fields=["status"])
+                response = self.client.post(
+                    status_url,
+                    {"status": Status.PAUSED.value, "next": next_url},
+                )
+                self.assertRedirects(
+                    response,
+                    "/",
+                    fetch_redirect_response=False,
+                )
+
 
 class DeleteMedia(TestCase):
     """Test the deletion of media objects through views."""

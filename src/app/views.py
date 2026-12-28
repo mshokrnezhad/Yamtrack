@@ -25,6 +25,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
@@ -973,7 +974,14 @@ def update_media_status(request, media_type, instance_id):
         media.save()
         logger.info("%s status updated to %s", media, status)
 
-    return redirect(request.POST.get("next") or "/")
+    next_url = request.POST.get("next")
+    if not url_has_allowed_host_and_scheme(
+        next_url,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        next_url = "/"
+    return redirect(next_url)
 
 
 @require_POST

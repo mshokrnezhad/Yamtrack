@@ -2124,13 +2124,14 @@ main .detail-page h1.detail-title,
   flex-wrap: nowrap;
   align-items: center;
   justify-content: flex-start;
-  gap: 8px;
+  gap: 10px;
   margin-bottom: 8px;
 }
 
 .detail-title-refresh-form {
   flex: 0 0 auto;
   margin: 0;
+  margin-right: 4px;
 }
 
 .podcast-title-refresh {
@@ -3824,7 +3825,7 @@ button.score-pill {
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
-  padding: 8px;
+  padding: 8px 6px;
 }
 
 .season-tile-body {
@@ -3925,7 +3926,6 @@ button.score-pill {
   font-size: 14px;
 }
 
-.episode-tile .episode-meta,
 .season-tile .episode-meta {
   min-height: 2.25rem;
   line-height: 1.125rem;
@@ -3933,6 +3933,26 @@ button.score-pill {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
+}
+
+.episode-tile .episode-meta {
+  min-height: 3.375rem;
+  line-height: 1.125rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  column-gap: 0.25em;
+  overflow: visible;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.episode-tile .episode-meta-item {
+  white-space: nowrap;
+}
+
+.episode-tile .episode-meta-item:not(:last-child)::after {
+  content: " ·";
 }
 
 .episode-tile-status {
@@ -3947,7 +3967,8 @@ button.score-pill {
   margin-top: 4px;
 }
 
-.episode-date {
+.episode-date,
+.episode-runtime {
   white-space: nowrap;
   overflow-wrap: normal;
 }

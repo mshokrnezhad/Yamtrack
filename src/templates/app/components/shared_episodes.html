@@ -34,13 +34,13 @@
           </h3>
           <p class="episode-meta podcast-episode-meta">
             {% if row.episode_number %}
-              {% trans "Episode" %} {{ row.episode_number }}
+              <span class="episode-meta-item">{% trans "Episode" %} {{ row.episode_number }}</span>
             {% endif %}
             {% if row.date %}
-              {% if row.episode_number %} · {% endif %}<span class="episode-date whitespace-nowrap">{{ row.date|iso_date_format:request.user }}</span>
+              <span class="episode-meta-item episode-date">{{ row.date|iso_date_format:request.user }}</span>
             {% endif %}
             {% if row.runtime %}
-              {% if row.episode_number or row.date %} · {% endif %}{{ row.runtime }}
+              <span class="episode-meta-item episode-runtime">{{ row.runtime }}</span>
             {% endif %}
           </p>
           <div class="episode-tile-status">
