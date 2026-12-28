@@ -12,7 +12,7 @@
 {% block content %}
   {% trans "Show less" as show_less_label %}
   {% trans "Read more" as read_more_label %}
-  <div class="detail-page work-detail{% if capabilities.has_rss_refresh %} podcast-page{% endif %} min-w-0" x-data="{ tab: 'overview' }">
+  <div class="detail-page work-detail{% if capabilities.has_rss_refresh %} podcast-page{% endif %} min-w-0" x-data="{ tab: '{% firstof detail_tab 'overview' %}' }">
     <div class="detail-top{% if media.title|is_rtl or media.season_title|is_rtl or media.synopsis|is_rtl %} is-rtl{% endif %}">
       <div class="detail-poster">
         {% include "app/components/detail_poster.html" %}
@@ -32,6 +32,8 @@
         {% endif %}
 
         {% render_score_strip %}
+
+        {% render_episode_stats %}
 
         {% include "app/components/personal_status.html" %}
 
@@ -79,26 +81,6 @@
           <section class="detail-section"
                    role="tabpanel"
                    x-show="tab === 'overview' || tab === 'seasons'">
-          {% if capabilities.has_episode_status_filter %}
-            <div class="podcast-stats mb-4">
-              <div>
-                <p class="text-gray-400 text-sm">{% trans "Completed" %}</p>
-                <p class="text-xl font-bold">{{ episode_stats.completed }}</p>
-              </div>
-              <div>
-                <p class="text-gray-400 text-sm">{% trans "In progress" %}</p>
-                <p class="text-xl font-bold">{{ episode_stats.in_progress }}</p>
-              </div>
-              <div>
-                <p class="text-gray-400 text-sm">{% trans "Unstarted" %}</p>
-                <p class="text-xl font-bold">{{ episode_stats.unstarted }}</p>
-              </div>
-              <div>
-                <p class="text-gray-400 text-sm">{% trans "Total" %}</p>
-                <p class="text-xl font-bold">{{ episode_stats.total }}</p>
-              </div>
-            </div>
-          {% endif %}
             <div class="episode-list-toolbar">
               <h2 class="episode-list-heading">{% trans "Seasons" %}</h2>
               <div class="filter-chips flex items-center gap-2">
@@ -108,43 +90,18 @@
             </div>
             {% include "app/components/shared_seasons.html" %}
           </section>
-        {% elif capabilities.has_episode_status_filter %}
+        {% elif capabilities.has_episodes %}
           <section class="detail-section"
                    role="tabpanel"
                    x-show="tab === 'overview' || tab === 'episodes'">
-            {% if capabilities.has_episode_status_filter %}
-              <div class="podcast-stats mb-4">
-                <div>
-                  <p class="text-gray-400 text-sm">{% trans "Completed" %}</p>
-                  <p class="text-xl font-bold">{{ episode_stats.completed }}</p>
-                </div>
-                <div>
-                  <p class="text-gray-400 text-sm">{% trans "In progress" %}</p>
-                  <p class="text-xl font-bold">{{ episode_stats.in_progress }}</p>
-                </div>
-                <div>
-                  <p class="text-gray-400 text-sm">{% trans "Unstarted" %}</p>
-                  <p class="text-xl font-bold">{{ episode_stats.unstarted }}</p>
-                </div>
-                <div>
-                  <p class="text-gray-400 text-sm">{% trans "Total" %}</p>
-                  <p class="text-xl font-bold">{{ episode_stats.total }}</p>
-                </div>
+            <div class="episode-list-toolbar podcast-toolbar">
+              <h2 class="episode-list-heading">{% trans "Episodes" %}</h2>
+              <div class="filter-chips flex items-center gap-2">
+                {% include "app/components/order_toggle.html" %}
+                {% include "app/components/view_toggle.html" %}
+                {% include "app/components/episode_status_filter.html" %}
               </div>
-              <div class="episode-list-toolbar podcast-toolbar">
-                <h2 class="episode-list-heading">{% trans "Episodes" %}</h2>
-                <div class="filter-chips flex items-center gap-2">
-                  {% include "app/components/order_toggle.html" %}
-                  {% include "app/components/view_toggle.html" %}
-                </div>
-                <div class="podcast-filters filter-chips episode-filter-rail">
-                  {% for filter in episode_filters %}
-                    <a href="{{ filter.url }}"
-                       class="podcast-filter {% if filter.active %}is-active{% endif %}">{{ filter.label }}</a>
-                  {% endfor %}
-                </div>
-              </div>
-            {% endif %}
+            </div>
             {% include "app/components/shared_episodes.html" %}
           </section>
         {% endif %}

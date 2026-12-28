@@ -9,7 +9,7 @@ from django.utils.html import format_html
 from django.utils.translation import pgettext
 from unidecode import unidecode
 
-from app import config, dashboard, helpers, score_strip
+from app import config, dashboard, episode_stats, helpers, score_strip
 from app.models import MediaTypes, Sources, Status
 from app.ratings import format_public_value
 from users.models import WATCH_PROVIDER_REGION_UNSET
@@ -44,6 +44,15 @@ def render_score_strip(context):
     built["csrf_token"] = context.get("csrf_token")
     built["user"] = context.get("user")
     return built
+
+
+@register.inclusion_tag(
+    "app/components/episode_stats_strip.html",
+    takes_context=True,
+)
+def render_episode_stats(context):
+    """Render the shared compact episode stats strip under the score strip."""
+    return episode_stats.build(context)
 
 
 @register.filter

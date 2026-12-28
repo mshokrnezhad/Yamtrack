@@ -60,7 +60,7 @@
    title="{{ entry.notes }}">"{{ entry.notes|linebreaksbr }}"</p>{% endif %}
                 </div>
                 <form class="shrink-0"
-                      hx-post="{% url 'media_delete' %}?next={{ request.path }}"
+                      hx-post="{% url 'media_delete' %}?next={{ request.get_full_path|urlencode }}"
                       hx-swap="none">
                   {% csrf_token %}
                   <input type="hidden" name="instance_id" value="{{ entry.id }}">
@@ -79,7 +79,7 @@
 
       {# Episode track form #}
       {# djlint:off #}
-      <form hx-post="{% url 'episode_save' %}?next={{ request.path }}"
+      <form hx-post="{% url 'episode_save' %}?next={{ request.get_full_path|urlencode }}"
             hx-swap="none"
             x-data="{
               trackTime: {% if TRACK_TIME %}true{% else %}false{% endif %},

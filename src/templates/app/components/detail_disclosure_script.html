@@ -15,16 +15,5 @@
     sync();
     media.addEventListener("change", () => sync());
     document.body.addEventListener("htmx:afterSwap", (event) => sync(event.target));
-    const chipRail = document.querySelector(".episode-filter-rail");
-    const activeChip = chipRail?.querySelector(".is-active");
-    if (chipRail && activeChip) {
-      const railBox = chipRail.getBoundingClientRect();
-      const chipBox = activeChip.getBoundingClientRect();
-      if (chipBox.left < railBox.left) {
-        chipRail.scrollLeft += chipBox.left - railBox.left;
-      } else if (chipBox.right > railBox.right) {
-        chipRail.scrollLeft += chipBox.right - railBox.right;
-      }
-    }
   })();
 </script>

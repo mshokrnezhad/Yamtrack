@@ -31,6 +31,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from app import (
     config,
     dashboard,
+    episode_stats,
     helpers,
     history_processor,
     public,
@@ -617,9 +618,37 @@ def media_details(request, source, media_type, media_id, title):  # noqa: ARG001
     context["capabilities"] = capabilities
     context["capability_type"] = media_type
     context["selected_episode"] = None
+    context["detail_tab"] = episode_stats.detail_tab(request)
+    return _render_standard_detail(
+        request,
+        context,
+        media_type,
+        media_metadata,
+        current_instance,
+    )
+
+
+def _render_standard_detail(
+    request,
+    context,
+    media_type,
+    media_metadata,
+    current_instance,
+):
+    """Render the shared work or item page for non-podcast catalog titles."""
     if media_type == MediaTypes.TV.value:
         context.update(shared_views.tv_work_season_context(request, media_metadata))
+        context["episode_progress"] = episode_stats.tv_work_counts(
+            request.user,
+            media_metadata,
+            current_instance,
+        )
         return render(request, shared_views.WORK_DETAIL_TEMPLATE, context)
+    if media_type == MediaTypes.ANIME.value:
+        context["episode_progress"] = episode_stats.anime_counts(
+            media_metadata,
+            current_instance,
+        )
     return render(request, shared_views.ITEM_DETAIL_TEMPLATE, context)
 
 
@@ -724,6 +753,10 @@ def season_details(request, source, media_id, title, season_number):
     related = tv_with_seasons_metadata.get("related") or {}
     related_seasons = related.get("seasons") or []
     context["season_cards"] = shared_views.normalize_tv_season_cards(related_seasons)
+    query = request.GET.urlencode()
+    if query:
+        for card in context["season_cards"]:
+            card["url"] = f"{card['url']}?{query}"
     context.update(
         shared_views.tv_season_episode_context(
             request,
@@ -808,6 +841,7 @@ def episode_details(request, source, media_id, title, season_number, episode_num
         "capabilities": get_capabilities(MediaTypes.EPISODE.value),
         "capability_type": MediaTypes.EPISODE.value,
         "selected_episode": None,
+        "detail_tab": episode_stats.detail_tab(request),
         "episode_action_row": shared_views.normalize_tv_episodes(
             [episode],
             source,

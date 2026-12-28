@@ -499,7 +499,9 @@ class PodcastViewTests(TestCase):
 
         season = self.client.get(self.detail_url + "?season=1")
         self.assertContains(season, "Your History")
-        self.assertContains(season, "2 / 3")
+        self.assertContains(season, 'id="episode-stats"')
+        self.assertEqual(season.context["episode_progress"]["completed"], 2)
+        self.assertEqual(season.context["episode_progress"]["total"], 3)
         self.assertNotContains(season, "3 / 4")
 
         episode = self.client.get(

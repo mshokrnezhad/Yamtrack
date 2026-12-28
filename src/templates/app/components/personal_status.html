@@ -23,6 +23,8 @@
       <a href="#episode-tracking" class="personal-status-progress">{{ selected_episode.progress_percent }}%</a>
     </div>
   {% endif %}
+{% elif capabilities.has_episode_stats %}
+  {# Compact episode stats replace the small progress count under the title. #}
 {% elif season_progress and season_progress.total %}
   <div class="personal-status personal-status-count" id="personal-status">
     <span class="personal-status-progress">{{ season_progress.completed }} / {{ season_progress.total }}</span>

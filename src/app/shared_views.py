@@ -8,11 +8,20 @@ from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils.translation import gettext as _
 
+from app.episode_stats import (
+    detail_tab,
+    filter_choices,
+    filter_kind,
+    matches_filter,
+    normalize_status_filter,
+    podcast_counts,
+    podcast_counts_from_rows,
+    tv_counts_from_episodes,
+)
 from app.models import Item, MediaTypes, Status
 from app.podcasts import (
     channel_entries,
     episode_rows,
-    episode_stats,
     format_duration,
     metadata_for,
     season_summaries,
@@ -171,6 +180,9 @@ def podcast_page_url(request, **params):
     status_filter = params.get("episode_status")
     if status_filter and status_filter != "all":
         query["episode_status"] = status_filter
+    tab = params["tab"] if "tab" in params else detail_tab(request)
+    if tab and tab != "overview":
+        query["tab"] = tab
     episode = params.get("episode")
     if episode:
         query["episode"] = episode
@@ -178,47 +190,49 @@ def podcast_page_url(request, **params):
     return f"{request.path}?{encoded}" if encoded else request.path
 
 
-def podcast_filter_links(request, view_mode, order, season_param, status_filter):
-    """Return status filter pills that keep season, view, and order."""
-    filters = [
-        ("all", _("All")),
-        ("unstarted", _("Unstarted")),
-        (Status.IN_PROGRESS.value, _("In progress")),
-        (Status.COMPLETED.value, _("Completed")),
-        (Status.PLANNING.value, _("Planning")),
-        (Status.PAUSED.value, _("Paused")),
-        (Status.DROPPED.value, _("Dropped")),
-        ("favorites", _("Favorites")),
-        ("downloaded", _("Downloaded")),
-    ]
-    return [
-        {
-            "value": value,
-            "label": label,
-            "url": podcast_page_url(
+def episode_filter_links(
+    request,
+    kind,
+    status_filter,
+    *,
+    view_mode=None,
+    order=None,
+    season_param="",
+    tv=False,
+):
+    """Return status filter options that keep view, order, season, and tab."""
+    tab = detail_tab(request)
+    links = []
+    for choice in filter_choices(kind):
+        value = choice["value"]
+        if tv:
+            url = query_url(
+                request,
+                episode_status=None if value == "all" else value,
+            )
+        else:
+            url = podcast_page_url(
                 request,
                 view=view_mode,
                 order=order,
                 season=season_param,
                 episode_status=value,
-            ),
-            "active": status_filter == value,
-        }
-        for value, label in filters
-    ]
+                tab=tab,
+            )
+        links.append(
+            {
+                "value": value,
+                "label": choice["label"],
+                "url": url,
+                "active": status_filter == value,
+            },
+        )
+    return links
 
 
 def episode_matches_filter(row, status_filter):
-    """Return whether a podcast episode row matches the status pill."""
-    if status_filter in {"", "all"}:
-        return True
-    if status_filter == "unstarted":
-        return not row["status"]
-    if status_filter == "favorites":
-        return row["is_favorite"]
-    if status_filter == "downloaded":
-        return row["is_downloaded"]
-    return row["status"] == status_filter
+    """Return whether a podcast episode row matches the status filter."""
+    return matches_filter(row, status_filter, "podcast")
 
 
 def sort_podcast_rows(rows, order):
@@ -459,8 +473,12 @@ def podcast_detail_bundle(request, media_id, source):
     caps = get_capabilities(MediaTypes.PODCAST.value)
     view_mode = podcast_view_mode(request, caps["default_season_view"])
     order = podcast_order(request, caps["default_child_order"])
-    status_filter = request.GET.get("episode_status", "all")
+    status_filter = normalize_status_filter(
+        request.GET.get("episode_status", "all"),
+        "podcast",
+    )
     season_param = request.GET.get("season") or ""
+    tab = detail_tab(request)
     rows = episode_rows(request.user, item)
     has_seasons = any(row["episode"].season_number for row in rows)
     selected = selected_podcast_episode(request, rows)
@@ -474,6 +492,8 @@ def podcast_detail_bundle(request, media_id, source):
             view=view_mode,
             order=order,
             season=summary["key"],
+            episode_status=status_filter,
+            tab=tab,
         )
     visible = []
     if selected is None and not show_seasons:
@@ -494,6 +514,17 @@ def podcast_detail_bundle(request, media_id, source):
                 episode=row["episode"].id,
             )
     current_season = current_season_summary(season_rows, season_param)
+    season_rows_for_stats = [
+        row for row in rows if episode_in_season(row, season_param, has_seasons)
+    ]
+    if season_param and has_seasons:
+        progress_counts = podcast_counts_from_rows(season_rows_for_stats)
+    else:
+        progress_counts = podcast_counts(
+            request.user,
+            item,
+            [row["episode"] for row in rows],
+        )
     lists = list(
         item.custom_lists.filter(owner=request.user).values_list("name", flat=True),
     )
@@ -549,11 +580,8 @@ def podcast_detail_bundle(request, media_id, source):
         "podcast_item": item,
         "podcast_metadata": metadata,
         "castbox_channels": channel_entries(metadata.castbox_channel_ids),
-        "episode_stats": episode_stats(
-            request.user,
-            item,
-            [row["episode"] for row in rows],
-        ),
+        "episode_stats": progress_counts,
+        "episode_progress": progress_counts,
         "episode_rows": visible,
         "season_rows": season_rows,
         "season_cards": normalize_podcast_season_cards(
@@ -585,19 +613,22 @@ def podcast_detail_bundle(request, media_id, source):
         "view_mode": view_mode,
         "order_mode": order,
         "episode_status": status_filter,
-        "episode_filters": podcast_filter_links(
+        "episode_filters": episode_filter_links(
             request,
-            view_mode,
-            order,
-            season_param,
+            "podcast",
             status_filter,
+            view_mode=view_mode,
+            order=order,
+            season_param=season_param,
         ),
+        "detail_tab": tab,
         "list_url": podcast_page_url(
             request,
             view="list",
             order=order,
             season=season_param,
             episode_status=status_filter,
+            tab=tab,
             episode=selected["episode"].id if selected else None,
         ),
         "tile_url": podcast_page_url(
@@ -606,6 +637,7 @@ def podcast_detail_bundle(request, media_id, source):
             order=order,
             season=season_param,
             episode_status=status_filter,
+            tab=tab,
             episode=selected["episode"].id if selected else None,
         ),
         "asc_url": podcast_page_url(
@@ -614,6 +646,7 @@ def podcast_detail_bundle(request, media_id, source):
             order="asc",
             season=season_param,
             episode_status=status_filter,
+            tab=tab,
         ),
         "desc_url": podcast_page_url(
             request,
@@ -621,8 +654,14 @@ def podcast_detail_bundle(request, media_id, source):
             order="desc",
             season=season_param,
             episode_status=status_filter,
+            tab=tab,
         ),
-        "seasons_url": podcast_page_url(request, view=view_mode, order=order),
+        "seasons_url": podcast_page_url(
+            request,
+            view=view_mode,
+            order=order,
+            tab=tab,
+        ),
         "episodes_back_url": back_url,
         "back_url": back_url,
         "back_label": back_label,
@@ -640,6 +679,7 @@ def podcast_detail_bundle(request, media_id, source):
                 order=order,
                 season=season_param,
                 episode_status=status_filter,
+                tab=tab,
                 episode=previous_row["episode"].id,
             )
             if previous_row
@@ -652,6 +692,7 @@ def podcast_detail_bundle(request, media_id, source):
                 order=order,
                 season=season_param,
                 episode_status=status_filter,
+                tab=tab,
                 episode=next_row["episode"].id,
             )
             if next_row
@@ -690,6 +731,7 @@ def _podcast_back(request, item, **state):
         order=order,
         season=season if has_seasons else "",
         episode_status=state["status_filter"],
+        tab=detail_tab(request),
     )
     if has_seasons:
         if current_season:
@@ -727,6 +769,21 @@ def tv_season_episode_context(request, season_metadata, source, media_id, title)
     if episodes_view == "tile":
         attach_episode_colors(season_metadata["episodes"])
     season_number = season_metadata.get("season_number")
+    kind = filter_kind(caps)
+    status_filter = normalize_status_filter(
+        request.GET.get("episode_status", "all"),
+        kind,
+    )
+    shared_episodes = normalize_tv_episodes(
+        season_metadata["episodes"],
+        source,
+        media_id,
+        title,
+        season_number,
+    )
+    visible_episodes = [
+        row for row in shared_episodes if matches_filter(row, status_filter, kind)
+    ]
     return {
         "episodes_view": episodes_view,
         "episodes_order": episodes_order,
@@ -740,13 +797,16 @@ def tv_season_episode_context(request, season_metadata, source, media_id, title)
         "tile_url": query_url(request, episodes_view="tile"),
         "asc_url": query_url(request, episodes_order="asc"),
         "desc_url": query_url(request, episodes_order="desc"),
-        "shared_episodes": normalize_tv_episodes(
-            season_metadata["episodes"],
-            source,
-            media_id,
-            title,
-            season_number,
+        "shared_episodes": visible_episodes,
+        "episode_status": status_filter,
+        "episode_filters": episode_filter_links(
+            request,
+            kind,
+            status_filter,
+            tv=True,
         ),
+        "episode_progress": tv_counts_from_episodes(season_metadata["episodes"]),
+        "detail_tab": detail_tab(request),
         "episode_tile_mode": caps["episode_tile_mode"],
     }
 
@@ -784,6 +844,7 @@ def tv_work_season_context(request, media_metadata):
         "season_cards": normalize_tv_season_cards(related),
         "show_seasons": bool(related),
         "has_seasons": bool(related),
+        "detail_tab": detail_tab(request),
     }
 
 

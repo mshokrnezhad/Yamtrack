@@ -12,7 +12,7 @@
 {% block content %}
   {% trans "Show less" as show_less_label %}
   {% trans "Read more" as read_more_label %}
-  <div class="detail-page season-detail{% if capabilities.poster_mode == 'contain' %} podcast-page{% endif %} min-w-0" x-data="{ tab: 'overview' }">
+  <div class="detail-page season-detail{% if capabilities.poster_mode == 'contain' %} podcast-page{% endif %} min-w-0" x-data="{ tab: '{% firstof detail_tab 'overview' %}' }">
     {% if back_url %}
       <p class="podcast-back detail-back" dir="ltr">
         <a href="{{ back_url }}">← {% trans "Back to" %} <bdi>{{ back_title }}</bdi></a>
@@ -75,6 +75,8 @@
 
         {% render_score_strip %}
 
+        {% render_episode_stats %}
+
         {% include "app/components/personal_status.html" %}
 
         <div class="detail-genres">
@@ -122,45 +124,14 @@
                x-show="tab === 'overview' || tab === 'episodes'">
             {% if current_season %}
               <h2 class="podcast-season-heading mb-4" dir="{{ current_season.label|text_dir }}">{{ current_season.label }}</h2>
-              <div class="podcast-stats mb-4">
-                <div>
-                  <p class="text-gray-400 text-sm">{% trans "Completed" %}</p>
-                  <p class="text-xl font-bold">{{ current_season.completed }}</p>
-                </div>
-                <div>
-                  <p class="text-gray-400 text-sm">{% trans "In progress" %}</p>
-                  <p class="text-xl font-bold">{{ current_season.in_progress }}</p>
-                </div>
-                <div>
-                  <p class="text-gray-400 text-sm">{% trans "Total" %}</p>
-                  <p class="text-xl font-bold">{{ current_season.total }}</p>
-                </div>
-                <div>
-                  <p class="text-gray-400 text-sm">{% trans "Latest" %}</p>
-                  <p class="text-xl font-bold">
-                    {% if current_season.latest %}
-                      {{ current_season.latest }}
-                    {% else %}
-                      —
-                    {% endif %}
-                  </p>
-                </div>
-              </div>
             {% endif %}
             <div class="episode-list-toolbar podcast-toolbar">
               <h2 class="episode-list-heading">{% trans "Episodes" %}</h2>
               <div class="filter-chips flex items-center gap-2">
                 {% include "app/components/order_toggle.html" with order_mode=order_mode asc_url=asc_url desc_url=desc_url %}
                 {% include "app/components/view_toggle.html" with view_mode=view_mode list_url=list_url tile_url=tile_url %}
+                {% include "app/components/episode_status_filter.html" %}
               </div>
-              {% if capabilities.has_episode_status_filter %}
-                <div class="podcast-filters filter-chips episode-filter-rail">
-                  {% for filter in episode_filters %}
-                    <a href="{{ filter.url }}"
-                       class="podcast-filter {% if filter.active %}is-active{% endif %}">{{ filter.label }}</a>
-                  {% endfor %}
-                </div>
-              {% endif %}
             </div>
             {% include "app/components/shared_episodes.html" %}
           </div>

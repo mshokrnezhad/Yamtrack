@@ -11,7 +11,7 @@
 {% block content %}
   {% trans "Show less" as show_less_label %}
   {% trans "Read more" as read_more_label %}
-  <div class="detail-page item-detail min-w-0" x-data="{ tab: 'overview' }">
+  <div class="detail-page item-detail min-w-0" x-data="{ tab: '{% firstof detail_tab 'overview' %}' }">
     {% if back_url %}
       {% include "app/components/episode_nav.html" %}
     {% endif %}
@@ -40,6 +40,8 @@
         {% endif %}
 
         {% render_score_strip %}
+
+        {% render_episode_stats %}
 
         {% include "app/components/personal_status.html" %}
 

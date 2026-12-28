@@ -1592,16 +1592,63 @@ nav.detail-back {
   unicode-bidi: isolate;
 }
 
-.podcast-stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+.detail-episode-stats {
+  direction: ltr;
+  text-align: left;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0 0 8px;
 }
 
-.podcast-stats > div {
+.detail-hero-body.is-rtl .detail-episode-stats,
+.detail-top.is-rtl .detail-episode-stats {
+  direction: ltr;
+  text-align: left;
+  justify-content: flex-start;
+  align-self: stretch;
+}
+
+.episode-status-filter {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.episode-status-filter-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.episode-status-filter select {
+  min-height: 44px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 8px 12px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink);
   background: var(--card);
   border: 3px solid var(--ink);
-  padding: 12px;
+  box-shadow: var(--shadow-sm-hard);
+  border-radius: 0;
+  cursor: pointer;
 }
 
 .episode-list-toolbar {
@@ -2055,7 +2102,9 @@ main .detail-page h1.detail-title,
 }
 
 .detail-hero-body.is-rtl .detail-score-strip,
-.detail-top.is-rtl .detail-score-strip {
+.detail-top.is-rtl .detail-score-strip,
+.detail-hero-body.is-rtl .detail-episode-stats,
+.detail-top.is-rtl .detail-episode-stats {
   direction: ltr;
   text-align: left;
   justify-content: flex-start;
@@ -2612,24 +2661,18 @@ button.score-pill {
     min-height: 44px;
   }
 
-  .podcast-stats {
+  .detail-episode-stats {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    align-items: center;
     gap: 6px;
-    margin-bottom: 8px;
+    max-width: 100%;
   }
 
-  .podcast-stats > div {
-    padding: 6px 4px;
-    text-align: center;
-  }
-
-  .podcast-stats p {
-    font-size: 10px;
-    line-height: 1.2;
-  }
-
-  .podcast-stats .text-xl {
-    font-size: 0.95rem;
-    line-height: 1.2;
+  .episode-status-filter,
+  .episode-status-filter select {
+    max-width: 100%;
   }
 
   .podcast-season-heading,
@@ -2641,7 +2684,8 @@ button.score-pill {
   }
 
   .episode-list-toolbar .podcast-filter,
-  .episode-list-toolbar .filter-chips a {
+  .episode-list-toolbar .filter-chips a,
+  .episode-list-toolbar .episode-status-filter select {
     min-height: 44px;
     padding: 8px 10px;
     font-size: 11px;
@@ -3246,24 +3290,13 @@ button.score-pill {
 }
 
 @media (width < 640px) {
-  .episode-filter-rail {
-    display: flex;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    gap: 0.5rem;
-    scrollbar-width: none;
-    width: 100%;
+  .episode-status-filter {
     flex: 1 1 100%;
-    padding-inline-end: 1.25rem;
+    width: 100%;
   }
 
-  .episode-filter-rail::-webkit-scrollbar {
-    display: none;
-  }
-
-  .episode-filter-rail .podcast-filter {
-    flex-shrink: 0;
+  .episode-status-filter select {
+    width: 100%;
   }
 
   button,
@@ -3287,7 +3320,8 @@ button.score-pill {
     height: 36px;
   }
 
-  .detail-score-strip .score-pill {
+  .detail-score-strip .score-pill,
+  .detail-episode-stats .score-pill {
     height: 26px;
     min-height: 26px;
   }
@@ -3434,36 +3468,6 @@ button.score-pill {
   .podcast-page .detail-actions button {
     min-height: 40px;
     padding: 6px 10px;
-  }
-
-  .podcast-page .podcast-stats {
-    display: flex;
-    gap: 0;
-    margin-bottom: 8px;
-    border: 3px solid var(--ink);
-    background: var(--card);
-  }
-
-  .podcast-page .podcast-stats > div {
-    flex: 1 1 0;
-    border: 0;
-    border-inline-end: 2px solid var(--ink);
-    padding: 4px 6px;
-    text-align: center;
-  }
-
-  .podcast-page .podcast-stats > div:last-child {
-    border-inline-end: 0;
-  }
-
-  .podcast-page .podcast-stats p {
-    font-size: 10px;
-    line-height: 1.15;
-  }
-
-  .podcast-page .podcast-stats .text-xl {
-    font-size: 0.9rem;
-    line-height: 1.15;
   }
 
   .podcast-page .detail-body {

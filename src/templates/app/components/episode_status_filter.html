@@ -1,0 +1,41 @@
+{% load i18n %}
+{% if capabilities.has_episode_status_filter and episode_filters %}
+  <form method="get"
+        action="{{ request.path }}"
+        class="episode-status-filter">
+    {% for key, values in request.GET.lists %}
+      {% if key != "episode_status" and key != "page" and key != "tab" %}
+        {% for value in values %}
+          <input type="hidden" name="{{ key }}" value="{{ value }}">
+        {% endfor %}
+      {% endif %}
+    {% endfor %}
+    <input type="hidden"
+           name="tab"
+           value="{% firstof detail_tab request.GET.tab 'overview' %}">
+    <label class="episode-status-filter-label" for="episode-status-filter">
+      {% trans "Episode status" %}
+    </label>
+    <select id="episode-status-filter"
+            name="episode_status"
+            aria-label="{% trans 'Episode status' %}"
+            onchange="
+              const page = this.closest('.detail-page');
+              const tab = page && page._x_dataStack ? page._x_dataStack[0].tab : '';
+              const tabInput = this.form.elements.tab;
+              if (tabInput) {
+                tabInput.value = tab || 'overview';
+                tabInput.disabled = tabInput.value === 'overview';
+              }
+              this.form.submit();
+            ">
+      {% for filter in episode_filters %}
+        <option value="{{ filter.value }}"
+                {% if filter.active %}selected{% endif %}>{{ filter.label }}</option>
+      {% endfor %}
+    </select>
+    <noscript>
+      <button type="submit" class="podcast-filter">{% trans "Filter" %}</button>
+    </noscript>
+  </form>
+{% endif %}

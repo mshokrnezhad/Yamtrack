@@ -88,12 +88,12 @@ class UxEnhancementTests(TestCase):
         self.assertContains(response, 'event.key !== "/"')
         self.assertContains(response, "searchInput.blur()")
 
-    def test_podcast_season_page_has_filter_rail_and_progress(self):
-        """Season episode pages keep a chip rail, status pills, and progress."""
+    def test_podcast_season_page_has_filter_dropdown_and_progress(self):
+        """Season episode pages keep a status dropdown, pills, and progress."""
         response = self.client.get(self.detail_url + "?season=1")
-        self.assertContains(response, "episode-filter-rail")
-        self.assertContains(response, "chipRail.scrollLeft")
-        self.assertNotContains(response, "scrollIntoView")
+        self.assertContains(response, 'id="episode-status-filter"')
+        self.assertContains(response, 'id="episode-stats"')
+        self.assertNotContains(response, "episode-filter-rail")
         self.assertContains(response, "episode-status-pill")
         self.assertContains(response, "In progress · 45%")
         self.assertContains(response, 'class="episode-progress-bar"')
@@ -102,19 +102,22 @@ class UxEnhancementTests(TestCase):
         home = self.client.get(self.detail_url)
         self.assertContains(home, "season-progress-bar")
         self.assertContains(home, "0 / 2")
+        self.assertContains(home, 'id="episode-stats"')
+        self.assertNotContains(home, 'class="podcast-stats')
 
         tiles = self.client.get(self.detail_url + "?view=tile")
         self.assertContains(tiles, "season-progress-bar")
 
     def test_empty_episode_filter_offers_show_all(self):
-        """A filter with no matches keeps the rail and a reset link."""
+        """A filter with no matches keeps the dropdown and a reset link."""
         response = self.client.get(
-            self.detail_url + "?season=1&episode_status=dropped",
+            self.detail_url + "?season=1&episode_status=Dropped",
         )
         self.assertContains(response, "No episodes match this filter.")
         self.assertContains(response, "Show all episodes")
-        self.assertContains(response, "episode-filter-rail")
+        self.assertContains(response, 'id="episode-status-filter"')
         self.assertContains(response, "season=1")
+        self.assertEqual(response.context["episode_status"], "Dropped")
 
     def test_episode_page_has_progress_presets_and_bottom_nav(self):
         """Episode tracking keeps presets and a second prev/next bar."""
@@ -338,11 +341,12 @@ class UxEnhancementTests(TestCase):
 
         podcast_season = self.client.get(self.detail_url + "?season=1")
         self.assertTemplateUsed(podcast_season, "app/views/season_detail.html")
-        self.assertContains(
+        self.assertContains(podcast_season, 'id="episode-stats"')
+        self.assertContains(podcast_season, "Unstarted")
+        self.assertNotContains(
             podcast_season,
             'class="personal-status personal-status-count"',
         )
-        self.assertContains(podcast_season, "0 / 2")
         self.assertNotContains(podcast_season, "personal-status-pill")
 
         movie_item = Item.objects.create(
@@ -468,7 +472,7 @@ class UxEnhancementTests(TestCase):
         mock_get_metadata,
         _mock_image,
     ):
-        """TV season pages keep compact season progress near the title."""
+        """TV season pages show compact watched stats near the title."""
         mock_get_metadata.return_value = {
             "title": "Test TV Show",
             "media_id": "1668",
@@ -526,10 +530,12 @@ class UxEnhancementTests(TestCase):
             ),
         )
         self.assertTemplateUsed(response, "app/views/season_detail.html")
-        self.assertContains(
+        self.assertContains(response, 'id="episode-stats"')
+        self.assertContains(response, "Watched")
+        self.assertContains(response, "Unwatched")
+        self.assertNotContains(
             response,
             'class="personal-status personal-status-count"',
         )
-        self.assertContains(response, "0 / 1")
         self.assertContains(response, "In Progress")
         self.assertNotContains(response, "personal-status-pill")

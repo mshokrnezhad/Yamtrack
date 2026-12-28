@@ -26,6 +26,8 @@ class ViewCapabilityConfigTests(SimpleTestCase):
             "has_episodes",
             "default_child_order",
             "has_episode_status_filter",
+            "has_episode_stats",
+            "episode_stats_kind",
             "has_rss_refresh",
             "has_castbox_links",
             "has_metadata_sync",
@@ -82,6 +84,18 @@ class ViewCapabilityConfigTests(SimpleTestCase):
             "portrait_poster",
         )
         self.assertTrue(get_capabilities(PODCAST_SEASON)["has_episode_status_filter"])
+        self.assertTrue(
+            get_capabilities(MediaTypes.SEASON.value)["has_episode_status_filter"],
+        )
+        self.assertTrue(get_capabilities(MediaTypes.TV.value)["has_episode_stats"])
+        self.assertEqual(
+            get_capabilities(MediaTypes.TV.value)["episode_stats_kind"],
+            "tv",
+        )
+        self.assertEqual(
+            get_capabilities(MediaTypes.PODCAST.value)["episode_stats_kind"],
+            "podcast",
+        )
         self.assertTrue(get_capabilities(PODCAST_EPISODE)["has_inline_tracking_form"])
         self.assertEqual(set(VIEW_CAPABILITIES) >= set(MediaTypes.values), True)
 

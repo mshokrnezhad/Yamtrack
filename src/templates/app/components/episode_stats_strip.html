@@ -1,0 +1,12 @@
+{% if episode_stats_strip.show %}
+  <div id="episode-stats"
+       class="detail-episode-stats"
+       dir="ltr">
+    {% for pill in episode_stats_strip.pills %}
+      <span class="score-pill score-pill-external score-pill-{{ pill.key }}">
+        <span class="score-pill-label">{{ pill.label }}</span>
+        <span class="score-pill-value">{{ pill.value }}</span>
+      </span>
+    {% endfor %}
+  </div>
+{% endif %}
