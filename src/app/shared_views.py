@@ -2,6 +2,7 @@
 
 from urllib.parse import urlencode
 
+from django.core.cache import cache
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
@@ -16,7 +17,11 @@ from app.podcasts import (
     metadata_for,
     season_summaries,
 )
-from app.services.dominant_color import attach_episode_colors
+from app.services.dominant_color import (
+    FALLBACK_COLOR,
+    attach_episode_colors,
+    cache_key,
+)
 from app.templatetags.app_tags import slug
 from app.view_capabilities import (
     PODCAST_EPISODE,
@@ -316,13 +321,14 @@ def normalize_tv_season_cards(related_items):
     return cards
 
 
-def normalize_podcast_season_cards(season_rows, image):
+def normalize_podcast_season_cards(season_rows, image, color=None):
     """Turn podcast season summaries into shared season cards."""
     return [
         {
             "url": summary.get("url"),
             "title": summary["label"],
             "image": image,
+            "dominant_color": color,
             "season_number": summary["season"],
             "completed": summary["completed"],
             "in_progress": summary["in_progress"],
@@ -362,7 +368,7 @@ def normalize_tv_episodes(episodes, source, media_id, title, season_number):
     ]
 
 
-def normalize_podcast_episodes(rows, image):
+def normalize_podcast_episodes(rows, image, color=None):
     """Turn podcast tracking rows into shared episode rows."""
     normalized = []
     for row in rows:
@@ -377,11 +383,16 @@ def normalize_podcast_episodes(rows, image):
                 "date": episode.release_date,
                 "runtime": row.get("duration"),
                 "image": image,
+                "dominant_color": color,
                 "overview": episode.description,
                 "url": row.get("settings_url"),
                 "badge": row.get("badge"),
                 "status": row.get("status"),
                 "progress_percent": row.get("progress_percent") or 0,
+                "start_date": row.get("start_date"),
+                "end_date": row.get("end_date"),
+                "score": row.get("score"),
+                "notes": row.get("notes") or "",
                 "is_favorite": row.get("is_favorite"),
                 "is_downloaded": row.get("is_downloaded"),
             },
@@ -469,6 +480,7 @@ def podcast_detail_bundle(request, media_id, source):
         )
         previous_row, next_row = podcast_episode_neighbors(ordered_for_nav, selected)
 
+    poster_color = cache.get(cache_key(item.image)) or FALLBACK_COLOR
     back_url, back_label, back_title = _podcast_back(
         request,
         item,
@@ -492,8 +504,16 @@ def podcast_detail_bundle(request, media_id, source):
         ),
         "episode_rows": visible,
         "season_rows": season_rows,
-        "season_cards": normalize_podcast_season_cards(season_rows, item.image),
-        "shared_episodes": normalize_podcast_episodes(visible, item.image),
+        "season_cards": normalize_podcast_season_cards(
+            season_rows,
+            item.image,
+            poster_color,
+        ),
+        "shared_episodes": normalize_podcast_episodes(
+            visible,
+            item.image,
+            poster_color,
+        ),
         "current_season": current_season,
         "season_progress": (
             season_progress_counts(

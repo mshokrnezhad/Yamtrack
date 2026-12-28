@@ -1,6 +1,8 @@
 {% load app_tags %}
 {% load i18n %}
 
+{% unique_component_id 'lists' episode as lists_component_id %}
+{% unique_component_id 'history' episode as history_component_id %}
 <div class="flex space-x-2 shrink-0">
   <div x-data="{ trackOpen: false }">
     <button @click="trackOpen = true"
@@ -24,21 +26,24 @@
             aria-label="{% trans 'Add to lists' %}"
             hx-get="{% media_view_url 'lists_modal' episode %}"
             hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'
-            hx-target="#{% component_id 'lists' episode %}"
+            hx-target="#{{ lists_component_id }}"
             hx-trigger="click once"
             @click="listsOpen = true">
       {% include "app/icons/list-add.svg" with classes="w-4 h-4" %}
       <span class="tv-episode-action-label tv-episode-action-label-full">{% trans "Add to lists" %}</span>
       <span class="tv-episode-action-label tv-episode-action-label-short" aria-hidden="true">{% trans "Lists" %}</span>
     </button>
-    <div x-show="listsOpen"
-         @keydown.escape.window="listsOpen = false"
-         class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-      <div class="w-96 max-h-[90vh] px-4 md:px-0 relative z-60"
-           @click.outside="listsOpen = false">
-        <div id="{% component_id 'lists' episode %}"></div>
+    <template x-teleport="body">
+      <div x-show="listsOpen"
+           x-cloak
+           @keydown.escape.window="listsOpen = false"
+           class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        <div class="w-96 max-h-[90vh] px-4 md:px-0 relative z-60"
+             @click.outside="listsOpen = false">
+          <div id="{{ lists_component_id }}"></div>
+        </div>
       </div>
-    </div>
+    </template>
   </div>
 
   <div x-data="{ historyOpen: false }">
@@ -47,20 +52,23 @@
             aria-label="{% trans 'History' %}"
             hx-get="{% media_view_url 'history_modal' episode %}"
             hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'
-            hx-target="#{% component_id 'history' episode %}"
+            hx-target="#{{ history_component_id }}"
             hx-trigger="click once"
             @click="historyOpen = true">
       {% include "app/icons/history.svg" with classes="w-4 h-4" %}
       <span class="tv-episode-action-label tv-episode-action-label-full">{% trans "History" %}</span>
       <span class="tv-episode-action-label tv-episode-action-label-short" aria-hidden="true">{% trans "History" %}</span>
     </button>
-    <div x-show="historyOpen"
-         @keydown.escape.window="historyOpen = false"
-         class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-      <div class="w-96 max-h-[90vh] px-4 md:px-0 relative z-60"
-           @click.outside="historyOpen = false">
-        <div id="{% component_id 'history' episode %}"></div>
+    <template x-teleport="body">
+      <div x-show="historyOpen"
+           x-cloak
+           @keydown.escape.window="historyOpen = false"
+           class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        <div class="w-96 max-h-[90vh] px-4 md:px-0 relative z-60"
+             @click.outside="historyOpen = false">
+          <div id="{{ history_component_id }}"></div>
+        </div>
       </div>
-    </div>
+    </template>
   </div>
 </div>

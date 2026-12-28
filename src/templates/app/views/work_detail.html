@@ -15,9 +15,19 @@
   <div class="detail-page work-detail{% if capability_type == 'podcast' %} podcast-page{% endif %} min-w-0" x-data="{ tab: 'overview' }">
     <div class="detail-top{% if media.title|is_rtl or media.season_title|is_rtl or media.synopsis|is_rtl %} is-rtl{% endif %}">
       <div class="detail-poster">
-        <img alt="{{ media.title }}"
-             class="w-full rounded-lg shadow-lg bg-[#2a2f35] aspect-2/3 object-cover"
-             src="{{ media.image }}">
+        {% if capability_type == "podcast" %}
+          <div class="podcast-poster-frame aspect-2/3"
+               data-dominant-from-image
+               style="background-color: #242830">
+            <img alt="{{ media.title }}"
+                 class="podcast-poster-contain"
+                 src="{{ media.image }}">
+          </div>
+        {% else %}
+          <img alt="{{ media.title }}"
+               class="w-full rounded-lg shadow-lg bg-[#2a2f35] aspect-2/3 object-cover"
+               src="{{ media.image }}">
+        {% endif %}
       </div>
 
       <div class="detail-hero-body{% if media.title|is_rtl or media.season_title|is_rtl or media.synopsis|is_rtl %} is-rtl{% endif %}">
@@ -64,7 +74,7 @@
       </div>
 
       <div class="detail-meta">
-        <div class="detail-score-strip">
+        <div class="detail-score-strip" dir="ltr">
           {% include "app/components/detail_scores.html" %}
           {% if capabilities.has_public_ratings %}
             {% include "app/components/public_ratings.html" %}
@@ -82,6 +92,9 @@
         {% include "app/components/media_section_tabs.html" with extra_classes="md:hidden mb-4" %}
 
         {% if show_seasons and season_cards %}
+          <section class="detail-section"
+                   role="tabpanel"
+                   x-show="tab === 'overview' || tab === 'seasons'">
           {% if capabilities.has_episode_status_filter %}
             <div class="podcast-stats mb-4">
               <div>
@@ -102,7 +115,6 @@
               </div>
             </div>
           {% endif %}
-          <section class="mb-8">
             <div class="episode-list-toolbar">
               <h2 class="episode-list-heading">{% trans "Seasons" %}</h2>
               <div class="filter-chips flex items-center gap-2">
@@ -113,7 +125,9 @@
             {% include "app/components/shared_seasons.html" %}
           </section>
         {% elif capabilities.has_episode_status_filter %}
-          <section class="mb-8">
+          <section class="detail-section"
+                   role="tabpanel"
+                   x-show="tab === 'overview' || tab === 'episodes'">
             {% if capabilities.has_episode_status_filter %}
               <div class="podcast-stats mb-4">
                 <div>
@@ -152,7 +166,7 @@
         {% endif %}
 
         {% if capabilities.has_cast and media.cast %}
-          <section class="mb-8" x-show="tab === 'overview' || tab === 'cast'">
+          <section class="detail-section" role="tabpanel" x-show="tab === 'overview' || tab === 'cast'">
             <h2 class="text-xl font-bold mb-4">{% trans "Cast" %}</h2>
             <div class="flex overflow-x-auto gap-x-4 pb-5">
               {% for cast in media.cast %}
@@ -176,14 +190,17 @@
         {% if capabilities.has_related and media.related %}
           {% for name, related_items in media.related.items %}
             {% if related_items and name != "seasons" %}
-              <section class="mb-8"
-                       x-show="tab === 'overview' || tab === 'related-{{ forloop.counter }}'">
+              <section class="detail-section"
+                       role="tabpanel"
+                       x-show="tab === 'overview' || tab === 'related-{{ name }}'">
                 <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
                   <h2 class="text-xl font-bold">{{ name|related_section_label }}</h2>
                 </div>
-                <div class="grid grid-cols-2 md:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-4">
+                <div class="media-grid">
                   {% for result in related_items %}
-                    {% include "app/components/media_card.html" with item=result.item title=result.item.season_title|default:result.item.title media=result.media from_grid=True %}
+                    <div>
+                      {% include "app/components/media_card.html" with item=result.item title=result.item.season_title|default:result.item.title media=result.media from_grid=True %}
+                    </div>
                   {% endfor %}
                 </div>
               </section>
@@ -192,7 +209,7 @@
         {% endif %}
 
         {% if capabilities.has_repeats and user_medias|length > 1 %}
-          <section class="mb-8" x-show="tab === 'overview' || tab === 'repeats'">
+          <section class="detail-section" role="tabpanel" x-show="tab === 'overview' || tab === 'repeats'">
             <h2 class="text-xl font-bold mb-4">{% blocktrans with repeats=user_medias|length|add:"-1" %}Repeats ({{ repeats }}){% endblocktrans %}</h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
               {% for user_media in user_medias|slice:"1:" %}
@@ -279,7 +296,7 @@
 
         {% if capabilities.has_watch_providers %}
           {% if watch_provider_region == "UNSET" or watch_providers %}
-            <section class="mb-8" x-show="tab === 'overview' || tab === 'streaming'">
+            <section class="detail-section" role="tabpanel" x-show="tab === 'overview' || tab === 'streaming'">
               <h2 class="text-xl font-bold mb-4">{% trans "Streaming" %}</h2>
               {% if watch_provider_region == "UNSET" %}
                 {% url 'preferences' as preferences_url %}
@@ -307,7 +324,7 @@
         {% endif %}
 
         {% if media.time_to_beat %}
-          <section class="mb-8" x-show="tab === 'overview' || tab === 'ttb'">
+          <section class="detail-section" role="tabpanel" x-show="tab === 'overview' || tab === 'ttb'">
             <h2 class="text-xl font-bold mb-4">{% trans "Time to Beat" %}</h2>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-2xl">
               {% if media.time_to_beat.hastily %}

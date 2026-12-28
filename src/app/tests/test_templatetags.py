@@ -1,7 +1,7 @@
 from unittest.mock import MagicMock, patch
 
 from django.conf import settings
-from django.test import TestCase, override_settings
+from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone, translation
 from django.utils.translation import pgettext
@@ -464,6 +464,15 @@ class AppTagsTests(TestCase):
         # Test with dict for Episode
         episode_dict_id = app_tags.component_id("card", self.episode_dict)
         self.assertEqual(episode_dict_id, "card-episode-1668-1-1")
+
+    def test_unique_component_id_suffixes_duplicates(self):
+        """The same item rendered twice gets distinct component IDs."""
+        request = RequestFactory().get("/")
+        context = {"request": request}
+        first = app_tags.unique_component_id(context, "lists", self.tv_item)
+        second = app_tags.unique_component_id(context, "lists", self.tv_item)
+        self.assertEqual(first, "lists-tv-1668")
+        self.assertEqual(second, "lists-tv-1668-2")
 
     def test_media_view_url(self):
         """Test the media_view_url tag."""

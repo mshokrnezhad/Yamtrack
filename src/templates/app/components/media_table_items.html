@@ -1,38 +1,37 @@
 {% load app_tags %}
+{% load i18n %}
 
 {% for media in media_list %}
+  {% unique_component_id 'track' media.item media.id as track_component_id %}
   <tr class="hover:bg-[#39404b] transition-colors cursor-pointer hover-tap"
       x-data="{ trackOpen: false }"
       {% if forloop.last and media_list.has_next %} hx-get="{% url 'medialist' target_user.username media_type %}?page={{ media_list.next_page_number }}" hx-trigger="revealed threshold:200px" hx-swap="afterend" hx-include="#filter-form" hx-indicator="#loading-indicator" {% endif %}>
-    <td class="p-2 relative">
-      <img alt="{{ media.item }}"
-           class="lazyload min-w-10 w-10 h-10 object-cover rounded-md {% if request.user == target_user %}parent-hover-tap:hidden{% endif %}"
-           data-src="{{ media.item.image }}"
-           src="{{ IMG_NONE }}">
-      {% if request.user == target_user %}
-        <button class="w-10 h-10 bg-indigo-600 hover:bg-indigo-500 text-white rounded-md transition-colors items-center justify-center hidden cursor-pointer parent-hover-tap:flex"
-                hx-get="{% media_view_url 'track_modal' media.item %}"
-                hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}", "instance_id": "{{ media.id }}"}'
-                hx-target="#{% component_id 'track' media.item media.id %}"
-                hx-trigger="click once"
-                @click="trackOpen = true">{% include "app/icons/edit.svg" with classes="w-4 h-4" %}</button>
-
-        {# Track Modal #}
-        <div x-show="trackOpen"
-             @keydown.escape.window="trackOpen = false"
-             class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div class="w-152 max-h-[90vh] px-4 md:px-0 relative z-60"
-               @click.outside="trackOpen = false">
-            <div id="{% component_id 'track' media.item media.id %}"></div>
-          </div>
-        </div>
-      {% endif %}
-    </td>
     <td class="p-2 pe-8 font-medium">
-      <div class=" flex justify-between items-center">
+      <div class="flex justify-between items-center gap-2">
         <a href="{{ media.item|media_url }}"
            class="hover:text-indigo-400 transition-colors line-clamp-1"
            dir="{{ media.item|text_dir }}">{{ media.item }}</a>
+        {% if request.user == target_user %}
+          <button class="icon-action p-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-full transition-colors cursor-pointer shrink-0"
+                  title="{% trans 'Add to tracker' %}"
+                  aria-label="{% trans 'Add to tracker' %}"
+                  hx-get="{% media_view_url 'track_modal' media.item %}"
+                  hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}", "instance_id": "{{ media.id }}"}'
+                  hx-target="#{{ track_component_id }}"
+                  hx-trigger="click once"
+                  @click="trackOpen = true">{% include "app/icons/edit.svg" with classes="w-4 h-4" %}</button>
+          <template x-teleport="body">
+            <div x-show="trackOpen"
+                 x-cloak
+                 @keydown.escape.window="trackOpen = false"
+                 class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+              <div class="w-152 max-h-[90vh] px-4 md:px-0 relative z-60"
+                   @click.outside="trackOpen = false">
+                <div id="{{ track_component_id }}"></div>
+              </div>
+            </div>
+          </template>
+        {% endif %}
 
         {% if media.repeats > 1 %}
           <div class="flex items-center">

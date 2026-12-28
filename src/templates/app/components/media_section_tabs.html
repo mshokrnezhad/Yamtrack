@@ -2,52 +2,105 @@
 {% load i18n %}
 {% media_section_count media user_medias watch_providers watch_provider_region as section_count %}
 {% if section_count > 1 %}
-  <nav class="detail-section-tabs flex gap-x-6 overflow-x-auto scrollbar-hide border-b border-[#2c3136] {{ extra_classes }}">
-    <button @click="tab = 'overview'"
+  <nav class="detail-section-tabs flex gap-x-6 overflow-x-auto scrollbar-hide border-b border-[#2c3136] {{ extra_classes }}"
+       role="tablist"
+       aria-label="{% trans 'Sections' %}">
+    <button type="button"
+            role="tab"
+            id="detail-tab-overview"
+            @click="tab = 'overview'"
+            :aria-selected="(tab === 'overview').toString()"
+            :aria-pressed="(tab === 'overview').toString()"
+            :tabindex="tab === 'overview' ? 0 : -1"
             class="pb-3 text-sm font-medium whitespace-nowrap border-b-2 transition-colors duration-200 cursor-pointer"
             :class="tab === 'overview' ? 'text-white border-indigo-500' : 'text-gray-400 border-transparent hover:text-white'">
       {% trans "Overview" %}
     </button>
 
-    {% if media.cast %}
-      <button @click="tab = 'cast'"
+    {% if show_seasons and season_cards %}
+      <button type="button"
+              role="tab"
+              id="detail-tab-seasons"
+              @click="tab = 'seasons'"
+              :aria-selected="(tab === 'seasons').toString()"
+              :aria-pressed="(tab === 'seasons').toString()"
+              :tabindex="tab === 'seasons' ? 0 : -1"
               class="pb-3 text-sm font-medium whitespace-nowrap border-b-2 transition-colors duration-200 cursor-pointer"
-              :class="tab === 'cast' ? 'text-white border-indigo-500' : 'text-gray-400 border-transparent hover:text-white'">
-        {% trans "Cast" %}
+              :class="tab === 'seasons' ? 'text-white border-indigo-500' : 'text-gray-400 border-transparent hover:text-white'">
+        {% trans "Seasons" %}
       </button>
-    {% endif %}
-
-    {% if media.related %}
-      {% for name, related_items in media.related.items %}
-        {% if related_items %}
-          <button @click="tab = 'related-{{ forloop.counter }}'"
-                  class="pb-3 text-sm font-medium whitespace-nowrap border-b-2 transition-colors duration-200 cursor-pointer"
-                  :class="tab === 'related-{{ forloop.counter }}' ? 'text-white border-indigo-500' : 'text-gray-400 border-transparent hover:text-white'">
-            {{ name|related_section_label }}
-          </button>
-        {% endif %}
-      {% endfor %}
-    {% endif %}
-
-    {% if user_medias|length > 1 %}
-      <button @click="tab = 'repeats'"
-              class="pb-3 text-sm font-medium whitespace-nowrap border-b-2 transition-colors duration-200 cursor-pointer"
-              :class="tab === 'repeats' ? 'text-white border-indigo-500' : 'text-gray-400 border-transparent hover:text-white'">
-        {% trans "Repeats" %}
-      </button>
-    {% endif %}
-
-    {% if media.episodes %}
-      <button @click="tab = 'episodes'"
+    {% elif shared_episodes or media.episodes or capabilities.has_episode_status_filter %}
+      <button type="button"
+              role="tab"
+              id="detail-tab-episodes"
+              @click="tab = 'episodes'"
+              :aria-selected="(tab === 'episodes').toString()"
+              :aria-pressed="(tab === 'episodes').toString()"
+              :tabindex="tab === 'episodes' ? 0 : -1"
               class="pb-3 text-sm font-medium whitespace-nowrap border-b-2 transition-colors duration-200 cursor-pointer"
               :class="tab === 'episodes' ? 'text-white border-indigo-500' : 'text-gray-400 border-transparent hover:text-white'">
         {% trans "Episodes" %}
       </button>
     {% endif %}
 
-    {% if media_type == MediaTypes.MOVIE.value or media_type == MediaTypes.TV.value %}
+    {% if capabilities.has_cast and media.cast %}
+      <button type="button"
+              role="tab"
+              id="detail-tab-cast"
+              @click="tab = 'cast'"
+              :aria-selected="(tab === 'cast').toString()"
+              :aria-pressed="(tab === 'cast').toString()"
+              :tabindex="tab === 'cast' ? 0 : -1"
+              class="pb-3 text-sm font-medium whitespace-nowrap border-b-2 transition-colors duration-200 cursor-pointer"
+              :class="tab === 'cast' ? 'text-white border-indigo-500' : 'text-gray-400 border-transparent hover:text-white'">
+        {% trans "Cast" %}
+      </button>
+    {% endif %}
+
+    {% if capabilities.has_related and media.related %}
+      {% for name, related_items in media.related.items %}
+        {% if related_items %}
+          {% if name == "seasons" and show_seasons and season_cards %}
+          {% else %}
+            <button type="button"
+                    role="tab"
+                    id="detail-tab-related-{{ name }}"
+                    @click="tab = 'related-{{ name }}'"
+                    :aria-selected="(tab === 'related-{{ name }}').toString()"
+                    :aria-pressed="(tab === 'related-{{ name }}').toString()"
+                    :tabindex="tab === 'related-{{ name }}' ? 0 : -1"
+                    class="pb-3 text-sm font-medium whitespace-nowrap border-b-2 transition-colors duration-200 cursor-pointer"
+                    :class="tab === 'related-{{ name }}' ? 'text-white border-indigo-500' : 'text-gray-400 border-transparent hover:text-white'">
+              {{ name|related_section_label }}
+            </button>
+          {% endif %}
+        {% endif %}
+      {% endfor %}
+    {% endif %}
+
+    {% if capabilities.has_repeats and user_medias|length > 1 %}
+      <button type="button"
+              role="tab"
+              id="detail-tab-repeats"
+              @click="tab = 'repeats'"
+              :aria-selected="(tab === 'repeats').toString()"
+              :aria-pressed="(tab === 'repeats').toString()"
+              :tabindex="tab === 'repeats' ? 0 : -1"
+              class="pb-3 text-sm font-medium whitespace-nowrap border-b-2 transition-colors duration-200 cursor-pointer"
+              :class="tab === 'repeats' ? 'text-white border-indigo-500' : 'text-gray-400 border-transparent hover:text-white'">
+        {% trans "Repeats" %}
+      </button>
+    {% endif %}
+
+    {% if capabilities.has_watch_providers %}
       {% if watch_provider_region == "UNSET" or watch_providers %}
-        <button @click="tab = 'streaming'"
+        <button type="button"
+                role="tab"
+                id="detail-tab-streaming"
+                @click="tab = 'streaming'"
+                :aria-selected="(tab === 'streaming').toString()"
+                :aria-pressed="(tab === 'streaming').toString()"
+                :tabindex="tab === 'streaming' ? 0 : -1"
                 class="pb-3 text-sm font-medium whitespace-nowrap border-b-2 transition-colors duration-200 cursor-pointer"
                 :class="tab === 'streaming' ? 'text-white border-indigo-500' : 'text-gray-400 border-transparent hover:text-white'">
           {% trans "Streaming" %}
@@ -56,7 +109,13 @@
     {% endif %}
 
     {% if media.time_to_beat %}
-      <button @click="tab = 'ttb'"
+      <button type="button"
+              role="tab"
+              id="detail-tab-ttb"
+              @click="tab = 'ttb'"
+              :aria-selected="(tab === 'ttb').toString()"
+              :aria-pressed="(tab === 'ttb').toString()"
+              :tabindex="tab === 'ttb' ? 0 : -1"
               class="pb-3 text-sm font-medium whitespace-nowrap border-b-2 transition-colors duration-200 cursor-pointer"
               :class="tab === 'ttb' ? 'text-white border-indigo-500' : 'text-gray-400 border-transparent hover:text-white'">
         {% trans "Time to Beat" %}

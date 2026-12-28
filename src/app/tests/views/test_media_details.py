@@ -423,6 +423,10 @@ class MediaDetailsViewTests(TestCase):
         listed = self.client.get(url + "?seasons_view=list")
         self.assertContains(listed, "tv-season-list")
         self.assertContains(listed, "Season 1")
+        self.assertNotContains(listed, "tv-season-thumb")
+        self.assertContains(default, "tab === 'overview' || tab === 'seasons'")
+        self.assertContains(default, 'class="detail-score-strip" dir="ltr"')
+        self.assertContains(default, 'x-teleport="body"')
 
         newest = self.client.get(url + "?seasons_order=desc&seasons_view=tile")
         newest_titles = [
@@ -500,7 +504,9 @@ class MediaDetailsViewTests(TestCase):
 
         default = self.client.get(url)
         self.assertContains(default, "tv-episode-list")
+        self.assertNotContains(default, "tv-episode-thumb")
         self.assertContains(default, "episodes_view=tile")
+        self.assertContains(default, "tab === 'overview' || tab === 'episodes'")
         self.assertEqual(
             [episode["title"] for episode in default.context["media"]["episodes"]],
             ["Pilot", "Second"],

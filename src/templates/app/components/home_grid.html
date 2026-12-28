@@ -2,9 +2,9 @@
 {% load i18n %}
 
 {% for media in media_list.items %}
-  {% component_id 'track' media.item media.id as track_component_id %}
-  {% component_id 'lists' media.item as lists_component_id %}
-  {% component_id 'history' media.item as history_component_id %}
+  {% unique_component_id 'track' media.item media.id as track_component_id %}
+  {% unique_component_id 'lists' media.item as lists_component_id %}
+  {% unique_component_id 'history' media.item as history_component_id %}
   <div id="home-media-{{ media.item.media_type }}-{{ media.id }}"
        class="bg-[#2a2f35] rounded-lg overflow-hidden shadow-lg transition-all duration-300"
        x-data="{ trackOpen: false, listsOpen: false, historyOpen: false }">
@@ -78,31 +78,40 @@
       </div>
     {% endif %}
 
-    <div x-show="trackOpen"
-         @keydown.escape.window="trackOpen = false"
-         class="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div class="relative z-60 max-h-[90vh] w-152 px-4 md:px-0"
-           @click.outside="trackOpen = false">
-        <div id="{{ track_component_id }}"></div>
+    <template x-teleport="body">
+      <div x-show="trackOpen"
+           x-cloak
+           @keydown.escape.window="trackOpen = false"
+           class="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+        <div class="relative z-60 max-h-[90vh] w-152 px-4 md:px-0"
+             @click.outside="trackOpen = false">
+          <div id="{{ track_component_id }}"></div>
+        </div>
       </div>
-    </div>
+    </template>
 
-    <div x-show="listsOpen"
-         @keydown.escape.window="listsOpen = false"
-         class="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div class="relative z-60 max-h-[90vh] w-96 px-4 md:px-0"
-           @click.outside="listsOpen = false">
-        <div id="{{ lists_component_id }}"></div>
+    <template x-teleport="body">
+      <div x-show="listsOpen"
+           x-cloak
+           @keydown.escape.window="listsOpen = false"
+           class="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+        <div class="relative z-60 max-h-[90vh] w-96 px-4 md:px-0"
+             @click.outside="listsOpen = false">
+          <div id="{{ lists_component_id }}"></div>
+        </div>
       </div>
-    </div>
+    </template>
 
-    <div x-show="historyOpen"
-         @keydown.escape.window="historyOpen = false"
-         class="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div class="relative z-60 max-h-[90vh] w-96 px-4 md:px-0"
-           @click.outside="historyOpen = false">
-        <div id="{{ history_component_id }}"></div>
+    <template x-teleport="body">
+      <div x-show="historyOpen"
+           x-cloak
+           @keydown.escape.window="historyOpen = false"
+           class="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+        <div class="relative z-60 max-h-[90vh] w-96 px-4 md:px-0"
+             @click.outside="historyOpen = false">
+          <div id="{{ history_component_id }}"></div>
+        </div>
       </div>
-    </div>
+    </template>
   </div>
 {% endfor %}

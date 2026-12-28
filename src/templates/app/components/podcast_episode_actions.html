@@ -1,0 +1,58 @@
+{% load i18n %}
+{% trans "Mark completed" as mark_completed_label %}
+{% trans "Mark unplayed" as mark_unplayed_label %}
+{% trans "Settings" as settings_label %}
+<div class="podcast-episode-actions">
+  {% if row.status == completed_status %}
+    <form method="post"
+          action="{% url 'podcast_episode_save' episode_id=row.episode.id %}">
+      {% csrf_token %}
+      <input type="hidden" name="status" value="">
+      <input type="hidden" name="progress_percent" value="0">
+      <input type="hidden"
+             name="start_date"
+             value="{% if row.start_date %}{{ row.start_date|date:'Y-m-d' }}{% endif %}">
+      <input type="hidden"
+             name="end_date"
+             value="{% if row.end_date %}{{ row.end_date|date:'Y-m-d' }}{% endif %}">
+      <input type="hidden"
+             name="score"
+             value="{% if row.score is not None %}{{ row.score }}{% endif %}">
+      <input type="hidden" name="notes" value="{{ row.notes }}">
+      {% if row.is_favorite %}
+        <input type="hidden" name="is_favorite" value="on">
+      {% endif %}
+      {% if row.is_downloaded %}
+        <input type="hidden" name="is_downloaded" value="on">
+      {% endif %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button type="submit"
+              class="icon-action podcast-episode-complete is-complete"
+              title="{{ mark_unplayed_label }}"
+              aria-label="{{ mark_unplayed_label }}"
+              aria-pressed="true">
+        {% include "app/icons/eye.svg" with classes="w-4 h-4" %}
+      </button>
+    </form>
+  {% else %}
+    <form method="post"
+          action="{% url 'podcast_episode_save' episode_id=row.episode.id %}">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="complete">
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button type="submit"
+              class="icon-action podcast-episode-complete"
+              title="{{ mark_completed_label }}"
+              aria-label="{{ mark_completed_label }}"
+              aria-pressed="false">
+        {% include "app/icons/eye-closed.svg" with classes="w-4 h-4" %}
+      </button>
+    </form>
+  {% endif %}
+  <a href="{{ row.url }}"
+     class="icon-action podcast-episode-settings"
+     title="{{ settings_label }}"
+     aria-label="{{ settings_label }}">
+    {% include "app/icons/settings.svg" with classes="w-4 h-4" %}
+  </a>
+</div>

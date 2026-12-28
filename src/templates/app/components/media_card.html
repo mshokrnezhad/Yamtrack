@@ -1,14 +1,27 @@
 {% load app_tags %}
 {% load i18n %}
 
+{% unique_component_id 'track' item media.id as track_component_id %}
+{% unique_component_id 'lists' item as lists_component_id %}
+{% unique_component_id 'history' item as history_component_id %}
 <div class="{% if secondary_color %}bg-[#39404b]{% else %}bg-[#2a2f35]{% endif %} rounded-lg overflow-hidden shadow-lg relative {% if active %}ring-[1.5px] ring-slate-400{% endif %}"
      x-data="{ trackOpen: false, listsOpen: false, historyOpen: false }">
   <div class="relative">
     <a href="{{ item|media_url }}">
-      <img alt="{{ title }}"
-           class="lazyload w-full {% if from_grid %}aspect-2/3{% else %}h-48{% endif %} bg-[#3e454d] {% if item.image != IMG_NONE %}object-cover{% endif %}"
-           data-src="{{ item.image }}"
-           src="{{ IMG_NONE }}">
+      {% if item.media_type == MediaTypes.PODCAST.value %}
+        <div class="podcast-poster-frame {% if from_grid %}aspect-2/3{% else %}h-48{% endif %}"
+             data-dominant-from-image>
+          <img alt="{{ title }}"
+               class="lazyload podcast-poster-contain bg-[#3e454d]"
+               data-src="{{ item.image }}"
+               src="{{ IMG_NONE }}">
+        </div>
+      {% else %}
+        <img alt="{{ title }}"
+             class="lazyload w-full {% if from_grid %}aspect-2/3{% else %}h-48{% endif %} bg-[#3e454d] {% if item.image != IMG_NONE %}object-cover{% endif %}"
+             data-src="{{ item.image }}"
+             src="{{ IMG_NONE }}">
+      {% endif %}
     </a>
     {% with user=target_user|default:user %}
       {% if media.status or media.score|show_media_score:user %}
@@ -69,9 +82,11 @@
       <div class="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 hover-tap:opacity-100{% if user.clickable_media_cards %} pointer-coarse:hidden{% endif %}">
         <a href="{{ item|media_url }}" class="absolute inset-0"></a>
         {% if request.user == user %}
-          <div class="relative flex items-center justify-center space-x-2.5">
+          <div class="media-card-hover-actions relative flex items-center justify-center">
             {% if item.media_type == MediaTypes.EPISODE.value %}
               <button @click="trackOpen = true"
+                      title="{% trans 'Track Episode' %}"
+                      aria-label="{% trans 'Track Episode' %}"
                       class="p-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-full hover:scale-110 hover:shadow-[0_0_15px_rgba(99,102,241,0.5)] transition-all duration-200 cursor-pointer">
                 {% if media %}
                   {% include "app/icons/eye.svg" with classes="w-4 h-4" %}
@@ -83,9 +98,10 @@
               {# Track Button #}
               <button class="p-2.5 bg-indigo-600 text-white rounded-full hover:bg-indigo-500 hover:scale-110 hover:shadow-[0_0_15px_rgba(99,102,241,0.5)] transition-all duration-200 cursor-pointer"
                       title="{% trans 'Add to tracker' %}"
+                      aria-label="{% trans 'Add to tracker' %}"
                       hx-get="{% media_view_url 'track_modal' item %}"
                       hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}", "instance_id": "{{ media.id }}"}'
-                      hx-target="#{% component_id 'track' item media.id %}"
+                      hx-target="#{{ track_component_id }}"
                       hx-trigger="click once"
                       @click="trackOpen = true">{% include "app/icons/edit.svg" with classes="w-4 h-4" %}</button>
             {% endif %}
@@ -93,18 +109,20 @@
             {# Lists Button #}
             <button class="p-2.5 bg-emerald-600 text-white rounded-full hover:bg-emerald-500 hover:scale-110 hover:shadow-[0_0_15px_rgba(16,185,129,0.5)] transition-all duration-200 cursor-pointer"
                     title="{% trans 'Add to custom lists' %}"
+                    aria-label="{% trans 'Add to custom lists' %}"
                     hx-get="{% media_view_url 'lists_modal' item %}"
                     hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'
-                    hx-target="#{% component_id 'lists' item %}"
+                    hx-target="#{{ lists_component_id }}"
                     hx-trigger="click once"
                     @click="listsOpen = true">{% include "app/icons/list-add.svg" with classes="w-4 h-4" %}</button>
 
             {# History Button #}
             <button class="p-2.5 bg-amber-600 text-white rounded-full hover:bg-amber-500 hover:scale-110 hover:shadow-[0_0_15px_rgba(245,158,11,0.5)] transition-all duration-200 cursor-pointer"
                     title="{% trans 'View your activity history' %}"
+                    aria-label="{% trans 'View your activity history' %}"
                     hx-get="{% media_view_url 'history_modal' item %}"
                     hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'
-                    hx-target="#{% component_id 'history' item %}"
+                    hx-target="#{{ history_component_id }}"
                     hx-trigger="click once"
                     @click="historyOpen = true">{% include "app/icons/history.svg" with classes="w-4 h-4" %}</button>
           </div>
@@ -131,35 +149,44 @@
     {% include "app/components/fill_track_episode.html" with request=request media=item episode=item episode_title=title csrf_token=csrf_token TRACK_TIME=TRACK_TIME only %}
   {% else %}
     {# Track Modal #}
-    <div x-show="trackOpen"
-         @keydown.escape.window="trackOpen = false"
-         class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-      <div class="w-152 max-h-[90vh] px-4 md:px-0 relative z-60"
-           @click.outside="trackOpen = false">
-        <div id="{% component_id 'track' item media.id %}"></div>
+    <template x-teleport="body">
+      <div x-show="trackOpen"
+           x-cloak
+           @keydown.escape.window="trackOpen = false"
+           class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        <div class="w-152 max-h-[90vh] px-4 md:px-0 relative z-60"
+             @click.outside="trackOpen = false">
+          <div id="{{ track_component_id }}"></div>
+        </div>
       </div>
-    </div>
+    </template>
   {% endif %}
 
   {# Lists Modal #}
-  <div x-show="listsOpen"
-       @keydown.escape.window="listsOpen = false"
-       class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-    <div class="w-96 max-h-[90vh] px-4 md:px-0 relative z-60"
-         @click.outside="listsOpen = false">
-      <div id="{% component_id 'lists' item %}"></div>
+  <template x-teleport="body">
+    <div x-show="listsOpen"
+         x-cloak
+         @keydown.escape.window="listsOpen = false"
+         class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+      <div class="w-96 max-h-[90vh] px-4 md:px-0 relative z-60"
+           @click.outside="listsOpen = false">
+        <div id="{{ lists_component_id }}"></div>
+      </div>
     </div>
-  </div>
+  </template>
 
   {# History Modal #}
-  <div x-show="historyOpen"
-       @keydown.escape.window="historyOpen = false"
-       class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-    <div class="w-96 max-h-[90vh] px-4 md:px-0 relative z-60"
-         @click.outside="historyOpen = false">
-      <div id="{% component_id 'history' item %}"></div>
+  <template x-teleport="body">
+    <div x-show="historyOpen"
+         x-cloak
+         @keydown.escape.window="historyOpen = false"
+         class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+      <div class="w-96 max-h-[90vh] px-4 md:px-0 relative z-60"
+           @click.outside="historyOpen = false">
+        <div id="{{ history_component_id }}"></div>
+      </div>
     </div>
-  </div>
+  </template>
   {% with user=target_user|default:user %}
     {% include "app/components/progress_bar.html" with media=media user=user only %}
   {% endwith %}

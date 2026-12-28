@@ -11,9 +11,13 @@
       {% if row.kind == "podcast" %}
         <article class="podcast-episode podcast-episode-tile min-w-0">
           <a href="{{ row.url }}" class="podcast-episode-main">
-            <img alt="{{ row.title }}"
-                 class="podcast-poster aspect-2/3 object-cover"
-                 src="{{ row.image }}">
+            <div class="podcast-poster-frame episode-tile-poster aspect-2/3"
+                 data-dominant-from-image
+                 style="background-color: {{ row.dominant_color|default:'#242830' }}">
+              <img alt="{{ row.title }}"
+                   class="podcast-poster-contain episode-tile-still"
+                   src="{{ row.image }}">
+            </div>
             <div class="min-w-0">
               <h3 class="font-semibold break-words" dir="{{ row.title|text_dir }}">{{ row.title }}</h3>
               <p class="podcast-episode-meta">
@@ -26,18 +30,7 @@
               {% include "app/components/podcast_episode_status.html" %}
             </div>
           </a>
-          <div class="podcast-episode-actions">
-            {% if row.status != completed_status %}
-              <form method="post"
-                    action="{% url 'podcast_episode_save' episode_id=row.episode.id %}">
-                {% csrf_token %}
-                <input type="hidden" name="action" value="complete">
-                <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                <button type="submit" class="podcast-refresh">{% trans "Mark completed" %}</button>
-              </form>
-            {% endif %}
-            <a href="{{ row.url }}" class="podcast-filter">{% trans "Settings" %}</a>
-          </div>
+          {% include "app/components/podcast_episode_actions.html" %}
         </article>
       {% else %}
         {% with episode=row.episode %}
@@ -108,31 +101,12 @@
               {% include "app/components/podcast_episode_status.html" %}
             </div>
           </a>
-          <div class="podcast-episode-actions">
-            {% if row.status != completed_status %}
-              <form method="post"
-                    action="{% url 'podcast_episode_save' episode_id=row.episode.id %}">
-                {% csrf_token %}
-                <input type="hidden" name="action" value="complete">
-                <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                <button type="submit" class="podcast-refresh">{% trans "Mark completed" %}</button>
-              </form>
-            {% endif %}
-            <a href="{{ row.url }}" class="podcast-filter">{% trans "Settings" %}</a>
-          </div>
+          {% include "app/components/podcast_episode_actions.html" %}
         </article>
       {% else %}
         {% with episode=row.episode %}
           <article class="tv-episode-row bg-[#2a2f35] rounded-lg overflow-hidden shadow-lg"
                    x-data="{ obfuscated: {% if user.obfuscate_unseen_episodes and not episode.history %} true {% else %} false {% endif %} , hasImage: {% if episode.image and episode.image != IMG_NONE %} true {% else %} false {% endif %} }">
-            <a href="{{ row.url }}" class="tv-episode-thumb-link shrink-0">
-              <img src="{{ IMG_NONE }}"
-                   alt="E{{ episode.episode_number }}"
-                   data-src="{{ episode.image }}"
-                   class="lazyload tv-episode-thumb shrink-0 {% if episode.image and episode.image != IMG_NONE %}object-cover{% endif %} {% if user.obfuscate_unseen_episodes and not episode.history and episode.image != IMG_NONE %}blur cursor-pointer{% else %}cursor-default{% endif %}"
-                   :class="{ 'blur': obfuscated && hasImage, 'cursor-pointer': obfuscated && hasImage, 'cursor-default': !obfuscated || !hasImage }"
-                   @click="obfuscated = false">
-            </a>
             <div class="tv-episode-row-body min-w-0 flex-1 py-2">
               <h3 class="text-base font-semibold line-clamp-1 {% if user.obfuscate_unseen_episodes and not episode.history %}blur cursor-pointer{% else %}cursor-text{% endif %}"
                   dir="{{ episode.title|text_dir }}"

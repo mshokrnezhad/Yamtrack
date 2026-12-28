@@ -713,6 +713,40 @@ ul.bg-\[\#2a2e33\] {
   text-overflow: clip;
 }
 
+.media-card-hover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  max-width: calc(100% - 12px);
+}
+
+.media-card-hover-actions button {
+  width: 2.25rem;
+  height: 2.25rem;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (width < 640px) {
+  .media-card-hover-actions button {
+    width: 2rem;
+    height: 2rem;
+    min-width: 2rem;
+    min-height: 2rem;
+  }
+
+  .media-card-hover-actions svg {
+    width: 0.9rem;
+    height: 0.9rem;
+  }
+}
+
 /* The hover overlay keeps its dark veil, buttons become bordered chips. */
 .hover-tap\:opacity-100.bg-black\/50 button {
   border: 3px solid var(--ink);
@@ -1369,15 +1403,34 @@ ul.bg-\[\#2a2e33\] {
   overflow-wrap: anywhere;
 }
 
+.podcast-poster-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  width: 100%;
+  background: #242830;
+  border: 3px solid var(--ink);
+  box-shadow: var(--shadow-hard);
+}
+
+.podcast-poster-contain,
 .podcast-poster,
 .podcast-detail img.podcast-poster {
   display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: auto;
+  object-fit: contain;
+  object-position: center;
+  background: transparent;
+}
+
+.detail-poster > .podcast-poster-frame {
   width: 100%;
   aspect-ratio: 2 / 3;
-  object-fit: cover;
-  background: var(--card);
-  border: 3px solid var(--ink);
-  box-shadow: var(--shadow-hard);
 }
 
 .podcast-episode,
@@ -1397,12 +1450,8 @@ ul.bg-\[\#2a2e33\] {
 }
 
 .podcast-season-row {
-  grid-template-columns: 64px minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
-}
-
-.podcast-season-row .podcast-poster {
-  width: 64px;
 }
 
 .podcast-season-tile {
@@ -1436,6 +1485,13 @@ ul.bg-\[\#2a2e33\] {
   gap: 12px;
 }
 
+.shared-season-tiles.media-grid,
+.shared-season-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
 .podcast-episode-row {
   display: grid;
   gap: 12px;
@@ -1455,7 +1511,42 @@ ul.bg-\[\#2a2e33\] {
   min-width: 0;
 }
 
-.podcast-episode-actions,
+.icon-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0;
+  border-radius: 999px;
+  flex-shrink: 0;
+  border: 3px solid var(--ink);
+  box-shadow: var(--shadow-sm-hard);
+  color: var(--ink);
+  background: var(--card);
+  text-decoration: none;
+}
+
+.icon-action.is-complete,
+.podcast-episode-complete.is-complete {
+  background: var(--signal);
+}
+
+.podcast-episode-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-start;
+  max-width: 100%;
+}
+
+.podcast-episode-actions form {
+  margin: 0;
+}
+
 .podcast-toolbar,
 .podcast-filters,
 .podcast-view-toggle,
@@ -1721,7 +1812,12 @@ main .episode-list-toolbar h2.episode-list-heading {
 
 @media (width >= 768px) {
   .podcast-tiles {
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .shared-season-tiles.media-grid,
+  .shared-season-tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .podcast-episode-row {
@@ -1761,6 +1857,16 @@ main .episode-list-toolbar h2.episode-list-heading {
 }
 
 /* Shared detail pages: compact mobile hero, chips, and 2-column tiles. */
+.detail-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+}
+
+.detail-section {
+  min-width: 0;
+}
+
 .detail-page,
 .section-list,
 .detail-top,
@@ -1899,9 +2005,13 @@ main .detail-page h1.detail-title,
   text-align: right;
 }
 
-.detail-top.is-rtl .detail-hero-body,
-.detail-top.is-rtl .detail-meta {
+.detail-top.is-rtl .detail-hero-body {
   max-width: 44rem;
+}
+
+.detail-top.is-rtl .detail-meta {
+  max-width: 46rem;
+  width: 100%;
 }
 
 .detail-top.is-rtl .detail-title,
@@ -1927,18 +2037,24 @@ main .detail-page h1.detail-title,
   width: 100%;
 }
 
-.detail-top.is-rtl .detail-scores {
-  justify-content: flex-end;
+.detail-score-strip,
+.detail-scores,
+.public-ratings {
+  direction: ltr;
+  text-align: left;
+  justify-content: flex-start;
+  justify-items: start;
 }
 
-.detail-top.is-rtl .detail-score-strip,
 .detail-top.is-rtl .detail-meta {
   justify-items: stretch;
+  width: 100%;
 }
 
 .detail-hero-body,
 .detail-meta {
   max-width: 46rem;
+  width: 100%;
 }
 
 .detail-poster > img,
@@ -2005,6 +2121,8 @@ main .detail-page h1.detail-title,
   display: grid;
   gap: 8px;
   width: 100%;
+  direction: ltr;
+  text-align: left;
 }
 
 .detail-score-strip:not(:has(.detail-scores, .public-ratings)) {
@@ -2493,10 +2611,16 @@ main .detail-page h1.detail-title,
   }
 
   .detail-top.is-rtl .detail-hero-body,
-  .detail-top.is-rtl .detail-meta,
   .detail-top.is-rtl .detail-actions-row {
     width: 100%;
     max-width: 44rem;
+    justify-self: start;
+  }
+
+  .detail-top.is-rtl .detail-meta,
+  .detail-meta {
+    width: 100%;
+    max-width: 46rem;
     justify-self: start;
   }
 
@@ -2642,16 +2766,12 @@ main .detail-page h1.detail-title,
 @media (width < 640px) {
   .tv-episode-row {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
-      "thumb body"
-      "actions actions";
+      "body"
+      "actions";
     align-items: start;
     gap: 10px 12px;
-  }
-
-  .tv-episode-thumb-link {
-    grid-area: thumb;
   }
 
   .tv-episode-row-body {
@@ -2968,13 +3088,19 @@ main .detail-page h1.detail-title,
 }
 
 @media (width >= 1280px) {
-  .media-grid {
+  .media-grid,
+  .podcast-tiles,
+  .shared-season-tiles.media-grid,
+  .shared-season-tiles {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
 
 @media (width >= 1536px) {
-  .media-grid {
+  .media-grid,
+  .podcast-tiles,
+  .shared-season-tiles.media-grid,
+  .shared-season-tiles {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }

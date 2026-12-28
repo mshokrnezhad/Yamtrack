@@ -636,6 +636,24 @@ def component_id(component_type, media, instance_id=None):
     return component_id
 
 
+@register.simple_tag(takes_context=True)
+def unique_component_id(context, component_type, media, instance_id=None):
+    """Return a page-unique component ID when the same item is rendered twice."""
+    base = component_id(component_type, media, instance_id)
+    request = context.get("request")
+    if request is None:
+        return base
+    counts = getattr(request, "_yamtrack_component_ids", None)
+    if counts is None:
+        counts = {}
+        request._yamtrack_component_ids = counts
+    seen = counts.get(base, 0) + 1
+    counts[base] = seen
+    if seen == 1:
+        return base
+    return f"{base}-{seen}"
+
+
 @register.simple_tag
 def unicode_icon(name):
     """Return the Unicode icon for the media type."""
@@ -740,34 +758,50 @@ def show_media_score(rating, user):
     return rating is not None and (not user.hide_zero_rating or rating > 0)
 
 
-@register.simple_tag
+@register.simple_tag(takes_context=True)
 def media_section_count(
+    context,
     media,
     user_medias,
     watch_providers=None,
     watch_provider_region=None,
 ):
     """Return the number of content sections on the media details page."""
-    count = 0
-    if media.get("cast"):
-        count += 1
+    capabilities = context.get("capabilities") or {}
+    show_seasons = bool(context.get("show_seasons") and context.get("season_cards"))
+    has_episodes = bool(
+        context.get("shared_episodes")
+        or media.get("episodes")
+        or capabilities.get("has_episode_status_filter"),
+    )
     related = media.get("related") or {}
-    count += sum(1 for related_items in related.values() if related_items)
-    if len(user_medias) > 1:
-        count += 1
-    if media.get("episodes"):
-        count += 1
+    related_count = sum(
+        1
+        for name, related_items in related.items()
+        if related_items
+        and capabilities.get("has_related", True)
+        and not (name == "seasons" and show_seasons)
+    )
     has_streaming = (
         watch_provider_region == WATCH_PROVIDER_REGION_UNSET or watch_providers
     )
-    if (
-        media.get("media_type") in (MediaTypes.MOVIE.value, MediaTypes.TV.value)
-        and has_streaming
-    ):
-        count += 1
-    if media.get("time_to_beat"):
-        count += 1
-    return count
+    streaming_tab = bool(has_streaming) and (
+        capabilities.get("has_watch_providers")
+        or (
+            not capabilities
+            and media.get("media_type") in (MediaTypes.MOVIE.value, MediaTypes.TV.value)
+        )
+    )
+    return sum(
+        (
+            show_seasons or has_episodes,
+            bool(capabilities.get("has_cast", True) and media.get("cast")),
+            related_count,
+            bool(capabilities.get("has_repeats", True) and len(user_medias) > 1),
+            streaming_tab,
+            bool(media.get("time_to_beat")),
+        ),
+    )
 
 
 @register.filter

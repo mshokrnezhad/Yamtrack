@@ -98,7 +98,7 @@ class PodcastViewTests(TestCase):
         self.assertNotContains(response, "Pilot")
         self.assertContains(response, "Favorites")
         self.assertContains(response, "aspect-2/3")
-        self.assertContains(response, "object-cover")
+        self.assertContains(response, "podcast-poster-contain")
         season = self.client.get(url + "?season=1")
         self.assertContains(season, "Pilot")
         self.assertContains(season, "Unstarted")
@@ -366,7 +366,15 @@ class PodcastViewTests(TestCase):
         episode_tiles = self.client.get(self.detail_url + "?season=1&view=tile")
         self.assertContains(episode_tiles, "podcast-episode-tile")
         self.assertContains(episode_tiles, "aspect-2/3")
-        self.assertContains(episode_tiles, "object-cover")
+        self.assertContains(episode_tiles, "podcast-poster-contain")
+        self.assertContains(episode_tiles, "podcast-episode-complete")
+        self.assertContains(episode_tiles, "icon-action")
+        self.assertContains(episode_tiles, 'aria-label="Mark completed"')
+        self.assertNotContains(episode_tiles, ">Mark completed<")
+        self.assertContains(episode_tiles, 'aria-label="Settings"')
+        self.assertNotContains(episode_tiles, 'class="podcast-filter">Settings')
+        self.assertContains(episodes, "icon-action")
+        self.assertContains(episodes, 'aria-label="Settings"')
 
     def test_quick_complete_preserves_existing_tracking(self):
         """Mark completed keeps notes, score, dates, favorite, and downloaded."""

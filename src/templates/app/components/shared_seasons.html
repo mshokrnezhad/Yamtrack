@@ -7,9 +7,6 @@
       {% if card.kind == "podcast" %}
         <a href="{{ card.url }}"
            class="podcast-season podcast-season-row tv-season-row bg-[#2a2f35] rounded-lg overflow-hidden shadow-lg">
-          <img alt="{{ card.title }}"
-               class="podcast-poster aspect-2/3 object-cover"
-               src="{{ card.image }}">
           <div class="podcast-season-body min-w-0">
             <h2 class="podcast-season-label font-semibold"
                 dir="{{ card.title|text_dir }}">{{ card.title }}</h2>
@@ -30,12 +27,6 @@
         </a>
       {% else %}
         <article class="tv-season-row bg-[#2a2f35] rounded-lg overflow-hidden shadow-lg">
-          <a href="{{ card.item|media_url }}" class="tv-season-thumb shrink-0">
-            <img alt="{{ card.title }}"
-                 class="lazyload aspect-2/3 object-cover w-16 bg-[#3e454d]"
-                 data-src="{{ card.image }}"
-                 src="{{ IMG_NONE }}">
-          </a>
           <div class="min-w-0 flex-1">
             <a href="{{ card.item|media_url }}"
                class="font-semibold text-white hover:text-indigo-400 line-clamp-2"
@@ -75,13 +66,17 @@
     {% endfor %}
   </div>
 {% else %}
-  <div class="{% if capability_type == 'podcast' %}podcast-tiles podcast-seasons{% endif %} shared-season-tiles grid grid-cols-2 md:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-4">
+  <div class="{% if capability_type == 'podcast' %}podcast-tiles podcast-seasons{% endif %} shared-season-tiles media-grid">
     {% for card in season_cards %}
       {% if card.kind == "podcast" %}
         <a href="{{ card.url }}" class="podcast-season podcast-season-tile">
-          <img alt="{{ card.title }}"
-               class="podcast-poster aspect-2/3 object-cover"
-               src="{{ card.image }}">
+          <div class="podcast-poster-frame episode-tile-poster aspect-2/3"
+               data-dominant-from-image
+               style="background-color: {{ card.dominant_color|default:'#242830' }}">
+            <img alt="{{ card.title }}"
+                 class="podcast-poster-contain episode-tile-still"
+                 src="{{ card.image }}">
+          </div>
           <div class="podcast-season-body min-w-0">
             <h2 class="podcast-season-label" dir="{{ card.title|text_dir }}">{{ card.title }}</h2>
             <p class="podcast-season-counts">
