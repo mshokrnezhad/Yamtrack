@@ -784,11 +784,26 @@ class DashboardRowTests(TestCase):
             css,
         )
         self.assertIn(
+            ".dashboard-toolbar h1 {\n"
+            "  min-width: min-content;\n"
+            "  overflow-wrap: normal;\n"
+            "  word-break: normal;\n"
+            "}",
+            css,
+        )
+        self.assertIn(
             ".dashboard-toolbar {\n"
             "    flex-direction: row;\n"
-            "    flex-wrap: nowrap;\n"
+            "    flex-wrap: wrap;\n"
             "    justify-content: space-between;\n"
             "    align-items: flex-start;\n"
+            "  }",
+            css,
+        )
+        self.assertIn(
+            ".dashboard-toolbar h1 {\n"
+            "    flex: 1 1 min-content;\n"
+            "    min-width: min-content;\n"
             "  }",
             css,
         )

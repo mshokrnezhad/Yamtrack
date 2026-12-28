@@ -2618,7 +2618,9 @@ button.score-pill {
 }
 
 .dashboard-toolbar h1 {
-  min-width: 0;
+  min-width: min-content;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .dashboard-toolbar .list-filters {
@@ -3168,14 +3170,14 @@ button.score-pill {
 
   .dashboard-toolbar {
     flex-direction: row;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: flex-start;
   }
 
   .dashboard-toolbar h1 {
-    flex: 1 1 auto;
-    min-width: 0;
+    flex: 1 1 min-content;
+    min-width: min-content;
   }
 
   .dashboard-toolbar .list-filters {
