@@ -410,11 +410,15 @@ class MediaDetailsViewTests(TestCase):
         self.assertContains(default, "aspect-2/3")
         self.assertContains(default, "episode-list-toolbar")
         default_html = default.content.decode()
-        if "YOUR SCORE" in default_html and "Overview" in default_html:
+        if "Your score" in default_html and "Overview" in default_html:
             self.assertLess(
-                default_html.index("YOUR SCORE"),
+                default_html.index("Your score"),
                 default_html.index("Overview"),
             )
+        self.assertLess(
+            default_html.index('class="detail-title"'),
+            default_html.index('class="detail-score-strip"'),
+        )
         season_titles = [
             row["item"]["season_title"]
             for row in default.context["media"]["related"]["seasons"]

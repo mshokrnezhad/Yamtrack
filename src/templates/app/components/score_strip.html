@@ -1,0 +1,212 @@
+{% load app_tags %}
+{% load i18n %}
+
+{% trans "Your score" as your_score_label %}
+{% trans "Letterboxd" as letterboxd_label %}
+{% trans "Save" as save_label %}
+{% trans "Clear" as clear_label %}
+
+{% if score_strip.show or score_strip.letterboxd.show_action %}
+  <div id="score-strip"
+       class="detail-score-strip" dir="ltr"
+       {% if score_strip.letterboxd.enabled %}
+         x-data="{ letterboxdOpen: false }"
+         @open-letterboxd.window="letterboxdOpen = true"
+       {% endif %}>
+    {% if score_strip.personal %}
+      {% if score_strip.personal.kind == "tracked" %}
+        <div class="score-pill-wrap"
+             x-data="{ showRatingPopup: false, rating: {% if score_strip.personal.value is not None %}{{ score_strip.personal.value }}{% else %}null{% endif %}, hoverRating: null, isHovering: false }">
+          <button type="button"
+                  class="score-pill score-pill-personal"
+                  @click="showRatingPopup = true"
+                  aria-label="{{ your_score_label }}">
+            <span aria-hidden="true">★</span>
+            <span x-text="rating !== null && rating !== '' ? rating : '{{ your_score_label|escapejs }}'">{% if score_strip.personal.display %}{{ score_strip.personal.display }}{% else %}{{ your_score_label }}{% endif %}</span>
+          </button>
+          <template x-teleport="body">
+            <div x-show="showRatingPopup"
+                 x-cloak
+                 class="score-editor-overlay"
+                 @click.self="showRatingPopup = false; isHovering = false"
+                 @keydown.escape.window="showRatingPopup = false; isHovering = false">
+              <div class="score-editor"
+                   dir="ltr"
+                   @mouseenter="isHovering = true"
+                   @mouseleave="isHovering = false; hoverRating = null">
+                <p class="score-editor-title">{{ your_score_label }}</p>
+                <div class="score-editor-stars">
+                  {% with rating_range=10|get_range %}
+                    {% for rating_value in rating_range %}
+                      <button type="button"
+                              @click="rating = {{ rating_value }}; showRatingPopup = false; isHovering = false"
+                              @mouseenter="hoverRating = {{ rating_value }}"
+                              hx-post="{% url 'update_media_score' media_type score_strip.personal.instance_id %}"
+                              hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
+                              hx-vals='{"score": {{ rating_value }} }'
+                              hx-trigger="click"
+                              hx-swap="none"
+                              class="score-editor-star">
+                        <span :class="{ 'is-active': {{ rating_value }} <= (isHovering ? hoverRating : rating) }">★</span>
+                        <span class="score-editor-star-value">{{ rating_value }}</span>
+                      </button>
+                    {% endfor %}
+                  {% endwith %}
+                </div>
+              </div>
+            </div>
+          </template>
+        </div>
+      {% elif score_strip.personal.kind == "untracked" %}
+        <div class="score-pill-wrap" x-data="{ trackOpen: false }">
+          <button type="button"
+                  class="score-pill score-pill-personal"
+                  hx-get="{% media_view_url 'track_modal' media %}"
+                  hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}", "instance_id": "{{ current_instance.id }}"}'
+                  hx-target="#score-track-modal"
+                  hx-trigger="click"
+                  @click="trackOpen = true"
+                  aria-label="{{ your_score_label }}">
+            <span aria-hidden="true">★</span>
+            <span>{{ your_score_label }}</span>
+          </button>
+          <template x-teleport="body">
+            <div x-show="trackOpen"
+                 x-cloak
+                 class="score-editor-overlay"
+                 @keydown.escape.window="trackOpen = false">
+              <div class="score-track-modal"
+                   @click.outside="trackOpen = false"
+                   @click.stop>
+                <div id="score-track-modal"></div>
+              </div>
+            </div>
+          </template>
+        </div>
+      {% elif score_strip.personal.kind == "podcast_episode" %}
+        <div class="score-pill-wrap" x-data="{ episodeScoreOpen: false }">
+          <button type="button"
+                  class="score-pill score-pill-personal"
+                  @click="episodeScoreOpen = true"
+                  aria-label="{{ your_score_label }}">
+            <span aria-hidden="true">★</span>
+            {% if score_strip.personal.display %}
+              <span>{{ score_strip.personal.display }}</span>
+            {% else %}
+              <span>{{ your_score_label }}</span>
+            {% endif %}
+          </button>
+          <template x-teleport="body">
+            <div x-show="episodeScoreOpen"
+                 x-cloak
+                 class="score-editor-overlay"
+                 @click.self="episodeScoreOpen = false"
+                 @keydown.escape.window="episodeScoreOpen = false">
+              <form class="score-editor"
+                    dir="ltr"
+                    method="post"
+                    action="{% url 'podcast_episode_save' episode_id=selected_episode.episode.id %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <input type="hidden" name="status" value="{{ selected_episode.status }}">
+                <input type="hidden" name="progress_percent" value="{{ selected_episode.progress_percent }}">
+                <input type="hidden"
+                       name="start_date"
+                       value="{% if selected_episode.start_date %}{{ selected_episode.start_date|date:'Y-m-d' }}{% endif %}">
+                <input type="hidden"
+                       name="end_date"
+                       value="{% if selected_episode.end_date %}{{ selected_episode.end_date|date:'Y-m-d' }}{% endif %}">
+                <input type="hidden" name="notes" value="{{ selected_episode.notes }}">
+                {% if selected_episode.is_favorite %}
+                  <input type="hidden" name="is_favorite" value="on">
+                {% endif %}
+                {% if selected_episode.is_downloaded %}
+                  <input type="hidden" name="is_downloaded" value="on">
+                {% endif %}
+                <p class="score-editor-title">{{ your_score_label }}</p>
+                <label class="score-editor-field">
+                  <input type="number"
+                         name="score"
+                         min="0"
+                         max="10"
+                         step="1"
+                         value="{{ selected_episode.score|default_if_none:'' }}"
+                         aria-label="{{ your_score_label }}">
+                </label>
+                <div class="score-editor-actions">
+                  <button type="submit" class="score-editor-save">{{ save_label }}</button>
+                </div>
+              </form>
+            </div>
+          </template>
+        </div>
+      {% elif score_strip.personal.display %}
+        <span class="score-pill score-pill-personal is-readonly">
+          <span aria-hidden="true">★</span>
+          <span>{{ score_strip.personal.display }}</span>
+        </span>
+      {% endif %}
+    {% endif %}
+
+    {% for pill in score_strip.pills %}
+      <span class="score-pill score-pill-external score-pill-{{ pill.key }}">
+        <span class="score-pill-label">{{ pill.label }}</span>
+        <span class="score-pill-value">{{ pill.display }}</span>
+      </span>
+    {% endfor %}
+
+    {% if score_strip.letterboxd.show_pill %}
+      {% if score_strip.letterboxd.editable %}
+        <button type="button"
+                class="score-pill score-pill-external score-pill-letterboxd"
+                @click="letterboxdOpen = true">
+          <span class="score-pill-label">{{ letterboxd_label }}</span>
+          <span class="score-pill-value">{{ score_strip.letterboxd.display }}</span>
+        </button>
+      {% else %}
+        <span class="score-pill score-pill-external score-pill-letterboxd">
+          <span class="score-pill-label">{{ letterboxd_label }}</span>
+          <span class="score-pill-value">{{ score_strip.letterboxd.display }}</span>
+        </span>
+      {% endif %}
+    {% endif %}
+
+    {% if score_strip.letterboxd.editable %}
+      <template x-teleport="body">
+        <div x-show="letterboxdOpen"
+             x-cloak
+             class="score-editor-overlay"
+             @click.self="letterboxdOpen = false"
+             @keydown.escape.window="letterboxdOpen = false">
+          <form id="letterboxd-editor"
+                class="score-editor"
+                dir="ltr"
+                hx-post="{% url 'update_letterboxd_rating' score_strip.letterboxd.source score_strip.letterboxd.media_type score_strip.letterboxd.media_id %}"
+                hx-swap="none">
+            {% csrf_token %}
+            <p class="score-editor-title">{{ letterboxd_label }}</p>
+            <label class="score-editor-field">
+              <input id="letterboxd-score"
+                     type="number"
+                     name="letterboxd"
+                     min="0"
+                     max="5"
+                     step="0.1"
+                     value="{{ score_strip.letterboxd.value }}"
+                     aria-label="{% trans 'Letterboxd score' %}">
+              <span>/5</span>
+            </label>
+            <div class="score-editor-actions">
+              <button type="button"
+                      class="score-editor-clear"
+                      hx-post="{% url 'update_letterboxd_rating' score_strip.letterboxd.source score_strip.letterboxd.media_type score_strip.letterboxd.media_id %}"
+                      hx-vals='{"letterboxd": ""}'
+                      hx-swap="none">{{ clear_label }}</button>
+              <button type="submit" class="score-editor-save">{{ save_label }}</button>
+            </div>
+          </form>
+        </div>
+      </template>
+    {% endif %}
+  </div>
+{% endif %}

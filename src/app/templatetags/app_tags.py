@@ -9,7 +9,7 @@ from django.utils.html import format_html
 from django.utils.translation import pgettext
 from unidecode import unidecode
 
-from app import config, dashboard, helpers
+from app import config, dashboard, helpers, score_strip
 from app.models import MediaTypes, Sources, Status
 from app.ratings import format_public_value
 from users.models import WATCH_PROVIDER_REGION_UNSET
@@ -34,6 +34,16 @@ def get_static_file_mtime(file_path):
 def absolute_app_url(context, path):
     """Return an absolute app URL for links copied into external services."""
     return helpers.build_absolute_app_url(context.get("request"), path)
+
+
+@register.inclusion_tag("app/components/score_strip.html", takes_context=True)
+def render_score_strip(context):
+    """Render the shared compact score strip for every detail page."""
+    built = score_strip.build(context)
+    built["request"] = context.get("request")
+    built["csrf_token"] = context.get("csrf_token")
+    built["user"] = context.get("user")
+    return built
 
 
 @register.filter

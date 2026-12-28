@@ -119,6 +119,18 @@
         </div>
       </div>
 
+      {% if capabilities.has_letterboxd and not request.user.is_demo %}
+        <button type="button"
+                class="letterboxd-action w-full flex items-center gap-x-3 px-4 py-3 text-sm text-gray-200 hover:bg-[#343a40] transition-colors duration-200 cursor-pointer"
+                title="{% trans 'Letterboxd score' %}"
+                onclick="window.dispatchEvent(new CustomEvent('open-letterboxd'))">
+          <span class="flex items-center justify-center w-8 h-8 rounded-md bg-emerald-600/15 text-emerald-400 shrink-0">
+            ★
+          </span>
+          <span class="font-medium">{% trans "Letterboxd" %}</span>
+        </button>
+      {% endif %}
+
       {% if capabilities.has_metadata_sync %}
         <button type="button"
                 title="{% trans 'Sync metadata with provider' %}"

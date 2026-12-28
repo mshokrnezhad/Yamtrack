@@ -17,6 +17,8 @@ _ITEM_DEFAULTS = {
     "has_castbox_links": False,
     "has_metadata_sync": True,
     "has_public_ratings": False,
+    "has_personal_score": True,
+    "has_letterboxd": False,
     "has_cast": False,
     "has_related": True,
     "has_repeats": True,
@@ -50,6 +52,7 @@ def _caps(**overrides):
 VIEW_CAPABILITIES = {
     MediaTypes.MOVIE.value: _caps(
         has_public_ratings=True,
+        has_letterboxd=True,
         has_cast=True,
         has_watch_providers=True,
         has_year_filter=True,
@@ -61,6 +64,7 @@ VIEW_CAPABILITIES = {
         has_episodes=True,
         default_child_order="asc",
         has_public_ratings=True,
+        has_letterboxd=True,
         has_cast=True,
         has_watch_providers=True,
         has_obfuscate_unseen=True,
@@ -86,6 +90,7 @@ VIEW_CAPABILITIES = {
         default_episode_view="list",
     ),
     MediaTypes.EPISODE.value: _caps(
+        has_personal_score=False,
         has_cast=True,
         has_related=False,
         has_repeats=True,
@@ -99,6 +104,7 @@ VIEW_CAPABILITIES = {
     ),
     MediaTypes.ANIME.value: _caps(
         has_public_ratings=True,
+        has_letterboxd=True,
         has_cast=True,
     ),
     MediaTypes.MANGA.value: _caps(),

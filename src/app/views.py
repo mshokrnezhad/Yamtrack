@@ -889,19 +889,9 @@ def update_letterboxd_rating(request, source, media_type, media_id):
         return HttpResponseBadRequest(_("Could not save the Letterboxd score."))
 
     ratings.schedule_refresh(item)
-    return render(
-        request,
-        "app/components/public_ratings.html",
-        {
-            "public_ratings": ratings.build_display(
-                item,
-                request.user,
-                source=source,
-                media_type=media_type,
-                media_id=media_id,
-            ),
-        },
-    )
+    response = HttpResponse(status=204)
+    response["HX-Refresh"] = "true"
+    return response
 
 
 @require_POST

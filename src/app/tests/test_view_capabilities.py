@@ -30,6 +30,8 @@ class ViewCapabilityConfigTests(SimpleTestCase):
             "has_castbox_links",
             "has_metadata_sync",
             "has_public_ratings",
+            "has_personal_score",
+            "has_letterboxd",
             "has_cast",
             "has_related",
             "has_repeats",
@@ -109,6 +111,7 @@ class ViewCapabilityConfigTests(SimpleTestCase):
             "components/shared_episodes.html",
             "components/episode_actions.html",
             "components/detail_poster.html",
+            "components/score_strip.html",
         ):
             self.assertTrue((template_root / name).exists(), name)
 

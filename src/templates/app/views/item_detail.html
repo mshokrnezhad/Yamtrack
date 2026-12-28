@@ -39,6 +39,8 @@
           <h1 class="detail-title" dir="{{ media.title|text_dir }}">{{ media.title }}</h1>
         {% endif %}
 
+        {% render_score_strip %}
+
         {% include "app/components/personal_status.html" %}
 
         <div class="detail-genres">
@@ -82,12 +84,6 @@
       </div>
 
       <div class="detail-meta">
-        <div class="detail-score-strip" dir="ltr">
-          {% include "app/components/detail_scores.html" %}
-          {% if capabilities.has_public_ratings %}
-            {% include "app/components/public_ratings.html" %}
-          {% endif %}
-        </div>
         {% include "app/components/media_section_tabs.html" with extra_classes="max-md:hidden" %}
       </div>
     </div>

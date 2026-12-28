@@ -575,27 +575,41 @@ class LetterboxdViewTests(TestCase):
             {"letterboxd": value},
         )
 
+    def _detail_url(self):
+        return reverse(
+            "media_details",
+            kwargs={
+                "source": Sources.TMDB.value,
+                "media_type": MediaTypes.MOVIE.value,
+                "media_id": "238",
+                "title": "test-movie",
+            },
+        )
+
     @override_settings(OMDB_API_KEY="")
     def test_zero_is_stored_and_blank_clears_the_score(self):
-        """0 is a real score. An empty field is missing and renders as a dash."""
+        """0 is a real score. An empty field hides the Letterboxd pill."""
         response = self._post("0")
         rating = ItemRating.objects.get(item__media_id="238")
 
-        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.status_code, 204)
         self.assertEqual(rating.letterboxd_value, Decimal("0.0"))
         self.assertEqual(rating.letterboxd_normalized, Decimal("0.0"))
-        self.assertContains(response, 'text-white">0')
+        detail = self.client.get(self._detail_url())
+        self.assertContains(detail, "Letterboxd")
+        self.assertContains(detail, "0/5")
 
         response = self._post("")
         rating.refresh_from_db()
 
         self.assertIsNone(rating.letterboxd_value)
         self.assertIsNone(rating.letterboxd_normalized)
-        self.assertContains(response, 'text-gray-400">\u2013')
+        detail = self.client.get(self._detail_url())
+        self.assertNotContains(detail, "score-pill-letterboxd")
 
     @override_settings(OMDB_API_KEY="")
     def test_detail_page_shows_a_dash_when_unrated(self):
-        """The detail page shows the breakdown without inventing a zero."""
+        """Missing public sources stay hidden, and Letterboxd stays editable."""
         response = self.client.get(
             reverse(
                 "media_details",
@@ -609,9 +623,11 @@ class LetterboxdViewTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "PUBLIC SCORE")
-        self.assertContains(response, "\u2013")
-        self.assertContains(response, 'placeholder="\u2013"')
+        self.assertContains(response, "Your score")
+        self.assertContains(response, "letterboxd-action")
+        self.assertNotContains(response, "PUBLIC SCORE")
+        self.assertNotContains(response, "score-pill-letterboxd")
+        self.assertNotContains(response, "score-pill-imdb")
 
     @override_settings(OMDB_API_KEY="")
     def test_low_votes_stay_on_the_page_and_out_of_the_aggregate(self):
@@ -647,9 +663,9 @@ class LetterboxdViewTests(TestCase):
         )
 
         self.assertContains(response, "9/10")
-        self.assertContains(response, "low votes")
-        self.assertEqual(response.content.decode().count("low votes"), 1)
-        self.assertContains(response, 'text-white">50')
+        self.assertNotContains(response, "low votes")
+        self.assertContains(response, "Public")
+        self.assertContains(response, "50")
 
     def test_demo_user_cannot_edit_the_shared_score(self):
         """The public demo account cannot change a shared Letterboxd score."""
