@@ -27,7 +27,7 @@
   <div class="personal-status personal-status-count" id="personal-status">
     <span class="personal-status-progress">{{ season_progress.completed }} / {{ season_progress.total }}</span>
   </div>
-{% elif current_instance and media.media_type != MediaTypes.MOVIE.value %}
+{% elif current_instance and capabilities.has_progress %}
   {% if current_instance.progress or current_instance.max_progress %}
     <div class="personal-status personal-status-count" id="personal-status">
       <span class="personal-status-progress">

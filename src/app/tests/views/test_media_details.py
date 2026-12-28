@@ -421,7 +421,7 @@ class MediaDetailsViewTests(TestCase):
         self.assertEqual(season_titles, ["Season 1", "Season 2"])
 
         listed = self.client.get(url + "?seasons_view=list")
-        self.assertContains(listed, "tv-season-list")
+        self.assertContains(listed, "shared-season-list")
         self.assertContains(listed, "Season 1")
         self.assertNotContains(listed, "tv-season-thumb")
         self.assertContains(default, "tab === 'overview' || tab === 'seasons'")
@@ -503,7 +503,10 @@ class MediaDetailsViewTests(TestCase):
         )
 
         default = self.client.get(url)
-        self.assertContains(default, "tv-episode-list")
+        self.assertContains(default, "shared-episode-list")
+        self.assertContains(default, "episode-row")
+        self.assertContains(default, "icon-action")
+        self.assertContains(default, "episode-actions")
         self.assertNotContains(default, "tv-episode-thumb")
         self.assertContains(default, "episodes_view=tile")
         self.assertContains(default, "tab === 'overview' || tab === 'episodes'")
@@ -521,7 +524,9 @@ class MediaDetailsViewTests(TestCase):
         self.assertContains(newest, "episodes_view=list")
 
         tiles = self.client.get(url + "?episodes_view=tile")
-        self.assertContains(tiles, "tv-episode-tiles")
+        self.assertContains(tiles, "shared-episode-tiles")
+        self.assertContains(tiles, "episode-tile")
+        self.assertContains(tiles, "icon-action")
         self.assertContains(tiles, "episode-tile-poster")
         self.assertContains(tiles, "aspect-2/3")
         self.assertContains(tiles, "episode-tile-still")

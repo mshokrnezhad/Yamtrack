@@ -238,10 +238,10 @@
               <th class="p-2 pe-8 w-2/5">{% trans "Title" %}</th>
               <th class="p-2 text-center">{% trans "My rating" %}</th>
               <th class="p-2 text-center">{% trans "Public score" %}</th>
-              {% if media_type != MediaTypes.MOVIE.value %}
+              {% if capabilities.has_progress %}
                 <th class="p-2 text-center">{% trans "Progress" %}</th>
               {% endif %}
-              {% if media_type == MediaTypes.TV.value %}
+              {% if capabilities.has_last_watched %}
                 <th class="p-2 text-center">{% trans "Last Watched" %}</th>
               {% endif %}
               <th class="p-2 text-center">{% trans "Status" %}</th>

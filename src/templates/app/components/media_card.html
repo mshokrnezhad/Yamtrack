@@ -9,10 +9,11 @@
   <div class="relative">
     <a href="{{ item|media_url }}">
       {% if item.media_type == MediaTypes.PODCAST.value %}
-        <div class="podcast-poster-frame {% if from_grid %}aspect-2/3{% else %}h-48{% endif %}"
-             data-dominant-from-image>
+        <div class="episode-tile-poster podcast-poster-frame {% if from_grid %}aspect-2/3{% else %}h-48{% endif %}"
+             data-dominant-from-image
+             style="background-color: #242830">
           <img alt="{{ title }}"
-               class="lazyload podcast-poster-contain bg-[#3e454d]"
+               class="lazyload episode-tile-still podcast-poster-contain object-contain bg-[#3e454d]"
                data-src="{{ item.image }}"
                src="{{ IMG_NONE }}">
         </div>

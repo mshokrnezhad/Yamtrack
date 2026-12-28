@@ -716,9 +716,14 @@ def season_details(request, source, media_id, title, season_number):
             media_id,
             season_metadata.get("title") or title,
         ),
+        "parent_title": season_metadata.get("title") or title,
+        "season_param": str(season_number),
     }
     if season_metadata.get("season_number") is None:
         season_metadata["season_number"] = season_number
+    related = tv_with_seasons_metadata.get("related") or {}
+    related_seasons = related.get("seasons") or []
+    context["season_cards"] = shared_views.normalize_tv_season_cards(related_seasons)
     context.update(
         shared_views.tv_season_episode_context(
             request,
@@ -803,6 +808,13 @@ def episode_details(request, source, media_id, title, season_number, episode_num
         "capabilities": get_capabilities(MediaTypes.EPISODE.value),
         "capability_type": MediaTypes.EPISODE.value,
         "selected_episode": None,
+        "episode_action_row": shared_views.normalize_tv_episodes(
+            [episode],
+            source,
+            media_id,
+            show_title,
+            season_number,
+        )[0],
         "back_url": shared_views.tv_season_url(
             source,
             media_id,

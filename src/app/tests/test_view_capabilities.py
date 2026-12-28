@@ -38,6 +38,14 @@ class ViewCapabilityConfigTests(SimpleTestCase):
             "has_inline_tracking_form",
             "has_favorite_downloaded_flags",
             "has_year_filter",
+            "has_progress",
+            "has_last_watched",
+            "has_episode_track_modal",
+            "has_episode_complete",
+            "has_episode_lists",
+            "has_episode_history",
+            "has_episode_settings",
+            "poster_mode",
             "episode_tile_mode",
         }
         for media_type in MediaTypes.values:
@@ -99,6 +107,8 @@ class ViewCapabilityConfigTests(SimpleTestCase):
             "views/item_detail.html",
             "components/shared_seasons.html",
             "components/shared_episodes.html",
+            "components/episode_actions.html",
+            "components/detail_poster.html",
         ):
             self.assertTrue((template_root / name).exists(), name)
 

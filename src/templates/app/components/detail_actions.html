@@ -1,9 +1,9 @@
 {% load app_tags %}
 {% load i18n %}
 
-{% if media.media_type == MediaTypes.EPISODE.value and episode %}
-  <div class="detail-actions tv-episode-actions">
-    {% include "app/components/tv_episode_actions.html" with episode=episode media=season_media %}
+{% if capabilities.has_episode_track_modal and episode_action_row %}
+  <div class="detail-actions episode-actions tv-episode-actions">
+    {% include "app/components/episode_actions.html" with row=episode_action_row media=season_media %}
   </div>
 {% elif not capabilities.has_inline_tracking_form %}
   <div class="detail-actions"

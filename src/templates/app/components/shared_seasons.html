@@ -2,100 +2,137 @@
 {% load i18n %}
 
 {% if view_mode == "list" or seasons_view == "list" %}
-  <div class="{% if capabilities.opens_as == 'work' and capability_type == 'podcast' %}podcast-list{% else %}tv-season-list{% endif %} shared-season-list space-y-3">
+  <div class="shared-season-list season-list space-y-3">
     {% for card in season_cards %}
-      {% if card.kind == "podcast" %}
-        <a href="{{ card.url }}"
-           class="podcast-season podcast-season-row tv-season-row bg-[#2a2f35] rounded-lg overflow-hidden shadow-lg">
-          <div class="podcast-season-body min-w-0">
-            <h2 class="podcast-season-label font-semibold"
-                dir="{{ card.title|text_dir }}">{{ card.title }}</h2>
-            <p class="podcast-season-counts">
-              {% trans "Completed" %} {{ card.completed }}
+      <article class="season-row bg-[#2a2f35] rounded-lg overflow-hidden shadow-lg">
+        <div class="season-row-body min-w-0 flex-1">
+          <a href="{{ card.url }}"
+             class="font-semibold text-white hover:text-indigo-400 line-clamp-2"
+             dir="{{ card.title|text_dir }}">{{ card.title }}</a>
+          <p class="episode-meta podcast-season-counts text-sm text-gray-400 mt-1">
+            {% if card.season_number is not None %}
+              {% trans "Season" %} {{ card.season_number }}
+            {% endif %}
+            {% if card.total %}
+              {% if card.season_number is not None %} · {% endif %}
+              {% blocktrans count count=card.total %}{{ count }} Episode{% plural %}{{ count }} Episodes{% endblocktrans %}
+            {% endif %}
+            {% if card.completed or card.total %}
+              · {{ card.completed }}{% if card.total %}/{{ card.total }}{% endif %}
+            {% endif %}
+            {% if card.in_progress %}
               · {% trans "In progress" %} {{ card.in_progress }}
-              · {% trans "Total" %} {{ card.total }}
-            </p>
-            {% include "app/components/season_progress.html" with completed=card.completed total=card.total %}
-            <p class="podcast-season-dates">
-              {% if card.earliest and card.latest and card.earliest != card.latest %}
-                {{ card.earliest }} – {{ card.latest }}
-              {% elif card.latest %}
-                {{ card.latest }}
-              {% endif %}
-            </p>
-          </div>
-        </a>
-      {% else %}
-        <article class="tv-season-row bg-[#2a2f35] rounded-lg overflow-hidden shadow-lg">
-          <div class="min-w-0 flex-1">
-            <a href="{{ card.item|media_url }}"
-               class="font-semibold text-white hover:text-indigo-400 line-clamp-2"
-               dir="{{ card.title|text_dir }}">{{ card.title }}</a>
-            <p class="text-sm text-gray-400 mt-1">
-              {% if card.season_number is not None %}
-                {% trans "Season" %} {{ card.season_number }}
-              {% endif %}
-              {% if card.max_progress %}
-                · {% blocktrans count count=card.max_progress %}{{ count }} Episode{% plural %}{{ count }} Episodes{% endblocktrans %}
-              {% endif %}
-              {% if card.media.progress or card.media.max_progress %}
-                · {{ card.media.formatted_progress }}{% if card.media.max_progress %}/{{ card.media.max_progress }}{% endif %}
-              {% endif %}
-              {% if card.first_air_date %}
-                · {{ card.first_air_date|iso_date_format:request.user }}
-              {% endif %}
-            </p>
-            {% if card.media %}
-              {% include "app/components/season_progress.html" with completed=card.media.progress total=card.max_progress %}
-            {% else %}
-              {% include "app/components/season_progress.html" with completed=0 total=card.max_progress %}
             {% endif %}
-            {% if card.media.status %}
-              <p class="text-xs text-gray-300 mt-1">
-                {{ card.media.status|media_status_readable }}
-                {% if card.media.score %}
-                  · {{ card.media.formatted_score }}/10
-                {% endif %}
-              </p>
+            {% if card.earliest and card.latest and card.earliest != card.latest %}
+              · {{ card.earliest }} – {{ card.latest }}
+            {% elif card.latest %}
+              · {{ card.latest|iso_date_format:request.user }}
+            {% elif card.first_air_date %}
+              · {{ card.first_air_date|iso_date_format:request.user }}
             {% endif %}
-          </div>
-        </article>
-      {% endif %}
+          </p>
+          {% include "app/components/season_progress.html" with completed=card.completed total=card.total %}
+          {% if card.status %}
+            <p class="text-xs text-gray-300 mt-1">
+              {{ card.status|media_status_readable }}
+              {% if card.score %}
+                · {{ card.score }}/10
+              {% endif %}
+            </p>
+          {% endif %}
+        </div>
+      </article>
     {% empty %}
       <p class="text-gray-400">{% trans "No seasons yet." %}</p>
     {% endfor %}
   </div>
 {% else %}
-  <div class="{% if capability_type == 'podcast' %}podcast-tiles podcast-seasons{% endif %} shared-season-tiles media-grid">
+  <div class="shared-season-tiles season-tiles media-grid">
     {% for card in season_cards %}
-      {% if card.kind == "podcast" %}
-        <a href="{{ card.url }}" class="podcast-season podcast-season-tile">
-          <div class="podcast-poster-frame episode-tile-poster aspect-2/3"
+      <div class="season-tile"
+           {% if card.item %}x-data="{ trackOpen: false, listsOpen: false, historyOpen: false }"{% endif %}>
+        <a href="{{ card.url }}" class="season-tile-link">
+          <div class="episode-tile-poster podcast-poster-frame aspect-2/3"
                data-dominant-from-image
                style="background-color: {{ card.dominant_color|default:'#242830' }}">
             <img alt="{{ card.title }}"
-                 class="podcast-poster-contain episode-tile-still"
+                 class="episode-tile-still podcast-poster-contain object-contain"
                  src="{{ card.image }}">
           </div>
-          <div class="podcast-season-body min-w-0">
-            <h2 class="podcast-season-label" dir="{{ card.title|text_dir }}">{{ card.title }}</h2>
-            <p class="podcast-season-counts">
+          <div class="season-tile-body min-w-0">
+            <h2 class="season-tile-title podcast-season-label" dir="{{ card.title|text_dir }}">{{ card.title }}</h2>
+            <p class="episode-meta podcast-season-counts">
               {% trans "Completed" %} {{ card.completed }}
               · {% trans "Total" %} {{ card.total }}
             </p>
             {% include "app/components/season_progress.html" with completed=card.completed total=card.total %}
           </div>
         </a>
-      {% else %}
-        <div class="tv-season-tile-wrap">
-          {% include "app/components/media_card.html" with item=card.item title=card.title media=card.media from_grid=True %}
-          {% if card.media %}
-            {% include "app/components/season_progress.html" with completed=card.media.progress total=card.max_progress %}
-          {% else %}
-            {% include "app/components/season_progress.html" with completed=0 total=card.max_progress %}
-          {% endif %}
-        </div>
-      {% endif %}
+        {% if card.item and request.user.is_authenticated %}
+          {% unique_component_id 'track' card.item card.media.id as track_component_id %}
+          {% unique_component_id 'lists' card.item as lists_component_id %}
+          {% unique_component_id 'history' card.item as history_component_id %}
+          <div class="episode-actions season-tile-actions">
+            <button class="icon-action"
+                    title="{% trans 'Add to tracker' %}"
+                    aria-label="{% trans 'Add to tracker' %}"
+                    hx-get="{% media_view_url 'track_modal' card.item %}"
+                    hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}", "instance_id": "{{ card.media.id }}"}'
+                    hx-target="#{{ track_component_id }}"
+                    hx-trigger="click once"
+                    @click="trackOpen = true">{% include "app/icons/edit.svg" with classes="w-4 h-4" %}</button>
+            <button class="icon-action"
+                    title="{% trans 'Add to custom lists' %}"
+                    aria-label="{% trans 'Add to custom lists' %}"
+                    hx-get="{% media_view_url 'lists_modal' card.item %}"
+                    hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'
+                    hx-target="#{{ lists_component_id }}"
+                    hx-trigger="click once"
+                    @click="listsOpen = true">{% include "app/icons/list-add.svg" with classes="w-4 h-4" %}</button>
+            <button class="icon-action"
+                    title="{% trans 'View your activity history' %}"
+                    aria-label="{% trans 'View your activity history' %}"
+                    hx-get="{% media_view_url 'history_modal' card.item %}"
+                    hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'
+                    hx-target="#{{ history_component_id }}"
+                    hx-trigger="click once"
+                    @click="historyOpen = true">{% include "app/icons/history.svg" with classes="w-4 h-4" %}</button>
+          </div>
+          <template x-teleport="body">
+            <div x-show="trackOpen"
+                 x-cloak
+                 @keydown.escape.window="trackOpen = false"
+                 class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+              <div class="w-152 max-h-[90vh] px-4 md:px-0 relative z-60"
+                   @click.outside="trackOpen = false">
+                <div id="{{ track_component_id }}"></div>
+              </div>
+            </div>
+          </template>
+          <template x-teleport="body">
+            <div x-show="listsOpen"
+                 x-cloak
+                 @keydown.escape.window="listsOpen = false"
+                 class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+              <div class="w-96 max-h-[90vh] px-4 md:px-0 relative z-60"
+                   @click.outside="listsOpen = false">
+                <div id="{{ lists_component_id }}"></div>
+              </div>
+            </div>
+          </template>
+          <template x-teleport="body">
+            <div x-show="historyOpen"
+                 x-cloak
+                 @keydown.escape.window="historyOpen = false"
+                 class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+              <div class="w-96 max-h-[90vh] px-4 md:px-0 relative z-60"
+                   @click.outside="historyOpen = false">
+                <div id="{{ history_component_id }}"></div>
+              </div>
+            </div>
+          </template>
+        {% endif %}
+      </div>
     {% empty %}
       <p class="text-gray-400">{% trans "No seasons yet." %}</p>
     {% endfor %}

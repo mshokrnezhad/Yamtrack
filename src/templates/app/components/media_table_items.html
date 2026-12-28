@@ -65,12 +65,12 @@
     </td>
 
     {# Progress field #}
-    {% if media_type != MediaTypes.MOVIE.value %}
+    {% if capabilities.has_progress %}
       <td class="p-2 text-center">
         {{ media.formatted_progress }}
         {% if media.max_progress %}/ {{ media.max_progress }}{% endif %}
       </td>
-      {% if media_type == MediaTypes.TV.value %}<td class="p-2 text-center">{{ media.last_watched }}</td>{% endif %}
+      {% if capabilities.has_last_watched %}<td class="p-2 text-center">{{ media.last_watched }}</td>{% endif %}
     {% endif %}
 
     <td class="p-2 text-center">{{ media.status|media_status_readable }}</td>

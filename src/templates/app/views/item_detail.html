@@ -17,26 +17,7 @@
     {% endif %}
     <div class="detail-top{% if parent_title|is_rtl or selected_episode.episode.title|is_rtl or selected_episode.episode.description|is_rtl or media.episode_title|is_rtl or media.title|is_rtl or media.synopsis|is_rtl %} is-rtl{% endif %}">
       <div class="detail-poster">
-        {% if capabilities.episode_tile_mode == "dominant_color_centered" and media.media_type == MediaTypes.EPISODE.value %}
-          <div class="episode-tile-poster aspect-2/3"
-               style="background-color: {{ media.dominant_color|default:'#242830' }}">
-            <img alt="{{ media.episode_title|default:media.title }}"
-                 class="episode-tile-still object-contain"
-                 src="{{ media.image }}">
-          </div>
-        {% elif capability_type == "podcast_episode" or media.media_type == MediaTypes.PODCAST.value %}
-          <div class="podcast-poster-frame aspect-2/3"
-               data-dominant-from-image
-               style="background-color: {{ media.dominant_color|default:'#242830' }}">
-            <img alt="{{ media.episode_title|default:media.title }}"
-                 class="podcast-poster-contain"
-                 src="{{ media.image }}">
-          </div>
-        {% else %}
-          <img alt="{{ media.episode_title|default:media.title }}"
-               class="w-full rounded-lg shadow-lg bg-[#2a2f35] aspect-2/3 object-cover"
-               src="{{ media.image }}">
-        {% endif %}
+        {% include "app/components/detail_poster.html" %}
       </div>
 
       <div class="detail-hero-body{% if parent_title|is_rtl or selected_episode.episode.title|is_rtl or selected_episode.episode.description|is_rtl or media.episode_title|is_rtl or media.title|is_rtl or media.synopsis|is_rtl %} is-rtl{% endif %}">
@@ -228,7 +209,7 @@
                     </div>
                   </div>
 
-                  {% if media.media_type != MediaTypes.MOVIE.value %}
+                  {% if capabilities.has_progress %}
                     <p class="text-xs text-gray-400 mt-1">
                       {{ user_media.formatted_progress }}
                       {% if media.media_type != MediaTypes.GAME.value %}

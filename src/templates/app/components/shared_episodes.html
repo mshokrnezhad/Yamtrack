@@ -3,146 +3,99 @@
 {% load i18n %}
 
 {% trans "Unknown air date" as unknown_air_date %}
-{% with tile_mode=capabilities.episode_tile_mode %}
 
 {% if view_mode == "tile" or episodes_view == "tile" %}
-  <div class="{% if tile_mode == 'portrait_poster' %}podcast-tiles podcast-episodes{% else %}tv-episode-tiles{% endif %} shared-episode-tiles">
+  <div class="shared-episode-tiles episode-tiles">
     {% for row in shared_episodes %}
-      {% if row.kind == "podcast" %}
-        <article class="podcast-episode podcast-episode-tile min-w-0">
-          <a href="{{ row.url }}" class="podcast-episode-main">
-            <div class="podcast-poster-frame episode-tile-poster aspect-2/3"
-                 data-dominant-from-image
-                 style="background-color: {{ row.dominant_color|default:'#242830' }}">
-              <img alt="{{ row.title }}"
-                   class="podcast-poster-contain episode-tile-still"
-                   src="{{ row.image }}">
-            </div>
-            <div class="min-w-0">
-              <h3 class="font-semibold break-words" dir="{{ row.title|text_dir }}">{{ row.title }}</h3>
-              <p class="podcast-episode-meta">
-                {% if row.date %}{{ row.date }}{% endif %}
-                {% if row.episode_number %}
-                  · {% trans "Episode" %} {{ row.episode_number }}
-                {% endif %}
-                {% if row.runtime %} · {{ row.runtime }}{% endif %}
-              </p>
-              {% include "app/components/podcast_episode_status.html" %}
-            </div>
-          </a>
-          {% include "app/components/podcast_episode_actions.html" %}
-        </article>
-      {% else %}
-        {% with episode=row.episode %}
-          <article class="tv-episode-tile bg-[#2a2f35] rounded-lg overflow-hidden shadow-lg"
-                   x-data="{ obfuscated: {% if user.obfuscate_unseen_episodes and not episode.history %} true {% else %} false {% endif %} , hasImage: {% if episode.image and episode.image != IMG_NONE %} true {% else %} false {% endif %} }">
-            <a href="{{ row.url }}"
-               class="episode-tile-poster aspect-2/3 block"
-               style="background-color: {{ episode.dominant_color|default:'#242830' }}">
-              <img src="{{ IMG_NONE }}"
-                   alt="E{{ episode.episode_number }}"
-                   data-src="{{ episode.image }}"
-                   class="lazyload episode-tile-still object-contain {% if user.obfuscate_unseen_episodes and not episode.history and episode.image != IMG_NONE %}blur cursor-pointer{% else %}cursor-default{% endif %}"
-                   :class="{ 'blur': obfuscated && hasImage, 'cursor-pointer': obfuscated && hasImage, 'cursor-default': !obfuscated || !hasImage }"
-                   @click="obfuscated = false">
-            </a>
-            <div class="p-3 min-w-0">
-              <p class="text-xs text-gray-400 mb-1">
-                {% trans "Episode" %} {{ episode.episode_number }}
-                {% if episode.air_date %}
-                  · {{ episode.air_date|iso_date_format:request.user }}
-                {% endif %}
-              </p>
-              <h3 class="text-sm font-semibold line-clamp-2 {% if user.obfuscate_unseen_episodes and not episode.history %}blur cursor-pointer{% else %}cursor-text{% endif %}"
-                  dir="{{ episode.title|text_dir }}"
-                  :class="{ 'blur': obfuscated, 'cursor-pointer': obfuscated, 'cursor-text': !obfuscated }"
-                  @click="obfuscated = false">
-                <a href="{{ row.url }}">{{ episode.title }}</a>
-              </h3>
-              {% if episode.runtime %}
-                <p class="text-xs text-gray-400 mt-1">{{ episode.runtime }}</p>
-              {% endif %}
-              <p class="text-xs text-gray-400 mt-1">
-                {% if episode.history %}
-                  {% trans "Watched" %}
-                  {% if episode.history|length > 1 %}
-                    · {% blocktrans with watch_count=episode.history|length %}Watched {{ watch_count }} times{% endblocktrans %}
-                  {% endif %}
-                {% else %}
-                  {% trans "Unwatched" %}
-                {% endif %}
-              </p>
-              <div class="mt-3">
-                {% include "app/components/tv_episode_actions.html" %}
-              </div>
-            </div>
-          </article>
-        {% endwith %}
-      {% endif %}
+      <article class="episode-tile min-w-0"
+               {% if capabilities.has_obfuscate_unseen %}
+                 x-data="{ obfuscated: {% if user.obfuscate_unseen_episodes and not row.watched %} true {% else %} false {% endif %} , hasImage: {% if row.image and row.image != IMG_NONE %} true {% else %} false {% endif %} }"
+               {% endif %}>
+        <a href="{{ row.url }}"
+           class="episode-tile-poster podcast-poster-frame aspect-2/3"
+           data-dominant-from-image
+           style="background-color: {{ row.dominant_color|default:'#242830' }}">
+          <img src="{{ row.image|default:IMG_NONE }}"
+               alt="{{ row.title }}"
+               class="episode-tile-still podcast-poster-contain object-contain {% if capabilities.has_obfuscate_unseen and user.obfuscate_unseen_episodes and not row.watched and row.image != IMG_NONE %}blur cursor-pointer{% endif %}"
+               {% if capabilities.has_obfuscate_unseen %}
+                 :class="{ 'blur': obfuscated && hasImage, 'cursor-pointer': obfuscated && hasImage, 'cursor-default': !obfuscated || !hasImage }"
+                 @click="obfuscated = false"
+               {% endif %}>
+        </a>
+        <div class="episode-tile-body p-3 min-w-0">
+          <h3 class="episode-tile-title text-sm font-semibold line-clamp-2 {% if capabilities.has_obfuscate_unseen and user.obfuscate_unseen_episodes and not row.watched %}blur cursor-pointer{% endif %}"
+              dir="{{ row.title|text_dir }}"
+              {% if capabilities.has_obfuscate_unseen %}
+                :class="{ 'blur': obfuscated, 'cursor-pointer': obfuscated, 'cursor-text': !obfuscated }"
+                @click="obfuscated = false"
+              {% endif %}>
+            <a href="{{ row.url }}">{{ row.title }}</a>
+          </h3>
+          <p class="episode-meta podcast-episode-meta">
+            {% if row.episode_number %}
+              {% trans "Episode" %} {{ row.episode_number }}
+            {% endif %}
+            {% if row.date %}
+              {% if row.episode_number %} · {% endif %}{{ row.date|iso_date_format:request.user }}
+            {% endif %}
+            {% if row.runtime %}
+              {% if row.episode_number or row.date %} · {% endif %}{{ row.runtime }}
+            {% endif %}
+          </p>
+          {% include "app/components/episode_status.html" %}
+          <div class="episode-tile-actions mt-3">
+            {% include "app/components/episode_actions.html" %}
+          </div>
+        </div>
+      </article>
     {% empty %}
       {% include "app/components/episode_empty_state.html" %}
     {% endfor %}
   </div>
 {% else %}
-  <div class="{% if tile_mode == 'portrait_poster' %}podcast-list podcast-episodes{% else %}tv-episode-list{% endif %} shared-episode-list space-y-3">
+  <div class="shared-episode-list episode-list space-y-3">
     {% for row in shared_episodes %}
-      {% if row.kind == "podcast" %}
-        <article class="podcast-episode podcast-episode-row min-w-0">
-          <a href="{{ row.url }}" class="podcast-episode-main">
-            <div class="min-w-0">
-              <h3 class="font-semibold break-words" dir="{{ row.title|text_dir }}">{{ row.title }}</h3>
-              <p class="podcast-episode-meta">
-                {% if row.date %}{{ row.date }}{% endif %}
-                {% if row.episode_number %}
-                  · {% trans "Episode" %} {{ row.episode_number }}
-                {% endif %}
-                {% if row.runtime %} · {{ row.runtime }}{% endif %}
-              </p>
-              {% include "app/components/podcast_episode_status.html" %}
-            </div>
-          </a>
-          {% include "app/components/podcast_episode_actions.html" %}
-        </article>
-      {% else %}
-        {% with episode=row.episode %}
-          <article class="tv-episode-row bg-[#2a2f35] rounded-lg overflow-hidden shadow-lg"
-                   x-data="{ obfuscated: {% if user.obfuscate_unseen_episodes and not episode.history %} true {% else %} false {% endif %} , hasImage: {% if episode.image and episode.image != IMG_NONE %} true {% else %} false {% endif %} }">
-            <div class="tv-episode-row-body min-w-0 flex-1 py-2">
-              <h3 class="text-base font-semibold line-clamp-1 {% if user.obfuscate_unseen_episodes and not episode.history %}blur cursor-pointer{% else %}cursor-text{% endif %}"
-                  dir="{{ episode.title|text_dir }}"
-                  :class="{ 'blur': obfuscated, 'cursor-pointer': obfuscated, 'cursor-text': !obfuscated }"
-                  @click="obfuscated = false">
-                <a href="{{ row.url }}">{{ episode.title }}</a>
-              </h3>
-              <p class="text-sm text-gray-400">
-                {% trans "Episode" %} {{ episode.episode_number }}
-                · {{ episode.air_date|iso_date_format:request.user|default_if_none:unknown_air_date }}
-                {% if episode.runtime %}· {{ episode.runtime }}{% endif %}
-                {% if episode.history %}
-                  · {% trans "Watched" %}
-                  {% if episode.history|length > 1 %}
-                    · {% blocktrans with watch_count=episode.history|length %}Watched {{ watch_count }} times{% endblocktrans %}
-                  {% endif %}
-                {% else %}
-                  · {% trans "Unwatched" %}
-                {% endif %}
-              </p>
-              {% if episode.overview %}
-                <p class="text-sm text-gray-300 mt-1 line-clamp-2 {% if user.obfuscate_unseen_episodes and not episode.history %}blur cursor-pointer{% else %}cursor-text{% endif %}"
-                   dir="{{ episode.overview|text_dir }}"
-                   :class="{ 'blur': obfuscated, 'cursor-pointer': obfuscated, 'cursor-text': !obfuscated }"
-                   @click="obfuscated = false">{{ episode.overview }}</p>
-              {% endif %}
-            </div>
-            <div class="tv-episode-row-actions">
-              {% include "app/components/tv_episode_actions.html" %}
-            </div>
-          </article>
-        {% endwith %}
-      {% endif %}
+      <article class="episode-row bg-[#2a2f35] rounded-lg overflow-hidden shadow-lg"
+               {% if capabilities.has_obfuscate_unseen %}
+                 x-data="{ obfuscated: {% if user.obfuscate_unseen_episodes and not row.watched %} true {% else %} false {% endif %} , hasImage: {% if row.image and row.image != IMG_NONE %} true {% else %} false {% endif %} }"
+               {% endif %}>
+        <div class="episode-row-body min-w-0 flex-1 py-2">
+          <h3 class="text-base font-semibold line-clamp-1 {% if capabilities.has_obfuscate_unseen and user.obfuscate_unseen_episodes and not row.watched %}blur cursor-pointer{% else %}cursor-text{% endif %}"
+              dir="{{ row.title|text_dir }}"
+              {% if capabilities.has_obfuscate_unseen %}
+                :class="{ 'blur': obfuscated, 'cursor-pointer': obfuscated, 'cursor-text': !obfuscated }"
+                @click="obfuscated = false"
+              {% endif %}>
+            <a href="{{ row.url }}">{{ row.title }}</a>
+          </h3>
+          <p class="episode-meta podcast-episode-meta text-sm text-gray-400">
+            {% if row.episode_number %}
+              {% trans "Episode" %} {{ row.episode_number }}
+            {% endif %}
+            {% if row.date %}
+              {% if row.episode_number %} · {% endif %}{{ row.date|iso_date_format:request.user }}
+            {% elif capabilities.has_obfuscate_unseen %}
+              {% if row.episode_number %} · {% endif %}{{ unknown_air_date }}
+            {% endif %}
+            {% if row.runtime %} · {{ row.runtime }}{% endif %}
+          </p>
+          {% include "app/components/episode_status.html" %}
+          {% if row.overview %}
+            <p class="text-sm text-gray-300 mt-1 line-clamp-2 {% if capabilities.has_obfuscate_unseen and user.obfuscate_unseen_episodes and not row.watched %}blur cursor-pointer{% endif %}"
+               dir="{{ row.overview|text_dir }}"
+               {% if capabilities.has_obfuscate_unseen %}
+                 :class="{ 'blur': obfuscated, 'cursor-pointer': obfuscated, 'cursor-text': !obfuscated }"
+                 @click="obfuscated = false"
+               {% endif %}>{{ row.overview }}</p>
+          {% endif %}
+        </div>
+        <div class="episode-row-actions">
+          {% include "app/components/episode_actions.html" %}
+        </div>
+      </article>
     {% empty %}
       {% include "app/components/episode_empty_state.html" %}
     {% endfor %}
   </div>
 {% endif %}
-{% endwith %}

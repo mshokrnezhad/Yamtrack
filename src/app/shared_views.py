@@ -300,22 +300,54 @@ def work_url(source, media_type, media_id, title):
     )
 
 
+def iso_date(value):
+    """Return YYYY-MM-DD for a date, datetime, or ISO string."""
+    if not value:
+        return ""
+    if hasattr(value, "isoformat"):
+        return value.isoformat()[:10]
+    return str(value)[:10]
+
+
+def _season_item(result):
+    """Return the season metadata dict from a wrapped or flat related row."""
+    if isinstance(result, dict) and "item" in result:
+        return result["item"], result.get("media")
+    return result, None
+
+
 def normalize_tv_season_cards(related_items):
     """Turn TV related-season rows into shared season cards."""
     cards = []
     for result in related_items or []:
-        item = result["item"]
+        item, media = _season_item(result)
+        season_number = item.get("season_number")
+        progress = getattr(media, "progress", 0) if media else 0
         cards.append(
             {
-                "url": None,
+                "url": tv_season_url(
+                    item.get("source"),
+                    item.get("media_id"),
+                    item.get("title"),
+                    season_number,
+                ),
                 "item": item,
-                "media": result.get("media"),
+                "media": media,
                 "title": item.get("season_title") or item.get("title"),
                 "image": item.get("image"),
-                "season_number": item.get("season_number"),
+                "dominant_color": item.get("dominant_color"),
+                "season_number": season_number,
                 "max_progress": item.get("max_progress"),
-                "first_air_date": item.get("first_air_date"),
+                "completed": progress or 0,
+                "in_progress": 0,
+                "total": item.get("max_progress") or 0,
+                "first_air_date": iso_date(item.get("first_air_date")),
+                "earliest": "",
+                "latest": iso_date(item.get("first_air_date")),
+                "status": getattr(media, "status", "") if media else "",
+                "score": getattr(media, "formatted_score", "") if media else "",
                 "kind": "tv",
+                "key": str(season_number) if season_number is not None else "",
             },
         )
     return cards
@@ -326,15 +358,21 @@ def normalize_podcast_season_cards(season_rows, image, color=None):
     return [
         {
             "url": summary.get("url"),
+            "item": None,
+            "media": None,
             "title": summary["label"],
             "image": image,
             "dominant_color": color,
             "season_number": summary["season"],
+            "max_progress": summary["total"],
             "completed": summary["completed"],
             "in_progress": summary["in_progress"],
             "total": summary["total"],
+            "first_air_date": "",
             "earliest": summary["earliest"],
             "latest": summary["latest"],
+            "status": "",
+            "score": "",
             "kind": "podcast",
             "key": summary["key"],
         }
@@ -344,28 +382,38 @@ def normalize_podcast_season_cards(season_rows, image, color=None):
 
 def normalize_tv_episodes(episodes, source, media_id, title, season_number):
     """Turn processed TV episodes into shared episode rows."""
-    return [
-        {
-            "kind": "tv",
-            "episode": episode,
-            "title": episode.get("title"),
-            "episode_number": episode.get("episode_number"),
-            "date": episode.get("air_date"),
-            "runtime": episode.get("runtime"),
-            "image": episode.get("image"),
-            "overview": episode.get("overview"),
-            "history": episode.get("history") or [],
-            "dominant_color": episode.get("dominant_color"),
-            "url": tv_episode_url(
-                source,
-                media_id,
-                title,
-                season_number,
-                episode["episode_number"],
-            ),
-        }
-        for episode in episodes
-    ]
+    rows = []
+    for episode in episodes:
+        history = episode.get("history") or []
+        rows.append(
+            {
+                "kind": "tv",
+                "episode": episode,
+                "title": episode.get("title"),
+                "episode_number": episode.get("episode_number"),
+                "date": iso_date(episode.get("air_date")),
+                "runtime": episode.get("runtime"),
+                "image": episode.get("image"),
+                "overview": episode.get("overview"),
+                "history": history,
+                "watched": bool(history),
+                "watch_count": len(history),
+                "dominant_color": episode.get("dominant_color"),
+                "url": tv_episode_url(
+                    source,
+                    media_id,
+                    title,
+                    season_number,
+                    episode["episode_number"],
+                ),
+                "badge": "",
+                "status": "",
+                "progress_percent": 0,
+                "is_favorite": False,
+                "is_downloaded": False,
+            },
+        )
+    return rows
 
 
 def normalize_podcast_episodes(rows, image, color=None):
@@ -373,6 +421,7 @@ def normalize_podcast_episodes(rows, image, color=None):
     normalized = []
     for row in rows:
         episode = row["episode"]
+        status = row.get("status")
         normalized.append(
             {
                 "kind": "podcast",
@@ -380,14 +429,17 @@ def normalize_podcast_episodes(rows, image, color=None):
                 "episode": episode,
                 "title": episode.title,
                 "episode_number": episode.episode_number,
-                "date": episode.release_date,
+                "date": iso_date(episode.release_date),
                 "runtime": row.get("duration"),
                 "image": image,
                 "dominant_color": color,
                 "overview": episode.description,
                 "url": row.get("settings_url"),
+                "history": [],
+                "watched": status == Status.COMPLETED.value,
+                "watch_count": 0,
                 "badge": row.get("badge"),
-                "status": row.get("status"),
+                "status": status,
                 "progress_percent": row.get("progress_percent") or 0,
                 "start_date": row.get("start_date"),
                 "end_date": row.get("end_date"),

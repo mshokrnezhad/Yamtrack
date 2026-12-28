@@ -7,7 +7,7 @@
 
 <aside class="detail-sidebar">
   {% if not selected_episode and current_instance %}
-    {% if current_instance.start_date or current_instance.end_date or current_instance.notes or current_instance.progress and media.media_type != MediaTypes.MOVIE.value %}
+    {% if current_instance.start_date or current_instance.end_date or current_instance.notes or current_instance.progress and capabilities.has_progress %}
       <details class="detail-disclosure">
         <summary>{% trans "Your History" %}</summary>
         <h2 class="detail-sidebar-heading">{% trans "Your History" %}</h2>
@@ -27,7 +27,7 @@
               </div>
             {% endif %}
 
-            {% if media_type != MediaTypes.MOVIE.value %}
+            {% if capabilities.has_progress %}
               <div class="flex @max-[210px]:flex-col justify-between text-sm">
                 <span class="text-gray-400">{% trans "Progress" %}:</span>
                 <span class="text-gray-200">
@@ -44,7 +44,7 @@
           </div>
 
           {% if current_instance.notes %}
-            <div class="{% if current_instance.start_date or current_instance.end_date or media_type != MediaTypes.MOVIE.value %}mt-3 pt-3 border-t border-white/5{% endif %} text-start"
+            <div class="{% if current_instance.start_date or current_instance.end_date or capabilities.has_progress %}mt-3 pt-3 border-t border-white/5{% endif %} text-start"
                  x-data="{ isExpanded: false, isClamped: false, checkClamp() { const element = this.$refs.notesText; this.isClamped = element.scrollHeight > element.clientHeight; } }"
                  x-init="$nextTick(() => checkClamp())">
               <div class="flex items-center mb-1">

@@ -12,7 +12,7 @@
 {% block content %}
   {% trans "Show less" as show_less_label %}
   {% trans "Read more" as read_more_label %}
-  <div class="detail-page season-detail{% if capability_type == 'podcast_season' %} podcast-page{% endif %} min-w-0" x-data="{ tab: 'overview' }">
+  <div class="detail-page season-detail{% if capabilities.poster_mode == 'contain' %} podcast-page{% endif %} min-w-0" x-data="{ tab: 'overview' }">
     {% if back_url %}
       <p class="podcast-back detail-back" dir="ltr">
         <a href="{{ back_url }}">← {% trans "Back to" %} <bdi>{{ back_title }}</bdi></a>
@@ -20,97 +20,49 @@
     {% endif %}
     <div class="detail-top{% if parent_title|is_rtl or current_season.label|is_rtl or media.season_title|is_rtl or media.title|is_rtl or media.synopsis|is_rtl %} is-rtl{% endif %}">
       <div class="detail-poster">
-        {% if capability_type == "podcast_season" %}
-          <div class="podcast-poster-frame aspect-2/3"
-               data-dominant-from-image
-               style="background-color: #242830">
-            <img alt="{{ media.title }}"
-                 class="podcast-poster-contain"
-                 src="{{ media.image }}">
-          </div>
-        {% else %}
-          <img alt="{{ media.title }}"
-               class="w-full rounded-lg shadow-lg bg-[#2a2f35] aspect-2/3 object-cover"
-               src="{{ media.image }}">
-        {% endif %}
+        {% include "app/components/detail_poster.html" %}
       </div>
 
       <div class="detail-hero-body{% if parent_title|is_rtl or current_season.label|is_rtl or media.season_title|is_rtl or media.title|is_rtl or media.synopsis|is_rtl %} is-rtl{% endif %}">
-        {% if capability_type == "podcast_season" %}
+        {% if parent_title and parent_url %}
           <h2 class="detail-parent-title text-xl font-semibold mb-2 text-gray-400"
               dir="{{ parent_title|text_dir }}">
             <a href="{{ parent_url }}">{{ parent_title }}</a>
           </h2>
-          <div class="detail-title-row">
-            <h1 class="detail-title" dir="{{ current_season.label|default:media.title|text_dir }}">
-              {{ current_season.label|default:media.title }}
-            </h1>
-            {% if season_cards %}
-              <div class="relative"
-                   x-data="{ open: false }"
-                   @click.away="open = false"
-                   @keydown.escape.window="open = false">
-                <button @click="open = !open"
-                        class="flex items-center space-x-2 px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-md transition-colors duration-200 cursor-pointer min-h-11">
-                  <span class="text-sm font-medium">{{ current_season.label|default:"Season" }}</span>
-                  <div class="w-4 h-4" :class="{ 'rotate-180': open }">{% include "app/icons/chevron-down.svg" %}</div>
-                </button>
-                <div x-show="open"
-                     class="absolute right-0 mt-2 w-64 bg-[#2a2f35] rounded-md shadow-lg overflow-hidden z-10">
-                  <div class="max-h-75 overflow-y-auto">
-                    {% for card in season_cards %}
-                      <a href="{{ card.url }}"
-                         class="w-full px-4 py-3 flex items-center space-x-3 hover:bg-gray-700 {% if card.key == season_param %}bg-[#343a40]{% endif %}">
-                        <div class="flex-1 text-left">
-                          <div class="text-sm font-medium" dir="{{ card.title|text_dir }}">{{ card.title }}</div>
-                          <div class="text-xs text-gray-400">{{ card.total }} {% trans "Episodes" %}</div>
-                        </div>
-                      </a>
-                    {% endfor %}
-                  </div>
-                </div>
-              </div>
-            {% endif %}
-          </div>
-        {% elif media.media_type == MediaTypes.SEASON.value %}
-          <h2 class="detail-parent-title text-xl font-semibold mb-2 text-gray-400"
-              dir="{{ media.title|text_dir }}">
-            <a href="{% url 'media_details' source=media.source media_type=MediaTypes.TV.value media_id=media.media_id title=media.title|slug %}">{{ media.title }}</a>
-          </h2>
-
-          <div class="detail-title-row">
-            <h1 class="detail-title" dir="{{ media.season_title|text_dir }}">{{ media.season_title }}</h1>
-
+        {% endif %}
+        <div class="detail-title-row">
+          {% firstof current_season.label media.season_title media.title as season_heading %}
+          <h1 class="detail-title" dir="{{ season_heading|text_dir }}">
+            {{ season_heading }}
+          </h1>
+          {% if capabilities.has_season_picker and season_cards %}
             <div class="relative"
                  x-data="{ open: false }"
                  @click.away="open = false"
                  @keydown.escape.window="open = false">
               <button @click="open = !open"
-                      class="flex items-center space-x-2 px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-md transition-colors duration-200 cursor-pointer">
-                <span class="text-sm font-medium">{{ media.season_title }}</span>
+                      class="flex items-center space-x-2 px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-md transition-colors duration-200 cursor-pointer min-h-11">
+                <span class="text-sm font-medium">{% firstof current_season.label media.season_title "Season" %}</span>
                 <div class="w-4 h-4" :class="{ 'rotate-180': open }">{% include "app/icons/chevron-down.svg" %}</div>
               </button>
               <div x-show="open"
-                   x-transition:enter="transition ease-out duration-200"
-                   x-transition:enter-start="opacity-0 transform scale-95"
-                   x-transition:enter-end="opacity-100 transform scale-100"
-                   x-transition:leave="transition ease-in duration-150"
-                   x-transition:leave-start="opacity-100 transform scale-100"
-                   x-transition:leave-end="opacity-0 transform scale-95"
                    class="absolute right-0 mt-2 w-64 bg-[#2a2f35] rounded-md shadow-lg overflow-hidden z-10">
                 <div class="max-h-75 overflow-y-auto">
-                  {% for tv_season in tv.related.seasons %}
-                    <a href="{% url 'season_details' source=media.source media_id=media.media_id title=media.title|slug season_number=tv_season.season_number %}"
-                       class="w-full px-4 py-3 flex items-center space-x-3 hover:bg-gray-700 transition-colors duration-200 cursor-pointer {% if tv_season.season_number == media.season_number %}bg-[#343a40]{% endif %}">
-                      <div class="w-8 h-8 rounded-full flex items-center justify-center bg-indigo-600 text-white">
-                        {{ tv_season.season_number }}
-                      </div>
+                  {% for card in season_cards %}
+                    <a href="{{ card.url }}"
+                       class="w-full px-4 py-3 flex items-center space-x-3 hover:bg-gray-700 {% if card.key == season_param or card.season_number == media.season_number %}bg-[#343a40]{% endif %}">
+                      {% if card.season_number %}
+                        <div class="w-8 h-8 rounded-full flex items-center justify-center bg-indigo-600 text-white">
+                          {{ card.season_number }}
+                        </div>
+                      {% endif %}
                       <div class="flex-1 text-left">
-                        <div class="text-sm font-medium"
-                             dir="{{ tv_season.season_title|text_dir }}">{{ tv_season.season_title }}</div>
+                        <div class="text-sm font-medium" dir="{{ card.title|text_dir }}">{{ card.title }}</div>
                         <div class="text-xs text-gray-400">
-                          {% blocktrans count count=tv_season.max_progress %}{{ count }} Episode{% plural %}{{ count }} Episodes{% endblocktrans %}
-                          {% if tv_season.first_air_date %}• {{ tv_season.first_air_date }}{% endif %}
+                          {% if card.total %}
+                            {% blocktrans count count=card.total %}{{ count }} Episode{% plural %}{{ count }} Episodes{% endblocktrans %}
+                          {% endif %}
+                          {% if card.first_air_date %}• {{ card.first_air_date }}{% endif %}
                         </div>
                       </div>
                     </a>
@@ -118,10 +70,8 @@
                 </div>
               </div>
             </div>
-          </div>
-        {% else %}
-          <h1 class="detail-title" dir="{{ media.title|text_dir }}">{{ media.title }}</h1>
-        {% endif %}
+          {% endif %}
+        </div>
 
         {% include "app/components/personal_status.html" %}
 
@@ -310,7 +260,7 @@
                     </div>
                   </div>
 
-                  {% if media.media_type != MediaTypes.MOVIE.value %}
+                  {% if capabilities.has_progress %}
                     <p class="text-xs text-gray-400 mt-1">
                       {{ user_media.formatted_progress }}
                       {% if media.media_type != MediaTypes.GAME.value %}

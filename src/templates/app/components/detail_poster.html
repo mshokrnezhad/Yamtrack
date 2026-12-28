@@ -1,0 +1,13 @@
+{% if capabilities.poster_mode == "contain" %}
+  <div class="episode-tile-poster podcast-poster-frame aspect-2/3"
+       data-dominant-from-image
+       style="background-color: {{ media.dominant_color|default:'#242830' }}">
+    <img alt="{{ media.episode_title|default:media.title }}"
+         class="episode-tile-still podcast-poster-contain object-contain"
+         src="{{ media.image }}">
+  </div>
+{% else %}
+  <img alt="{{ media.episode_title|default:media.title }}"
+       class="w-full rounded-lg shadow-lg bg-[#2a2f35] aspect-2/3 object-cover"
+       src="{{ media.image }}">
+{% endif %}

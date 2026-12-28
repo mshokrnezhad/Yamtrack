@@ -12,22 +12,10 @@
 {% block content %}
   {% trans "Show less" as show_less_label %}
   {% trans "Read more" as read_more_label %}
-  <div class="detail-page work-detail{% if capability_type == 'podcast' %} podcast-page{% endif %} min-w-0" x-data="{ tab: 'overview' }">
+  <div class="detail-page work-detail{% if capabilities.has_rss_refresh %} podcast-page{% endif %} min-w-0" x-data="{ tab: 'overview' }">
     <div class="detail-top{% if media.title|is_rtl or media.season_title|is_rtl or media.synopsis|is_rtl %} is-rtl{% endif %}">
       <div class="detail-poster">
-        {% if capability_type == "podcast" %}
-          <div class="podcast-poster-frame aspect-2/3"
-               data-dominant-from-image
-               style="background-color: #242830">
-            <img alt="{{ media.title }}"
-                 class="podcast-poster-contain"
-                 src="{{ media.image }}">
-          </div>
-        {% else %}
-          <img alt="{{ media.title }}"
-               class="w-full rounded-lg shadow-lg bg-[#2a2f35] aspect-2/3 object-cover"
-               src="{{ media.image }}">
-        {% endif %}
+        {% include "app/components/detail_poster.html" %}
       </div>
 
       <div class="detail-hero-body{% if media.title|is_rtl or media.season_title|is_rtl or media.synopsis|is_rtl %} is-rtl{% endif %}">
@@ -249,7 +237,7 @@
                     </div>
                   </div>
 
-                  {% if media.media_type != MediaTypes.MOVIE.value %}
+                  {% if capabilities.has_progress %}
                     <p class="text-xs text-gray-400 mt-1">
                       {{ user_media.formatted_progress }}
                       {% if media.media_type != MediaTypes.GAME.value %}

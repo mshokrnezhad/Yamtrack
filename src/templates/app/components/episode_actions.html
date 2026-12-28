@@ -1,0 +1,143 @@
+{% load app_tags %}
+{% load i18n %}
+
+{% trans "Mark completed" as mark_completed_label %}
+{% trans "Mark unplayed" as mark_unplayed_label %}
+{% trans "Settings" as settings_label %}
+{% if capabilities.has_episode_track_modal or capabilities.has_episode_lists or capabilities.has_episode_history %}
+  {% unique_component_id 'lists' row.episode as lists_component_id %}
+  {% unique_component_id 'history' row.episode as history_component_id %}
+{% endif %}
+<div class="episode-actions">
+  {% if capabilities.has_episode_track_modal %}
+    <div x-data="{ trackOpen: false }">
+      <button @click="trackOpen = true"
+              title="{% trans 'Track Episode' %}"
+              aria-label="{% trans 'Track Episode' %}"
+              class="icon-action{% if row.watched %} is-complete{% endif %}">
+        {% if row.watched %}
+          {% include "app/icons/eye.svg" with classes="w-4 h-4" %}
+        {% else %}
+          {% include "app/icons/eye-closed.svg" with classes="w-4 h-4" %}
+        {% endif %}
+        <span class="tv-episode-action-label tv-episode-action-label-full">{% trans "Track Episode" %}</span>
+        <span class="tv-episode-action-label tv-episode-action-label-short" aria-hidden="true">{% trans "Track" %}</span>
+      </button>
+      {% include "app/components/fill_track_episode.html" with request=request media=media episode=row.episode episode_title=row.title csrf_token=csrf_token TRACK_TIME=TRACK_TIME only %}
+    </div>
+  {% endif %}
+
+  {% if capabilities.has_episode_complete %}
+    {% if row.status == completed_status %}
+      <form method="post"
+            action="{% url 'podcast_episode_save' episode_id=row.episode.id %}">
+        {% csrf_token %}
+        <input type="hidden" name="status" value="">
+        <input type="hidden" name="progress_percent" value="0">
+        <input type="hidden"
+               name="start_date"
+               value="{% if row.start_date %}{{ row.start_date|date:'Y-m-d' }}{% endif %}">
+        <input type="hidden"
+               name="end_date"
+               value="{% if row.end_date %}{{ row.end_date|date:'Y-m-d' }}{% endif %}">
+        <input type="hidden"
+               name="score"
+               value="{% if row.score is not None %}{{ row.score }}{% endif %}">
+        <input type="hidden" name="notes" value="{{ row.notes }}">
+        {% if row.is_favorite %}
+          <input type="hidden" name="is_favorite" value="on">
+        {% endif %}
+        {% if row.is_downloaded %}
+          <input type="hidden" name="is_downloaded" value="on">
+        {% endif %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit"
+                class="icon-action podcast-episode-complete is-complete"
+                title="{{ mark_unplayed_label }}"
+                aria-label="{{ mark_unplayed_label }}"
+                aria-pressed="true">
+          {% include "app/icons/eye.svg" with classes="w-4 h-4" %}
+        </button>
+      </form>
+    {% else %}
+      <form method="post"
+            action="{% url 'podcast_episode_save' episode_id=row.episode.id %}">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="complete">
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button type="submit"
+                class="icon-action podcast-episode-complete"
+                title="{{ mark_completed_label }}"
+                aria-label="{{ mark_completed_label }}"
+                aria-pressed="false">
+          {% include "app/icons/eye-closed.svg" with classes="w-4 h-4" %}
+        </button>
+      </form>
+    {% endif %}
+  {% endif %}
+
+  {% if capabilities.has_episode_lists %}
+    <div x-data="{ listsOpen: false }">
+      <button class="icon-action"
+              title="{% trans 'Add to custom lists' %}"
+              aria-label="{% trans 'Add to lists' %}"
+              hx-get="{% media_view_url 'lists_modal' row.episode %}"
+              hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'
+              hx-target="#{{ lists_component_id }}"
+              hx-trigger="click once"
+              @click="listsOpen = true">
+        {% include "app/icons/list-add.svg" with classes="w-4 h-4" %}
+        <span class="tv-episode-action-label tv-episode-action-label-full">{% trans "Add to lists" %}</span>
+        <span class="tv-episode-action-label tv-episode-action-label-short" aria-hidden="true">{% trans "Lists" %}</span>
+      </button>
+      <template x-teleport="body">
+        <div x-show="listsOpen"
+             x-cloak
+             @keydown.escape.window="listsOpen = false"
+             class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div class="w-96 max-h-[90vh] px-4 md:px-0 relative z-60"
+               @click.outside="listsOpen = false">
+            <div id="{{ lists_component_id }}"></div>
+          </div>
+        </div>
+      </template>
+    </div>
+  {% endif %}
+
+  {% if capabilities.has_episode_history %}
+    <div x-data="{ historyOpen: false }">
+      <button class="icon-action"
+              title="{% trans 'View your activity history' %}"
+              aria-label="{% trans 'History' %}"
+              hx-get="{% media_view_url 'history_modal' row.episode %}"
+              hx-vals='{"return_url": "{{ request.get_full_path|urlencode }}"}'
+              hx-target="#{{ history_component_id }}"
+              hx-trigger="click once"
+              @click="historyOpen = true">
+        {% include "app/icons/history.svg" with classes="w-4 h-4" %}
+        <span class="tv-episode-action-label tv-episode-action-label-full">{% trans "History" %}</span>
+        <span class="tv-episode-action-label tv-episode-action-label-short" aria-hidden="true">{% trans "History" %}</span>
+      </button>
+      <template x-teleport="body">
+        <div x-show="historyOpen"
+             x-cloak
+             @keydown.escape.window="historyOpen = false"
+             class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <div class="w-96 max-h-[90vh] px-4 md:px-0 relative z-60"
+               @click.outside="historyOpen = false">
+            <div id="{{ history_component_id }}"></div>
+          </div>
+        </div>
+      </template>
+    </div>
+  {% endif %}
+
+  {% if capabilities.has_episode_settings %}
+    <a href="{{ row.url }}"
+       class="icon-action"
+       title="{{ settings_label }}"
+       aria-label="{{ settings_label }}">
+      {% include "app/icons/settings.svg" with classes="w-4 h-4" %}
+    </a>
+  {% endif %}
+</div>
