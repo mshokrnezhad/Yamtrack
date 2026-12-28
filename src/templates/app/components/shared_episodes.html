@@ -5,7 +5,7 @@
 {% trans "Unknown air date" as unknown_air_date %}
 
 {% if view_mode == "tile" or episodes_view == "tile" %}
-  <div class="shared-episode-tiles episode-tiles">
+  <div class="shared-episode-tiles episode-tiles media-grid">
     {% for row in shared_episodes %}
       <article class="episode-tile min-w-0"
                {% if capabilities.has_obfuscate_unseen %}
@@ -23,7 +23,7 @@
                  @click="obfuscated = false"
                {% endif %}>
         </a>
-        <div class="episode-tile-body p-3 min-w-0">
+        <div class="episode-tile-body min-w-0">
           <h3 class="episode-tile-title text-sm font-semibold line-clamp-2 {% if capabilities.has_obfuscate_unseen and user.obfuscate_unseen_episodes and not row.watched %}blur cursor-pointer{% endif %}"
               dir="{{ row.title|text_dir }}"
               {% if capabilities.has_obfuscate_unseen %}
@@ -44,7 +44,7 @@
             {% endif %}
           </p>
           {% include "app/components/episode_status.html" %}
-          <div class="episode-tile-actions mt-3">
+          <div class="episode-tile-actions">
             {% include "app/components/episode_actions.html" %}
           </div>
         </div>
@@ -56,7 +56,7 @@
 {% else %}
   <div class="shared-episode-list episode-list space-y-3">
     {% for row in shared_episodes %}
-      <article class="episode-row bg-[#2a2f35] rounded-lg overflow-hidden shadow-lg"
+      <article class="episode-row bg-[#2a2f35] rounded-lg shadow-lg"
                {% if capabilities.has_obfuscate_unseen %}
                  x-data="{ obfuscated: {% if user.obfuscate_unseen_episodes and not row.watched %} true {% else %} false {% endif %} , hasImage: {% if row.image and row.image != IMG_NONE %} true {% else %} false {% endif %} }"
                {% endif %}>
@@ -79,8 +79,22 @@
               {% if row.episode_number %} · {% endif %}{{ unknown_air_date }}
             {% endif %}
             {% if row.runtime %} · {{ row.runtime }}{% endif %}
+            {% include "app/components/episode_status.html" with inline=True %}
           </p>
-          {% include "app/components/episode_status.html" %}
+          {% if row.progress_percent > 0 %}
+            {% if row.status == "In progress" or row.status == "Completed" or row.progress_percent >= 100 %}
+              <div class="episode-progress">
+                <div class="episode-progress-bar"
+                     role="progressbar"
+                     aria-valuemin="0"
+                     aria-valuemax="100"
+                     aria-valuenow="{{ row.progress_percent }}">
+                  <span style="width: {{ row.progress_percent }}%"></span>
+                </div>
+                <span class="episode-progress-label">{{ row.progress_percent }}%</span>
+              </div>
+            {% endif %}
+          {% endif %}
           {% if row.overview %}
             <p class="text-sm text-gray-300 mt-1 line-clamp-2 {% if capabilities.has_obfuscate_unseen and user.obfuscate_unseen_episodes and not row.watched %}blur cursor-pointer{% endif %}"
                dir="{{ row.overview|text_dir }}"

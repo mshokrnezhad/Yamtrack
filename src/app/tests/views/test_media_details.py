@@ -351,7 +351,8 @@ class MediaDetailsViewTests(TestCase):
             ),
         )
 
-        self.assertContains(response, "aspect-2/3 object-cover")
+        self.assertContains(response, "object-contain")
+        self.assertContains(response, "podcast-poster-contain")
         self.assertContains(response, "aspect-2/3")
         self.assertNotContains(response, "h-48")
 
@@ -515,6 +516,8 @@ class MediaDetailsViewTests(TestCase):
             ["Pilot", "Second"],
         )
         self.assertContains(default, "Track Episode")
+        self.assertContains(default, "Unwatched")
+        self.assertNotContains(default, 'class="episode-status podcast-episode-status"')
 
         newest = self.client.get(url + "?episodes_order=desc")
         self.assertEqual(
@@ -534,6 +537,8 @@ class MediaDetailsViewTests(TestCase):
         self.assertContains(tiles, "background-color:")
         self.assertContains(tiles, "Track Episode")
         self.assertContains(tiles, "episodes_order=asc")
+        self.assertContains(tiles, 'class="episode-status podcast-episode-status"')
+        self.assertContains(tiles, "media-grid")
 
         episode = self.client.get(
             reverse(

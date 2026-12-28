@@ -42,8 +42,18 @@
     }
   }
 
+  function imageReady(image) {
+    if (!image || !image.complete || !image.naturalWidth) {
+      return false;
+    }
+    if (image.classList.contains("lazyload") || image.classList.contains("lazyloading")) {
+      return false;
+    }
+    return true;
+  }
+
   function applyColor(frame, image) {
-    if (!frame || frame.dataset.dominantReady === "1") {
+    if (!frame || frame.dataset.dominantReady === "1" || !imageReady(image)) {
       return;
     }
     const current = (frame.style.backgroundColor || "").replace(/\s/g, "");
@@ -51,29 +61,25 @@
       frame.dataset.dominantReady = "1";
       return;
     }
-    const probe = new Image();
-    probe.crossOrigin = "anonymous";
-    probe.onload = () => {
-      frame.style.backgroundColor = colorFromImage(probe);
-      frame.dataset.dominantReady = "1";
-    };
-    probe.onerror = () => {
-      frame.style.backgroundColor = FALLBACK;
-      frame.dataset.dominantReady = "1";
-    };
-    probe.src = image.currentSrc || image.src;
+    frame.style.backgroundColor = colorFromImage(image);
+    frame.dataset.dominantReady = "1";
+  }
+
+  function watch(frame, image) {
+    if (imageReady(image)) {
+      applyColor(frame, image);
+      return;
+    }
+    const onReady = () => applyColor(frame, image);
+    image.addEventListener("load", onReady, { once: true });
+    image.addEventListener("lazyloaded", onReady, { once: true });
   }
 
   function scan(root) {
     (root || document).querySelectorAll("[data-dominant-from-image]").forEach((frame) => {
       const image = frame.querySelector("img");
-      if (!image) {
-        return;
-      }
-      if (image.complete && image.naturalWidth) {
-        applyColor(frame, image);
-      } else {
-        image.addEventListener("load", () => applyColor(frame, image), { once: true });
+      if (image) {
+        watch(frame, image);
       }
     });
   }

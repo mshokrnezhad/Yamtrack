@@ -8,21 +8,14 @@
      x-data="{ trackOpen: false, listsOpen: false, historyOpen: false }">
   <div class="relative">
     <a href="{{ item|media_url }}">
-      {% if item.media_type == MediaTypes.PODCAST.value %}
-        <div class="episode-tile-poster podcast-poster-frame {% if from_grid %}aspect-2/3{% else %}h-48{% endif %}"
-             data-dominant-from-image
-             style="background-color: #242830">
-          <img alt="{{ title }}"
-               class="lazyload episode-tile-still podcast-poster-contain object-contain bg-[#3e454d]"
-               data-src="{{ item.image }}"
-               src="{{ IMG_NONE }}">
-        </div>
-      {% else %}
+      <div class="episode-tile-poster podcast-poster-frame {% if from_grid %}aspect-2/3{% else %}h-48{% endif %}"
+           data-dominant-from-image
+           style="background-color: #242830">
         <img alt="{{ title }}"
-             class="lazyload w-full {% if from_grid %}aspect-2/3{% else %}h-48{% endif %} bg-[#3e454d] {% if item.image != IMG_NONE %}object-cover{% endif %}"
+             class="lazyload episode-tile-still podcast-poster-contain object-contain"
              data-src="{{ item.image }}"
              src="{{ IMG_NONE }}">
-      {% endif %}
+      </div>
     </a>
     {% with user=target_user|default:user %}
       {% if media.status or media.score|show_media_score:user %}

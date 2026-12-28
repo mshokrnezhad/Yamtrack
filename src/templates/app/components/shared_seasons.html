@@ -4,7 +4,7 @@
 {% if view_mode == "list" or seasons_view == "list" %}
   <div class="shared-season-list season-list space-y-3">
     {% for card in season_cards %}
-      <article class="season-row bg-[#2a2f35] rounded-lg overflow-hidden shadow-lg">
+      <article class="season-row bg-[#2a2f35] rounded-lg shadow-lg">
         <div class="season-row-body min-w-0 flex-1">
           <a href="{{ card.url }}"
              class="font-semibold text-white hover:text-indigo-400 line-clamp-2"

@@ -1,15 +1,49 @@
 {% load i18n %}
-<div class="episode-status podcast-episode-status">
+{% if inline %}
   {% if row.badge %}
-    <p class="episode-meta podcast-episode-badge">
-      <span class="episode-status-pill{% if row.status %} episode-status-{{ row.status|slugify }}{% else %} episode-status-unstarted{% endif %}">{{ row.badge }}</span>
-      {% if row.is_favorite %}
-        · {% trans "Favorite" %}
+    ·
+    <span class="episode-status-pill{% if row.status %} episode-status-{{ row.status|slugify }}{% else %} episode-status-unstarted{% endif %}">{{ row.badge }}</span>
+    {% if row.is_favorite %}
+      · {% trans "Favorite" %}
+    {% endif %}
+    {% if row.is_downloaded %}
+      · {% trans "Downloaded" %}
+    {% endif %}
+  {% else %}
+    ·
+    {% if row.watched %}
+      {% trans "Watched" %}
+      {% if row.watch_count > 1 %}
+        · {% blocktrans with watch_count=row.watch_count %}Watched {{ watch_count }} times{% endblocktrans %}
       {% endif %}
-      {% if row.is_downloaded %}
-        · {% trans "Downloaded" %}
-      {% endif %}
-    </p>
+    {% else %}
+      {% trans "Unwatched" %}
+    {% endif %}
+  {% endif %}
+{% else %}
+  <div class="episode-status podcast-episode-status">
+    {% if row.badge %}
+      <p class="episode-meta podcast-episode-badge">
+        <span class="episode-status-pill{% if row.status %} episode-status-{{ row.status|slugify }}{% else %} episode-status-unstarted{% endif %}">{{ row.badge }}</span>
+        {% if row.is_favorite %}
+          · {% trans "Favorite" %}
+        {% endif %}
+        {% if row.is_downloaded %}
+          · {% trans "Downloaded" %}
+        {% endif %}
+      </p>
+    {% else %}
+      <p class="episode-meta">
+        {% if row.watched %}
+          {% trans "Watched" %}
+          {% if row.watch_count > 1 %}
+            · {% blocktrans with watch_count=row.watch_count %}Watched {{ watch_count }} times{% endblocktrans %}
+          {% endif %}
+        {% else %}
+          {% trans "Unwatched" %}
+        {% endif %}
+      </p>
+    {% endif %}
     {% if row.progress_percent > 0 %}
       {% if row.status == "In progress" or row.status == "Completed" or row.progress_percent >= 100 %}
         <div class="episode-progress">
@@ -24,16 +58,5 @@
         </div>
       {% endif %}
     {% endif %}
-  {% else %}
-    <p class="episode-meta">
-      {% if row.watched %}
-        {% trans "Watched" %}
-        {% if row.watch_count > 1 %}
-          · {% blocktrans with watch_count=row.watch_count %}Watched {{ watch_count }} times{% endblocktrans %}
-        {% endif %}
-      {% else %}
-        {% trans "Unwatched" %}
-      {% endif %}
-    </p>
-  {% endif %}
-</div>
+  </div>
+{% endif %}
