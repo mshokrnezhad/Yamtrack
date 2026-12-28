@@ -18,18 +18,16 @@
           </p>
         {% endif %}
         {% if castbox_channels %}
-          <p class="text-gray-400">{% trans "Castbox" %}</p>
-          <ul>
-            {% for channel in castbox_channels %}
-              <li>
-                {% if channel.url %}
-                  <a href="{{ channel.url }}">{% trans "Castbox" %} {{ channel.id }}</a>
-                {% elif channel.id %}
-                  {{ channel.id }}
-                {% endif %}
-              </li>
-            {% endfor %}
-          </ul>
+          {% for channel in castbox_channels %}
+            <p>
+              <span class="text-gray-400">{% trans "Castbox" %}:</span>
+              {% if channel.url %}
+                <a href="{{ channel.url }}">{{ channel.id|default:channel.url }}</a>
+              {% elif channel.id %}
+                {{ channel.id }}
+              {% endif %}
+            </p>
+          {% endfor %}
         {% elif podcast_metadata.castbox_url %}
           <p>
             <span class="text-gray-400">{% trans "Castbox" %}:</span>

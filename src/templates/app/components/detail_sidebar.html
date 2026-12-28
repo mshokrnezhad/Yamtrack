@@ -31,8 +31,13 @@
               <div class="flex @max-[210px]:flex-col justify-between text-sm">
                 <span class="text-gray-400">{% trans "Progress" %}:</span>
                 <span class="text-gray-200">
-                  {{ current_instance.formatted_progress }}
-                  {% if current_instance.max_progress %}/ {{ current_instance.max_progress }}{% endif %}
+                  {% if season_progress %}
+                    {{ season_progress.completed }}
+                    {% if season_progress.total %}/ {{ season_progress.total }}{% endif %}
+                  {% else %}
+                    {{ current_instance.formatted_progress }}
+                    {% if current_instance.max_progress %}/ {{ current_instance.max_progress }}{% endif %}
+                  {% endif %}
                 </span>
               </div>
             {% endif %}

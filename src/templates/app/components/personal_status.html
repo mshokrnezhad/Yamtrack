@@ -4,21 +4,9 @@
 {% trans "Unstarted" as unstarted_label %}
 {% trans "Completed" as completed_label %}
 
-<div class="personal-status" id="personal-status">
-  {% if selected_episode %}
-    <a href="#episode-tracking" class="personal-status-pill">
-      <span class="personal-status-label">
-        {% if selected_episode.status %}
-          {{ selected_episode.status|media_status_readable }}
-        {% else %}
-          {{ unstarted_label }}
-        {% endif %}
-      </span>
-      {% if selected_episode.progress_percent %}
-        <span class="personal-status-progress">{{ selected_episode.progress_percent }}%</span>
-      {% endif %}
-    </a>
-  {% elif episode %}
+{% if episode and not selected_episode %}
+  {# TV episode pages have Track/Lists/History, so keep one status indicator. #}
+  <div class="personal-status" id="personal-status">
     <a href="#detail-track" class="personal-status-pill">
       <span class="personal-status-label">
         {% if episode.watched or episode.history %}
@@ -28,20 +16,23 @@
         {% endif %}
       </span>
     </a>
-  {% elif current_instance %}
-    <a href="#detail-track" class="personal-status-pill">
-      <span class="personal-status-label">{{ current_instance.status|media_status_readable }}</span>
-      {% if media.media_type != MediaTypes.MOVIE.value %}
-        {% if current_instance.progress or current_instance.max_progress %}
-          <span class="personal-status-progress">
-            {{ current_instance.formatted_progress }}{% if current_instance.max_progress %} / {{ current_instance.max_progress }}{% endif %}
-          </span>
-        {% endif %}
-      {% endif %}
-    </a>
-  {% else %}
-    <a href="#detail-track" class="personal-status-pill">
-      <span class="personal-status-label">{{ unstarted_label }}</span>
-    </a>
+  </div>
+{% elif selected_episode %}
+  {% if selected_episode.progress_percent %}
+    <div class="personal-status personal-status-count" id="personal-status">
+      <a href="#episode-tracking" class="personal-status-progress">{{ selected_episode.progress_percent }}%</a>
+    </div>
   {% endif %}
-</div>
+{% elif season_progress and season_progress.total %}
+  <div class="personal-status personal-status-count" id="personal-status">
+    <span class="personal-status-progress">{{ season_progress.completed }} / {{ season_progress.total }}</span>
+  </div>
+{% elif current_instance and media.media_type != MediaTypes.MOVIE.value %}
+  {% if current_instance.progress or current_instance.max_progress %}
+    <div class="personal-status personal-status-count" id="personal-status">
+      <span class="personal-status-progress">
+        {{ current_instance.formatted_progress }}{% if current_instance.max_progress %} / {{ current_instance.max_progress }}{% endif %}
+      </span>
+    </div>
+  {% endif %}
+{% endif %}

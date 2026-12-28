@@ -691,6 +691,16 @@ def season_details(request, source, media_id, title, season_number):
         ),
         "capabilities": get_capabilities(MediaTypes.SEASON.value),
         "capability_type": MediaTypes.SEASON.value,
+        "season_progress": shared_views.season_progress_counts(
+            current_instance.progress if current_instance else 0,
+            (
+                getattr(current_instance, "max_progress", None)
+                if current_instance
+                else None
+            )
+            or season_metadata.get("max_progress")
+            or len(season_metadata.get("episodes") or []),
+        ),
         "back_url": shared_views.work_url(
             source,
             MediaTypes.TV.value,

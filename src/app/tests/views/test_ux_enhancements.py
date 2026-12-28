@@ -221,6 +221,9 @@ class UxEnhancementTests(TestCase):
         self.assertContains(response, "<bdi>Season 1</bdi>")
         self.assertContains(response, 'class="personal-status"')
         self.assertContains(response, "personal-status-pill")
+        html = response.content.decode()
+        self.assertLess(html.index("Track Episode"), html.rindex("episode-nav-bottom"))
+        self.assertLess(html.index("Actions"), html.rindex("episode-nav-bottom"))
 
     def test_mobile_section_nav_renders_for_authenticated_users(self):
         """Authenticated pages expose the one-tap mobile section bar."""
@@ -288,7 +291,7 @@ class UxEnhancementTests(TestCase):
 
     @patch("app.providers.services.get_media_metadata")
     def test_personal_status_renders_on_shared_detail_views(self, mock_get_metadata):
-        """Work, season, and item pages show the compact personal status pill."""
+        """Detail pages keep interactive status controls and compact progress."""
         mock_get_metadata.return_value = {
             "title": "Test TV Show",
             "media_id": "1668",
@@ -323,18 +326,24 @@ class UxEnhancementTests(TestCase):
             ),
         )
         self.assertTemplateUsed(work, "app/views/work_detail.html")
-        self.assertContains(work, 'class="personal-status"')
         self.assertContains(work, "In Progress")
         self.assertContains(work, 'id="detail-track"')
+        self.assertNotContains(work, "personal-status-pill")
 
         podcast_work = self.client.get(self.detail_url)
         self.assertTemplateUsed(podcast_work, "app/views/work_detail.html")
-        self.assertContains(podcast_work, 'class="personal-status"')
         self.assertContains(podcast_work, "In Progress")
+        self.assertContains(podcast_work, 'id="detail-track"')
+        self.assertNotContains(podcast_work, "personal-status-pill")
 
         podcast_season = self.client.get(self.detail_url + "?season=1")
         self.assertTemplateUsed(podcast_season, "app/views/season_detail.html")
-        self.assertContains(podcast_season, 'class="personal-status"')
+        self.assertContains(
+            podcast_season,
+            'class="personal-status personal-status-count"',
+        )
+        self.assertContains(podcast_season, "0 / 2")
+        self.assertNotContains(podcast_season, "personal-status-pill")
 
         movie_item = Item.objects.create(
             media_id="238",
@@ -370,8 +379,9 @@ class UxEnhancementTests(TestCase):
             ),
         )
         self.assertTemplateUsed(movie, "app/views/item_detail.html")
-        self.assertContains(movie, 'class="personal-status"')
         self.assertContains(movie, "Completed")
+        self.assertContains(movie, 'id="detail-track"')
+        self.assertNotContains(movie, "personal-status-pill")
 
         book_item = Item.objects.create(
             media_id="book-1",
@@ -406,8 +416,13 @@ class UxEnhancementTests(TestCase):
                 },
             ),
         )
-        self.assertContains(book, 'class="personal-status"')
+        self.assertContains(
+            book,
+            'class="personal-status personal-status-count"',
+        )
         self.assertContains(book, "53")
+        self.assertContains(book, "In Progress")
+        self.assertNotContains(book, "personal-status-pill")
 
         game_item = Item.objects.create(
             media_id="game-1",
@@ -440,8 +455,9 @@ class UxEnhancementTests(TestCase):
                 },
             ),
         )
-        self.assertContains(game, 'class="personal-status"')
         self.assertContains(game, "Planning")
+        self.assertContains(game, 'id="detail-track"')
+        self.assertNotContains(game, "personal-status-pill")
 
     @patch("app.services.dominant_color._load_image_bytes", return_value=None)
     @patch("app.providers.services.get_media_metadata")
@@ -452,7 +468,7 @@ class UxEnhancementTests(TestCase):
         mock_get_metadata,
         _mock_image,
     ):
-        """TV season pages keep the personal status summary near the title."""
+        """TV season pages keep compact season progress near the title."""
         mock_get_metadata.return_value = {
             "title": "Test TV Show",
             "media_id": "1668",
@@ -510,5 +526,10 @@ class UxEnhancementTests(TestCase):
             ),
         )
         self.assertTemplateUsed(response, "app/views/season_detail.html")
-        self.assertContains(response, 'class="personal-status"')
+        self.assertContains(
+            response,
+            'class="personal-status personal-status-count"',
+        )
+        self.assertContains(response, "0 / 1")
         self.assertContains(response, "In Progress")
+        self.assertNotContains(response, "personal-status-pill")

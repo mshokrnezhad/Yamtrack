@@ -12,7 +12,7 @@
 {% block content %}
   {% trans "Show less" as show_less_label %}
   {% trans "Read more" as read_more_label %}
-  <div class="detail-page work-detail min-w-0" x-data="{ tab: 'overview' }">
+  <div class="detail-page work-detail{% if capability_type == 'podcast' %} podcast-page{% endif %} min-w-0" x-data="{ tab: 'overview' }">
     <div class="detail-top">
       <div class="detail-poster">
         <img alt="{{ media.title }}"
@@ -41,7 +41,7 @@
           {% endfor %}
         </div>
 
-        <div class="detail-synopsis-wrap">
+        <div class="detail-synopsis-wrap" dir="auto">
           <div x-data="{ isExpanded: false, isClamped: false, checkClamp() { const element = this.$refs.synopsisText; this.isClamped = element.scrollHeight > element.clientHeight; } }"
                x-init="$nextTick(() => checkClamp())">
             <p x-ref="synopsisText"
@@ -50,7 +50,7 @@
                dir="auto">{{ media.synopsis|linebreaksbr|safe }}</p>
             <button x-show="isClamped"
                     @click="isExpanded = !isExpanded"
-                    class="text-indigo-400 hover:text-indigo-300 text-sm mt-2 focus:outline-none transition-colors cursor-pointer">
+                    class="detail-read-more text-indigo-400 hover:text-indigo-300 text-sm mt-2 focus:outline-none transition-colors cursor-pointer">
               <span x-text="isExpanded ? '{{ show_less_label|escapejs }}' : '{{ read_more_label|escapejs }}'"></span>
             </button>
           </div>
@@ -103,7 +103,7 @@
           {% endif %}
           <section class="mb-8">
             <div class="episode-list-toolbar">
-              <h2 class="text-xl font-bold">{% trans "Seasons" %}</h2>
+              <h2 class="episode-list-heading">{% trans "Seasons" %}</h2>
               <div class="filter-chips flex items-center gap-2">
                 {% include "app/components/order_toggle.html" with order_mode=order_mode asc_url=asc_url desc_url=desc_url %}
                 {% include "app/components/view_toggle.html" with view_mode=view_mode list_url=list_url tile_url=tile_url %}
@@ -133,7 +133,7 @@
                 </div>
               </div>
               <div class="episode-list-toolbar podcast-toolbar">
-                <h2 class="text-xl font-bold">{% trans "Episodes" %}</h2>
+                <h2 class="episode-list-heading">{% trans "Episodes" %}</h2>
                 <div class="filter-chips flex items-center gap-2">
                   {% include "app/components/order_toggle.html" %}
                   {% include "app/components/view_toggle.html" %}

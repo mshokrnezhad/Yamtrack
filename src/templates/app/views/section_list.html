@@ -44,11 +44,6 @@
       {% endif %}
     </div>
   {% else %}
-  <h1 class="text-3xl font-bold mb-6">
-    {% if request.user != target_user %}{{ target_user.username }}'s{% endif %}
-    {{ media_type|media_type_readable_plural }}
-  </h1>
-
   <div class="section-list min-w-0"
        x-data="{ sort: '{{ current_sort }}', status: '{{ current_status }}', layout: '{{ current_layout }}', search: '{{ request.GET.search|default:''|escapejs }}', statusLabels: { {% for value, label in status_choices %} '{{ value }}': '{{ label }}' {% if not forloop.last %},{% endif %}  {% endfor %} }, sortLabels: { {% for value, label in sort_choices %} '{{ value }}': '{{ label }}' {% if not forloop.last %},{% endif %}  {% endfor %} }, statusActive() { return this.status && this.status !== 'all' && this.status !== 'All'; }, searchActive() { return (this.search || '').trim() !== ''; }, filtersActive() { return this.statusActive() || this.searchActive(){% if year.active %} || true{% endif %}; }, refreshList() { const field = this.$refs.listSearch; if (field) { field.dispatchEvent(new Event('search')); } } }">
 
@@ -62,6 +57,25 @@
         <input type="hidden" name="year" value="{{ year.value }}">
       {% endif %}
     </form>
+
+    <div class="section-list-heading">
+      <h1 class="text-3xl font-bold">
+        {% if request.user != target_user %}{{ target_user.username }}'s{% endif %}
+        {{ media_type|media_type_readable_plural }}
+      </h1>
+      <div class="filter-chips list-layout-toggle">
+        <a :href="`{% url 'medialist' target_user.username media_type %}?${search ? 'search=' + search + '&' : ''}${status !== 'all' ? 'status=' + status + '&' : ''}${sort !== 'score' ? 'sort=' + sort + '&' : ''}{% if year.active %}year={{ year.value|urlencode }}&{% endif %}layout=table`"
+           class="px-3 py-2 cursor-pointer min-h-11 inline-flex items-center"
+           :class="layout === 'table' ? 'bg-indigo-600 text-white' : 'bg-[#39404b] hover:bg-[#454d5a]'"
+           title="{% trans 'Table View' %}"
+           @click="layout = 'table'">{% trans "List" %}</a>
+        <a :href="`{% url 'medialist' target_user.username media_type %}?${search ? 'search=' + search + '&' : ''}${status !== 'all' ? 'status=' + status + '&' : ''}${sort !== 'score' ? 'sort=' + sort + '&' : ''}{% if year.active %}year={{ year.value|urlencode }}&{% endif %}layout=grid`"
+           class="px-3 py-2 cursor-pointer min-h-11 inline-flex items-center"
+           :class="layout === 'grid' ? 'bg-indigo-600 text-white' : 'bg-[#39404b] hover:bg-[#454d5a]'"
+           title="{% trans 'Grid View' %}"
+           @click="layout = 'grid'">{% trans "Tile" %}</a>
+      </div>
+    </div>
 
     <div class="list-toolbar">
       <!-- Search -->
@@ -143,19 +157,6 @@
           </div>
         </div>
 
-        <!-- Layout Toggle: List maps to table, Tile maps to grid -->
-        <div class="filter-chips flex rounded-md overflow-hidden border border-gray-700">
-          <a :href="`{% url 'medialist' target_user.username media_type %}?${search ? 'search=' + search + '&' : ''}${status !== 'all' ? 'status=' + status + '&' : ''}${sort !== 'score' ? 'sort=' + sort + '&' : ''}{% if year.active %}year={{ year.value|urlencode }}&{% endif %}layout=table`"
-             class="px-3 py-2 cursor-pointer min-h-11 inline-flex items-center"
-             :class="layout === 'table' ? 'bg-indigo-600 text-white' : 'bg-[#39404b] hover:bg-[#454d5a]'"
-             title="{% trans 'Table View' %}"
-             @click="layout = 'table'">{% trans "List" %}</a>
-          <a :href="`{% url 'medialist' target_user.username media_type %}?${search ? 'search=' + search + '&' : ''}${status !== 'all' ? 'status=' + status + '&' : ''}${sort !== 'score' ? 'sort=' + sort + '&' : ''}{% if year.active %}year={{ year.value|urlencode }}&{% endif %}layout=grid`"
-             class="px-3 py-2 cursor-pointer min-h-11 inline-flex items-center"
-             :class="layout === 'grid' ? 'bg-indigo-600 text-white' : 'bg-[#39404b] hover:bg-[#454d5a]'"
-             title="{% trans 'Grid View' %}"
-             @click="layout = 'grid'">{% trans "Tile" %}</a>
-        </div>
         {% if capabilities.has_year_filter %}
           {% include "app/components/year_filter.html" with hide_chip=True %}
         {% endif %}

@@ -58,7 +58,7 @@
           {% endfor %}
         </div>
 
-        <div class="detail-synopsis-wrap">
+        <div class="detail-synopsis-wrap" dir="auto">
           <div x-data="{ isExpanded: false, isClamped: false, checkClamp() { const element = this.$refs.synopsisText; this.isClamped = element.scrollHeight > element.clientHeight; } }"
                x-init="$nextTick(() => checkClamp())">
             <p x-ref="synopsisText"
@@ -67,7 +67,7 @@
                dir="auto">{% if selected_episode %}{{ selected_episode.episode.description|linebreaksbr }}{% else %}{{ media.synopsis|linebreaksbr|safe }}{% endif %}</p>
             <button x-show="isClamped"
                     @click="isExpanded = !isExpanded"
-                    class="text-indigo-400 hover:text-indigo-300 text-sm mt-2 focus:outline-none transition-colors cursor-pointer">
+                    class="detail-read-more text-indigo-400 hover:text-indigo-300 text-sm mt-2 focus:outline-none transition-colors cursor-pointer">
               <span x-text="isExpanded ? '{{ show_less_label|escapejs }}' : '{{ read_more_label|escapejs }}'"></span>
             </button>
           </div>
@@ -117,10 +117,6 @@
           </div>
         </details>
       {% endif %}
-    {% endif %}
-
-    {% if prev_episode_url or next_episode_url %}
-      {% include "app/components/episode_nav.html" with nav_place="bottom" %}
     {% endif %}
 
     <div class="detail-body">
@@ -336,6 +332,9 @@
         {% endif %}
       </div>
     </div>
+    {% if prev_episode_url or next_episode_url %}
+      {% include "app/components/episode_nav.html" with nav_place="bottom" %}
+    {% endif %}
   </div>
   {% include "app/components/detail_disclosure_script.html" %}
 {% endblock content %}

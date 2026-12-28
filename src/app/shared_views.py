@@ -143,6 +143,14 @@ def current_season_summary(season_rows, season_param):
     return None
 
 
+def season_progress_counts(completed, total):
+    """Return display counts for a season header and history panel."""
+    return {
+        "completed": completed or 0,
+        "total": total or 0,
+    }
+
+
 def podcast_page_url(request, **params):
     """Return the podcast detail URL with preserved view and filter params."""
     query = {}
@@ -487,6 +495,14 @@ def podcast_detail_bundle(request, media_id, source):
         "season_cards": normalize_podcast_season_cards(season_rows, item.image),
         "shared_episodes": normalize_podcast_episodes(visible, item.image),
         "current_season": current_season,
+        "season_progress": (
+            season_progress_counts(
+                current_season["completed"],
+                current_season["total"],
+            )
+            if page == "season" and current_season
+            else None
+        ),
         "selected_episode": selected,
         "selected_duration": (
             format_duration(selected["episode"].duration_seconds) if selected else ""

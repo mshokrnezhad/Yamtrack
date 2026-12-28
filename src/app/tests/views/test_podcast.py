@@ -446,13 +446,31 @@ class PodcastViewTests(TestCase):
             status=Status.IN_PROGRESS.value,
             progress_percent=40,
         )
-        self.podcast.progress = 2
+        other_season = PodcastEpisode.objects.create(
+            item=self.item,
+            title="Season two",
+            guid="season-two-progress",
+            season_number=2,
+            episode_number=1,
+        )
+        PodcastEpisodeStatus.objects.create(
+            user=self.user,
+            episode=other_season,
+            status=Status.COMPLETED.value,
+            progress_percent=100,
+        )
+        self.podcast.progress = 3
         self.podcast.save(update_fields=["progress"])
 
         show = self.client.get(self.detail_url)
         self.assertContains(show, "Your History")
-        self.assertContains(show, "2")
-        self.assertContains(show, "/ 3")
+        self.assertContains(show, "3")
+        self.assertContains(show, "/ 4")
+
+        season = self.client.get(self.detail_url + "?season=1")
+        self.assertContains(season, "Your History")
+        self.assertContains(season, "2 / 3")
+        self.assertNotContains(season, "3 / 4")
 
         episode = self.client.get(
             self.detail_url + f"?season=1&episode={third.id}",
@@ -464,5 +482,7 @@ class PodcastViewTests(TestCase):
         self.assertContains(episode, 'value="40"')
         self.assertNotContains(episode, "Your History")
         self.assertNotContains(episode, "/ 3")
+        self.assertNotContains(episode, "3 / 4")
         self.assertLess(html.index("Save episode"), html.index("Actions"))
+        self.assertLess(html.index("Save episode"), html.rindex("episode-nav-bottom"))
         self.assertContains(episode, "Episode tracking")

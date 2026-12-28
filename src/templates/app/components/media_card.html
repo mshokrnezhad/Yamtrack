@@ -11,28 +11,31 @@
            src="{{ IMG_NONE }}">
     </a>
     {% with user=target_user|default:user %}
-      {% if media.status %}
-        <div class="absolute top-2 left-2 bg-gray-900/90 text-white text-xs px-2 py-1 rounded-md flex items-center shadow-md">
-          {% if media.status|status_config %}
-            <div class="w-4 h-4 {{ media.status|status_color }} {% if media.start_date or media.end_date %}mr-1.5{% endif %}">
-              {% include media.status|status_icon %}
+      {% if media.status or media.score|show_media_score:user %}
+        <div class="poster-badges">
+          {% if media.status %}
+            <div class="poster-badge poster-badge-date bg-gray-900/90 text-white text-xs px-2 py-1 rounded-md flex items-center shadow-md">
+              {% if media.status|status_config %}
+                <div class="w-4 h-4 {{ media.status|status_color }} {% if media.start_date or media.end_date %}mr-1.5{% endif %}">
+                  {% include media.status|status_icon %}
+                </div>
+              {% endif %}
+
+              {% if media.end_date is not None %}
+                <span class="text-sm text-white">{% if dashboard_card %}{{ media.end_date|compact_date }}{% else %}{{ media.end_date|date_format:user }}{% endif %}</span>
+              {% elif media.start_date is not None %}
+                <span class="text-sm text-white">{% if dashboard_card %}{{ media.start_date|compact_date }}{% else %}{{ media.start_date|date_format:user }}{% endif %}</span>
+              {% endif %}
             </div>
           {% endif %}
 
-          {% if media.end_date is not None %}
-            <span class="text-sm text-white">{% if dashboard_card %}{{ media.end_date|compact_date }}{% else %}{{ media.end_date|date_format:user }}{% endif %}</span>
-          {% elif media.start_date is not None %}
-            <span class="text-sm text-white">{% if dashboard_card %}{{ media.start_date|compact_date }}{% else %}{{ media.start_date|date_format:user }}{% endif %}</span>
+          {% if media.score|show_media_score:user %}
+            <div class="poster-badge poster-badge-score bg-gray-900/90 text-white text-xs px-2 py-1 rounded-md flex items-center shadow-md"
+                 title="{% trans 'My rating' %}">
+              {% include "app/icons/star.svg" with classes="w-4 h-4 text-yellow-400 mr-1 fill-current" %}
+              <span class="text-sm text-white">{{ media.formatted_score }}</span>
+            </div>
           {% endif %}
-
-        </div>
-      {% endif %}
-
-      {% if media.score|show_media_score:user %}
-        <div class="absolute {% if from_grid and not dashboard_card %}sm:top-2 sm:right-2 sm:left-auto{% endif %} top-10 left-2 bg-gray-900/90 text-white text-xs px-2 py-1 rounded-md flex items-center shadow-md"
-             title="{% trans 'My rating' %}">
-          {% include "app/icons/star.svg" with classes="w-4 h-4 text-yellow-400 mr-1 fill-current" %}
-          <span class="text-sm text-white">{{ media.formatted_score }}</span>
         </div>
       {% endif %}
     {% endwith %}
