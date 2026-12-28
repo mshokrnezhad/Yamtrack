@@ -2073,12 +2073,13 @@ main .detail-page h1.detail-title,
   gap: 4px;
   height: 26px;
   padding: 0 8px;
-  border: 1px solid #3d4550;
-  border-radius: 999px;
-  background: #2a2f35;
-  color: #e5e7eb;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1;
   white-space: nowrap;
 }
@@ -2088,9 +2089,9 @@ button.score-pill {
 }
 
 .score-pill-personal {
-  border-color: #d97706;
-  background: #b45309;
-  color: #fff7ed;
+  border-color: var(--ink);
+  background: var(--signal);
+  color: var(--ink);
 }
 
 .score-pill-personal.is-readonly {
@@ -2098,12 +2099,12 @@ button.score-pill {
 }
 
 .score-pill-label {
-  color: #9ca3af;
-  font-weight: 600;
+  color: var(--ink);
+  font-weight: 700;
 }
 
 .score-pill-value {
-  color: #f9fafb;
+  color: var(--ink);
 }
 
 .score-editor-overlay {
@@ -2126,16 +2127,18 @@ button.score-pill {
 
 .score-editor {
   padding: 14px;
-  border: 1px solid #3d4550;
-  border-radius: 10px;
-  background: #2a2f35;
-  color: #f3f4f6;
+  border: 3px solid var(--ink);
+  border-radius: 0;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--shadow-hard);
 }
 
 .score-editor-title {
   margin: 0 0 10px;
   font-size: 13px;
   font-weight: 700;
+  color: var(--ink);
 }
 
 .score-editor-stars {
@@ -2149,35 +2152,44 @@ button.score-pill {
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  padding: 0;
-  border: 0;
+  padding: 2px 1px;
+  border: 2px solid transparent;
   background: transparent;
-  color: #4b5563;
+  color: var(--ink);
   cursor: pointer;
 }
 
 .score-editor-star .is-active {
-  color: #f59e0b;
+  color: var(--signal);
+}
+
+.score-editor-star.is-current {
+  border-color: var(--ink);
+  background: var(--hover-fill);
 }
 
 .score-editor-star-value {
-  font-size: 10px;
-  color: #9ca3af;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink);
 }
 
 .score-editor-field {
   display: flex;
   align-items: center;
   gap: 6px;
+  color: var(--ink);
+  font-weight: 700;
 }
 
 .score-editor-field input {
   width: 5rem;
   padding: 6px 8px;
-  border: 1px solid #4b5563;
-  border-radius: 6px;
-  background: #39404b;
-  color: #fff;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
 }
 
 .score-editor-actions {
@@ -2190,19 +2202,21 @@ button.score-pill {
 .score-editor-save,
 .score-editor-clear {
   padding: 6px 10px;
-  border: 0;
-  border-radius: 6px;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  box-shadow: 2px 2px 0 var(--ink);
+  font-weight: 700;
   cursor: pointer;
 }
 
 .score-editor-save {
-  background: #d97706;
-  color: #fff;
+  background: var(--signal);
+  color: var(--ink);
 }
 
 .score-editor-clear {
-  background: #4b5563;
-  color: #fff;
+  background: var(--card);
+  color: var(--ink);
 }
 
 .score-track-modal {

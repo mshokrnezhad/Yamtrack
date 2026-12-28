@@ -42,6 +42,23 @@ def has_score(value):
     return True
 
 
+def has_external_score(score, score_count=None):
+    """Return whether a provider score is real and backed by votes."""
+    if not has_score(score):
+        return False
+    try:
+        if Decimal(str(score)) == 0:
+            return False
+    except (InvalidOperation, ValueError, TypeError):
+        return False
+    if score_count is None:
+        return True
+    try:
+        return int(score_count) > 0
+    except (TypeError, ValueError):
+        return True
+
+
 def format_personal(value):
     """Format a personal 0-10 score, keeping a real zero."""
     if not has_score(value):
@@ -197,7 +214,7 @@ def _provider_pill(media, seen):
     if not isinstance(media, dict):
         return None
     score = media.get("score")
-    if not has_score(score):
+    if not has_external_score(score, media.get("score_count")):
         return None
     source = media.get("source")
     key = {

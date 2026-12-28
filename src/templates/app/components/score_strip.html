@@ -22,7 +22,7 @@
                   @click="showRatingPopup = true"
                   aria-label="{{ your_score_label }}">
             <span aria-hidden="true">★</span>
-            <span x-text="rating !== null && rating !== '' ? rating : '{{ your_score_label|escapejs }}'">{% if score_strip.personal.display %}{{ score_strip.personal.display }}{% else %}{{ your_score_label }}{% endif %}</span>
+            <span x-text="rating !== null && rating !== '' ? rating + '/10' : '{{ your_score_label|escapejs }}'">{% if score_strip.personal.display %}{{ score_strip.personal.display }}/10{% else %}{{ your_score_label }}{% endif %}</span>
           </button>
           <template x-teleport="body">
             <div x-show="showRatingPopup"
@@ -46,7 +46,8 @@
                               hx-vals='{"score": {{ rating_value }} }'
                               hx-trigger="click"
                               hx-swap="none"
-                              class="score-editor-star">
+                              class="score-editor-star"
+                              :class="{ 'is-current': rating === {{ rating_value }} }">
                         <span :class="{ 'is-active': {{ rating_value }} <= (isHovering ? hoverRating : rating) }">★</span>
                         <span class="score-editor-star-value">{{ rating_value }}</span>
                       </button>
@@ -91,7 +92,7 @@
                   aria-label="{{ your_score_label }}">
             <span aria-hidden="true">★</span>
             {% if score_strip.personal.display %}
-              <span>{{ score_strip.personal.display }}</span>
+              <span>{{ score_strip.personal.display }}/10</span>
             {% else %}
               <span>{{ your_score_label }}</span>
             {% endif %}
@@ -143,7 +144,7 @@
       {% elif score_strip.personal.display %}
         <span class="score-pill score-pill-personal is-readonly">
           <span aria-hidden="true">★</span>
-          <span>{{ score_strip.personal.display }}</span>
+          <span>{{ score_strip.personal.display }}/10</span>
         </span>
       {% endif %}
     {% endif %}

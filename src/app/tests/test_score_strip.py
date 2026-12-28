@@ -7,16 +7,18 @@ from django.urls import reverse
 from django.utils import timezone
 
 from app.models import (
+    TV,
     Item,
     ItemRating,
     MediaTypes,
     Movie,
     Podcast,
     PodcastEpisode,
+    Season,
     Sources,
     Status,
 )
-from app.score_strip import has_score
+from app.score_strip import has_external_score, has_score
 
 
 class ScoreStripHelperTests(TestCase):
@@ -30,6 +32,12 @@ class ScoreStripHelperTests(TestCase):
         self.assertFalse(has_score(""))
         self.assertFalse(has_score("\u2013"))
         self.assertFalse(has_score("N/A"))
+        self.assertTrue(has_external_score(8.1, 12))
+        self.assertFalse(has_external_score(0, 0))
+        self.assertFalse(has_external_score(0.0, 4))
+        self.assertFalse(has_external_score(8.1, 0))
+        self.assertFalse(has_external_score(None, 10))
+        self.assertTrue(has_score(0))
 
 
 class ScoreStripPageTests(TestCase):
@@ -119,7 +127,7 @@ class ScoreStripPageTests(TestCase):
         html = response.content.decode()
         self._assert_strip_under_title(response)
         self.assertIn("score-pill-personal", html)
-        self.assertIn(">0</span>", html)
+        self.assertIn(">0/10</span>", html)
         self.assertIn("IMDb", html)
         self.assertIn("8.3/10", html)
         self.assertEqual(html.count("score-pill-tmdb"), 1)
@@ -162,6 +170,7 @@ class ScoreStripPageTests(TestCase):
                             "overview": "Start",
                             "still_path": None,
                             "runtime": 22,
+                            "vote_average": 8.2,
                             "vote_count": 3,
                         },
                     ],
@@ -207,6 +216,9 @@ class ScoreStripPageTests(TestCase):
             ),
         )
         self.assertEqual(episode.status_code, 200)
+        self._assert_strip_under_title(episode)
+        self.assertContains(episode, "TMDB")
+        self.assertContains(episode, "8.2/10")
         self.assertNotContains(episode, "score-pill-personal")
 
     @patch("app.providers.services.get_media_metadata")
@@ -318,7 +330,7 @@ class ScoreStripPageTests(TestCase):
         )
         self._assert_strip_under_title(work)
         self.assertContains(work, "score-pill-personal")
-        self.assertContains(work, ">8</span>")
+        self.assertContains(work, ">8/10</span>")
 
         detail = self.client.get(
             reverse(
@@ -360,3 +372,66 @@ class ScoreStripPageTests(TestCase):
         self.assertContains(response, "score-track-modal")
         self.assertContains(response, "MAL")
         self.assertContains(response, "8.7/10")
+
+    @patch("app.providers.services.get_media_metadata")
+    def test_zero_provider_score_without_votes_is_hidden(self, mock_metadata):
+        """TMDB's 0 placeholder stays hidden, while a personal 0 still shows."""
+        mock_metadata.return_value = {
+            "season/3": {
+                "title": "Fallout",
+                "season_title": "Season 3",
+                "media_id": "106379",
+                "media_type": MediaTypes.SEASON.value,
+                "source": Sources.TMDB.value,
+                "season_number": 3,
+                "image": "http://example.com/season.jpg",
+                "synopsis": "Season",
+                "score": 0,
+                "score_count": 0,
+                "episodes": [],
+                "related": {},
+            },
+        }
+        item = Item.objects.create(
+            media_id="106379",
+            source=Sources.TMDB.value,
+            media_type=MediaTypes.SEASON.value,
+            title="Fallout",
+            image="http://example.com/season.jpg",
+            season_number=3,
+        )
+        tv_item = Item.objects.create(
+            media_id="106379",
+            source=Sources.TMDB.value,
+            media_type=MediaTypes.TV.value,
+            title="Fallout",
+            image="http://example.com/tv.jpg",
+        )
+        tv = TV.objects.create(
+            item=tv_item,
+            user=self.user,
+            status=Status.IN_PROGRESS.value,
+        )
+        Season.objects.create(
+            item=item,
+            user=self.user,
+            related_tv=tv,
+            status=Status.IN_PROGRESS.value,
+            score=0,
+        )
+        response = self.client.get(
+            reverse(
+                "season_details",
+                kwargs={
+                    "source": Sources.TMDB.value,
+                    "media_id": "106379",
+                    "title": "fallout",
+                    "season_number": 3,
+                },
+            ),
+        )
+        html = response.content.decode()
+        self._assert_strip_under_title(response)
+        self.assertIn(">0/10</span>", html)
+        self.assertNotIn("score-pill-tmdb", html)
+        self.assertNotIn("TMDB 0", html)
