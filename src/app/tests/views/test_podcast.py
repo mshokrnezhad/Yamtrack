@@ -120,6 +120,14 @@ class PodcastViewTests(TestCase):
         self.assertContains(season, "← Back to")
         self.assertContains(season, "<bdi>Detail Show</bdi>")
         self.assertTemplateUsed(season, "app/views/season_detail.html")
+        season_html = season.content.decode()
+        self.assertRegex(
+            season_html,
+            r'<h1 class="detail-title"[^>]*>\s*Season 1\s*</h1>',
+        )
+        self.assertContains(season, 'class="episode-list-heading"')
+        self.assertContains(season, "Episodes")
+        self.assertNotContains(season, "podcast-season-heading")
 
     def test_persian_header_marks_detail_block_rtl(self):
         """Persian titles keep the header, synopsis, and Read more in one RTL block."""
@@ -317,6 +325,11 @@ class PodcastViewTests(TestCase):
         self.assertContains(other, 'dir="ltr"')
         self.assertContains(other, "<bdi>Detail Show</bdi>")
         self.assertTemplateUsed(other, "app/views/season_detail.html")
+        self.assertRegex(
+            other.content.decode(),
+            r'<h1 class="detail-title"[^>]*>\s*Other episodes\s*</h1>',
+        )
+        self.assertNotContains(other, "podcast-season-heading")
         settings = self.client.get(
             self.detail_url + f"?season=other&episode={loose.id}",
         )
@@ -426,6 +439,7 @@ class PodcastViewTests(TestCase):
             ".detail-title-refresh-form {\n  flex: 0 0 auto;\n  margin: 0;\n}"
         )
         self.assertIn(refresh_form, css)
+        self.assertNotIn("podcast-season-heading", css)
 
         episode_tiles = self.client.get(self.detail_url + "?season=1&view=tile")
         self.assertContains(episode_tiles, "episode-meta-item")

@@ -1461,7 +1461,6 @@ ul.bg-\[\#2a2e33\] {
 }
 
 .podcast-season-label,
-.podcast-season-heading,
 .podcast-episode-title {
   margin: 0 0 8px;
 }
@@ -2780,10 +2779,6 @@ button.score-pill {
     letter-spacing: 0.06em;
   }
 
-  .podcast-season-heading {
-    display: none;
-  }
-
   .detail-score-strip {
     display: flex;
     flex-wrap: wrap;
@@ -2906,7 +2901,6 @@ button.score-pill {
     max-width: 100%;
   }
 
-  .podcast-season-heading,
   main .detail-main h2.text-xl,
   main .episode-list-toolbar h2.text-xl {
     margin-bottom: 0;

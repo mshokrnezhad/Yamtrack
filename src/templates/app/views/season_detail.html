@@ -114,9 +114,6 @@
       <div class="detail-main">
         {% if shared_episodes or media.episodes or capabilities.has_episodes %}
           <section class="detail-section detail-content-card w-full">
-            {% if current_season %}
-              <h2 class="podcast-season-heading mb-4" dir="{{ current_season.label|text_dir }}">{{ current_season.label }}</h2>
-            {% endif %}
             <div class="episode-list-toolbar podcast-toolbar">
               <h2 class="episode-list-heading">{% trans "Episodes" %}</h2>
               <div class="episode-toolbar-controls">

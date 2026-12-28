@@ -576,6 +576,13 @@ class UxEnhancementTests(TestCase):
             html.index("detail-season-picker"),
             html.index('id="score-strip"'),
         )
+        self.assertRegex(
+            html,
+            r'<h1 class="detail-title"[^>]*>\s*Season 1\s*</h1>',
+        )
+        self.assertContains(response, 'class="episode-list-heading"')
+        self.assertContains(response, "Episodes")
+        self.assertNotContains(response, "podcast-season-heading")
         self.assertNotContains(response, "detail-tabs-host")
         self.assertNotContains(response, "detail-section-tabs")
         self.assertContains(response, "episode-toolbar-sort")
