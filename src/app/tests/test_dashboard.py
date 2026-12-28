@@ -1,7 +1,9 @@
 from datetime import timedelta
 from decimal import Decimal
+from pathlib import Path
 from unittest.mock import patch
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.test import TestCase
@@ -772,6 +774,12 @@ class DashboardRowTests(TestCase):
         self.assertContains(tile, "view=tile")
         self.assertContains(tile, 'class="podcast-filter dashboard-back"')
         self.assertContains(tile, ">Dashboard</a>")
+        css = (Path(settings.BASE_DIR) / "static" / "css" / "theme.css").read_text()
+        self.assertIn(
+            ".dashboard-toolbar .podcast-view-toggle {\n  margin-bottom: 0;\n}",
+            css,
+        )
+        self.assertIn("flex: 0 0 44px;", css)
 
         no_year = self.client.get(reverse("dashboard_row", args=["paused-podcasts"]))
         self.assertContains(no_year, 'class="podcast-filter dashboard-back"')

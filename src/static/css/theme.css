@@ -2624,6 +2624,10 @@ button.score-pill {
   gap: 8px;
 }
 
+.dashboard-toolbar .podcast-view-toggle {
+  margin-bottom: 0;
+}
+
 .dashboard-back {
   box-sizing: border-box;
   height: 44px;
