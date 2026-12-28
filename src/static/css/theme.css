@@ -2041,11 +2041,20 @@ main .detail-page h1.detail-title,
 
 .detail-score-strip,
 .detail-scores,
-.public-ratings {
+.public-ratings,
+.public-ratings-body,
+.public-ratings-grid {
   direction: ltr;
   text-align: left;
-  justify-content: flex-start;
-  justify-items: start;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.detail-score-strip,
+.detail-scores {
+  justify-content: stretch;
+  justify-items: stretch;
 }
 
 .detail-top.is-rtl .detail-meta {
@@ -2133,18 +2142,38 @@ main .detail-page h1.detail-title,
 
 .public-ratings-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+  align-items: stretch;
 }
 
 .public-ratings-grid form,
 .public-ratings-grid > div {
   min-width: 0;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.public-ratings-grid .text-xs,
+.public-ratings-grid .text-sm,
+.public-ratings-grid label {
+  overflow-wrap: anywhere;
+}
+
+.public-ratings-grid form > div {
+  min-width: 0;
 }
 
 .public-ratings-grid input[type="number"] {
   width: 4.5rem;
-  max-width: 100%;
+  max-width: calc(100% - 1.75rem);
+  min-width: 0;
+}
+
+@media (width >= 1280px) {
+  .public-ratings-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
 }
 
 .podcast-source-links-body,
