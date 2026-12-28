@@ -2618,7 +2618,34 @@ button.score-pill {
 }
 
 .dashboard-toolbar .list-filters {
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.dashboard-back {
+  box-sizing: border-box;
+  height: 44px;
+  min-height: 44px;
+  width: auto;
+  max-width: 100%;
+  padding-inline: 14px;
+  flex: 0 0 auto;
+  overflow: visible;
+  white-space: nowrap;
+}
+
+.dashboard-back:hover,
+.dashboard-back:focus-visible {
+  background: var(--signal);
+}
+
+.dashboard-toolbar .year-filter,
+.dashboard-toolbar .year-filter-form {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
 }
 
 .podcast-episode-settings {
@@ -3130,6 +3157,28 @@ button.score-pill {
     flex-direction: row;
     justify-content: space-between;
     align-items: center;
+  }
+
+  .dashboard-toolbar .list-filters {
+    width: auto;
+    margin-inline-start: auto;
+  }
+}
+
+@media (width < 768px) {
+  .dashboard-toolbar .list-filters {
+    width: 100%;
+  }
+
+  .dashboard-toolbar .year-filter,
+  .dashboard-toolbar .year-filter-form {
+    flex: 1 1 8rem;
+  }
+
+  .dashboard-back {
+    padding-inline: 8px;
+    font-size: 11px;
+    letter-spacing: 0.02em;
   }
 }
 

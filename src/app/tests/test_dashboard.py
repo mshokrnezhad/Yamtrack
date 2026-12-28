@@ -770,6 +770,13 @@ class DashboardRowTests(TestCase):
         self.assertContains(tile, "year=2020")
         self.assertContains(tile, "page=2")
         self.assertContains(tile, "view=tile")
+        self.assertContains(tile, 'class="podcast-filter dashboard-back"')
+        self.assertContains(tile, ">Dashboard</a>")
+
+        no_year = self.client.get(reverse("dashboard_row", args=["paused-podcasts"]))
+        self.assertContains(no_year, 'class="podcast-filter dashboard-back"')
+        self.assertContains(no_year, ">Dashboard</a>")
+        self.assertNotContains(no_year, "year-filter")
 
         listing = self.client.get(url + "?year=2020&view=list")
         self.assertEqual(listing.context["view_mode"], "list")
