@@ -7,12 +7,12 @@
 {% if view_mode == "tile" or episodes_view == "tile" %}
   <div class="shared-episode-tiles episode-tiles media-grid">
     {% for row in shared_episodes %}
-      <article class="episode-tile min-w-0"
+      <article class="episode-tile min-w-0 h-full"
                {% if capabilities.has_obfuscate_unseen %}
                  x-data="{ obfuscated: {% if user.obfuscate_unseen_episodes and not row.watched %} true {% else %} false {% endif %} , hasImage: {% if row.image and row.image != IMG_NONE %} true {% else %} false {% endif %} }"
                {% endif %}>
         <a href="{{ row.url }}"
-           class="episode-tile-poster podcast-poster-frame aspect-2/3"
+           class="episode-tile-poster podcast-poster-frame aspect-2/3 w-full"
            data-dominant-from-image
            style="background-color: {{ row.dominant_color|default:'#242830' }}">
           <img src="{{ row.image|default:IMG_NONE }}"
@@ -23,7 +23,7 @@
                  @click="obfuscated = false"
                {% endif %}>
         </a>
-        <div class="episode-tile-body min-w-0">
+        <div class="episode-tile-body min-w-0 flex flex-col flex-1">
           <h3 class="episode-tile-title text-sm font-semibold line-clamp-2 {% if capabilities.has_obfuscate_unseen and user.obfuscate_unseen_episodes and not row.watched %}blur cursor-pointer{% endif %}"
               dir="{{ row.title|text_dir }}"
               {% if capabilities.has_obfuscate_unseen %}
@@ -37,14 +37,16 @@
               {% trans "Episode" %} {{ row.episode_number }}
             {% endif %}
             {% if row.date %}
-              {% if row.episode_number %} · {% endif %}<span class="episode-date">{{ row.date|iso_date_format:request.user }}</span>
+              {% if row.episode_number %} · {% endif %}<span class="episode-date whitespace-nowrap">{{ row.date|iso_date_format:request.user }}</span>
             {% endif %}
             {% if row.runtime %}
               {% if row.episode_number or row.date %} · {% endif %}{{ row.runtime }}
             {% endif %}
           </p>
-          {% include "app/components/episode_status.html" %}
-          <div class="episode-tile-actions">
+          <div class="episode-tile-status">
+            {% include "app/components/episode_status.html" %}
+          </div>
+          <div class="episode-tile-actions mt-auto pt-2">
             {% include "app/components/episode_actions.html" %}
           </div>
         </div>

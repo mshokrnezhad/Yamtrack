@@ -1488,7 +1488,8 @@ ul.bg-\[\#2a2e33\] {
 }
 
 .shared-season-tiles.media-grid,
-.shared-season-tiles {
+.shared-season-tiles,
+.season-tiles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
@@ -1879,8 +1880,9 @@ main .episode-list-toolbar h2.episode-list-heading {
   }
 
   .shared-season-tiles.media-grid,
-  .shared-season-tiles {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+  .shared-season-tiles,
+  .season-tiles {
+    grid-template-columns: repeat(auto-fill, minmax(170px, 195px));
   }
 
   .podcast-episode-row {
@@ -2797,7 +2799,9 @@ button.score-pill {
 
   .media-grid,
   .shared-episode-tiles,
-  .episode-tiles {
+  .episode-tiles,
+  .shared-season-tiles,
+  .season-tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
@@ -3399,31 +3403,21 @@ button.score-pill {
     max-width: 1400px;
   }
 
-  .media-grid,
-  .shared-episode-tiles,
-  .episode-tiles {
+  .media-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
 @media (width >= 1280px) {
   .media-grid,
-  .podcast-tiles,
-  .shared-season-tiles.media-grid,
-  .shared-season-tiles,
-  .shared-episode-tiles,
-  .episode-tiles {
+  .podcast-tiles {
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
 
 @media (width >= 1536px) {
   .media-grid,
-  .podcast-tiles,
-  .shared-season-tiles.media-grid,
-  .shared-season-tiles,
-  .shared-episode-tiles,
-  .episode-tiles {
+  .podcast-tiles {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
@@ -3688,10 +3682,16 @@ button.score-pill {
 
 /* Shared episode and season cards for every episodic media type. */
 .shared-episode-tiles,
-.episode-tiles {
+.episode-tiles,
+.shared-season-tiles,
+.season-tiles,
+.shared-episode-tiles.media-grid,
+.shared-season-tiles.media-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
+  align-items: stretch;
+  justify-content: start;
 }
 
 .episode-tile,
@@ -3713,11 +3713,17 @@ button.score-pill {
   overflow: hidden;
 }
 
+.episode-tile .episode-tile-poster,
+.season-tile .episode-tile-poster {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  flex: 0 0 auto;
+}
+
 .season-tile-link {
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
-  gap: 8px;
   color: inherit;
   text-decoration: none;
   min-width: 0;
@@ -3729,7 +3735,8 @@ button.score-pill {
   min-width: 0;
 }
 
-.episode-tile-body {
+.episode-tile-body,
+.season-tile-body {
   display: flex;
   flex-direction: column;
   flex: 1 1 auto;
@@ -3737,17 +3744,23 @@ button.score-pill {
 }
 
 .season-tile-body {
-  padding: 8px;
+  padding-bottom: 0;
+}
+
+.season-tile-actions,
+.episode-tile-actions {
+  margin-top: auto;
+  padding-top: 0.5rem;
+  min-height: calc(1.75rem + 0.5rem);
+  height: calc(1.75rem + 0.5rem);
+  box-sizing: border-box;
+  flex-shrink: 0;
 }
 
 .season-tile-actions {
-  margin-top: auto;
-  padding: 4px 6px 8px;
-}
-
-.episode-tile-actions {
-  margin-top: auto;
-  padding: 4px 0 2px;
+  padding: 0.5rem 8px 8px;
+  min-height: calc(1.75rem + 0.5rem + 8px);
+  height: calc(1.75rem + 0.5rem + 8px);
 }
 
 .episode-row,
@@ -3811,9 +3824,43 @@ button.score-pill {
   margin: 0;
 }
 
+.episode-tile-title,
+.season-tile-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  min-height: 2.5rem;
+  line-height: 1.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
 .episode-meta {
   color: var(--pencil);
   font-size: 14px;
+}
+
+.episode-tile .episode-meta,
+.season-tile .episode-meta {
+  min-height: 2.25rem;
+  line-height: 1.125rem;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.episode-tile-status {
+  min-height: 2.75rem;
+  max-height: 2.75rem;
+  overflow: hidden;
+}
+
+.episode-tile-status .episode-status,
+.episode-tile-status .episode-progress,
+.episode-tile-status .season-progress {
+  margin-top: 4px;
 }
 
 .episode-date {
@@ -3893,23 +3940,13 @@ button.score-pill {
   }
 }
 
-@media (width >= 1024px) {
+@media (width >= 768px) {
   .shared-episode-tiles,
-  .episode-tiles {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-@media (width >= 1280px) {
-  .shared-episode-tiles,
-  .episode-tiles {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-  }
-}
-
-@media (width >= 1536px) {
-  .shared-episode-tiles,
-  .episode-tiles {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+  .episode-tiles,
+  .shared-season-tiles,
+  .season-tiles,
+  .shared-episode-tiles.media-grid,
+  .shared-season-tiles.media-grid {
+    grid-template-columns: repeat(auto-fill, minmax(170px, 195px));
   }
 }

@@ -106,7 +106,8 @@ class UxEnhancementTests(TestCase):
         self.assertNotContains(home, 'class="podcast-stats')
 
         tiles = self.client.get(self.detail_url + "?view=tile")
-        self.assertContains(tiles, "season-progress-bar")
+        self.assertContains(tiles, "episode-tile-status")
+        self.assertNotContains(tiles, "season-progress-bar")
 
     def test_empty_episode_filter_offers_show_all(self):
         """A filter with no matches keeps the dropdown and a reset link."""

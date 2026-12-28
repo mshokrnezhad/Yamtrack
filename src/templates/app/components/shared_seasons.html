@@ -49,30 +49,42 @@
 {% else %}
   <div class="shared-season-tiles season-tiles media-grid">
     {% for card in season_cards %}
-      <div class="season-tile"
+      <div class="season-tile h-full"
            {% if card.item %}x-data="{ trackOpen: false, listsOpen: false, historyOpen: false }"{% endif %}>
         <a href="{{ card.url }}" class="season-tile-link">
-          <div class="episode-tile-poster podcast-poster-frame aspect-2/3"
+          <div class="episode-tile-poster podcast-poster-frame aspect-2/3 w-full"
                data-dominant-from-image
                style="background-color: {{ card.dominant_color|default:'#242830' }}">
             <img alt="{{ card.title }}"
                  class="episode-tile-still podcast-poster-contain object-contain"
                  src="{{ card.image }}">
           </div>
-          <div class="season-tile-body min-w-0">
-            <h2 class="season-tile-title podcast-season-label" dir="{{ card.title|text_dir }}">{{ card.title }}</h2>
+          <div class="season-tile-body min-w-0 flex flex-col flex-1">
+            <h2 class="season-tile-title line-clamp-2" dir="{{ card.title|text_dir }}">{{ card.title }}</h2>
             <p class="episode-meta podcast-season-counts">
               {% trans "Completed" %} {{ card.completed }}
               · {% trans "Total" %} {{ card.total }}
             </p>
-            {% include "app/components/season_progress.html" with completed=card.completed total=card.total %}
+            <div class="episode-tile-status">
+              {% if card.total and card.completed > 0 and card.completed < card.total %}
+                <div class="episode-progress">
+                  <div class="episode-progress-bar"
+                       role="progressbar"
+                       aria-valuemin="0"
+                       aria-valuemax="{{ card.total }}"
+                       aria-valuenow="{{ card.completed }}">
+                    <span style="width: {% widthratio card.completed card.total 100 %}%"></span>
+                  </div>
+                </div>
+              {% endif %}
+            </div>
           </div>
         </a>
         {% if card.item and request.user.is_authenticated %}
           {% unique_component_id 'track' card.item card.media.id as track_component_id %}
           {% unique_component_id 'lists' card.item as lists_component_id %}
           {% unique_component_id 'history' card.item as history_component_id %}
-          <div class="episode-actions season-tile-actions">
+          <div class="episode-actions season-tile-actions mt-auto pt-2">
             <button class="icon-action"
                     title="{% trans 'Add to tracker' %}"
                     aria-label="{% trans 'Add to tracker' %}"
@@ -131,6 +143,8 @@
               </div>
             </div>
           </template>
+        {% else %}
+          <div class="episode-actions season-tile-actions mt-auto pt-2" aria-hidden="true"></div>
         {% endif %}
       </div>
     {% empty %}

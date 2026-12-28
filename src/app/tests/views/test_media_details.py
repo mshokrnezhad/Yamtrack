@@ -408,6 +408,8 @@ class MediaDetailsViewTests(TestCase):
         self.assertTemplateUsed(default, "app/views/work_detail.html")
         self.assertContains(default, "seasons_view=list")
         self.assertContains(default, "aspect-2/3")
+        self.assertContains(default, "h-full")
+        self.assertContains(default, "episode-tile-status")
         self.assertContains(default, "episode-list-toolbar")
         default_html = default.content.decode()
         self.assertLess(
