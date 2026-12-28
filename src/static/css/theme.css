@@ -1680,6 +1680,20 @@ main .episode-list-toolbar h2.episode-list-heading {
   margin-bottom: 8px;
 }
 
+.episode-toolbar-controls,
+.episode-toolbar-sort,
+.episode-toolbar-secondary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.episode-toolbar-controls {
+  margin-inline-start: auto;
+}
+
 .tv-episode-action-label,
 .tv-episode-action-label-short {
   display: none;
@@ -1941,11 +1955,59 @@ main .episode-list-toolbar h2.episode-list-heading {
 }
 
 .detail-sidebar-card {
-  padding: 0.85rem 1rem 1rem;
+  padding: 0.85rem 0.85rem 1rem;
 }
 
 .detail-sidebar-panel {
   min-width: 0;
+}
+
+.detail-sidebar-row {
+  min-width: 0;
+}
+
+.detail-sidebar-value,
+.detail-sidebar-links {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.detail-sidebar-value {
+  overflow-wrap: break-word;
+}
+
+.detail-sidebar-url,
+.detail-sidebar-url a,
+.detail-sidebar-value a {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.detail-page .detail-sidebar-date,
+.detail-page .detail-sidebar-date p,
+.detail-sidebar-date,
+.detail-sidebar-date p {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+.detail-sidebar-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.2rem 0.65rem;
+}
+
+.detail-tabs-body:empty {
+  display: none;
+}
+
+.detail-tabs-body > .detail-content-card,
+.detail-tabs-body > .is-attached {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
 }
 
 .detail-page > .detail-content-card {
@@ -2071,11 +2133,32 @@ main .detail-page h1.detail-title,
 
 .detail-title-row {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 8px;
+}
+
+.detail-title-row .detail-title {
+  width: auto;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.detail-season-picker {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+}
+
+.detail-season-picker > button {
+  max-width: min(14rem, 46vw);
+}
+
+.detail-season-picker > button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .detail-genres {
@@ -2514,9 +2597,17 @@ button.score-pill {
     padding: 12px;
   }
 
-  .detail-content-card,
-  .detail-sidebar-card {
+  .detail-content-card {
     padding: 12px;
+  }
+
+  .detail-sidebar-card {
+    padding: 10px 12px 12px;
+  }
+
+  .detail-tabs-body > .detail-content-card,
+  .detail-tabs-body > .is-attached {
+    padding: 0;
   }
 
   .detail-poster {
@@ -2782,6 +2873,56 @@ button.score-pill {
     gap: 6px;
     margin-bottom: 6px;
   }
+
+@media (width < 640px) {
+  .episode-list-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .episode-toolbar-controls {
+    width: 100%;
+    margin-inline-start: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .episode-toolbar-sort,
+  .episode-toolbar-secondary {
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+
+  .episode-toolbar-sort .podcast-view-toggle,
+  .episode-toolbar-secondary .podcast-view-toggle {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .episode-toolbar-sort .podcast-filter {
+    flex: 1 1 0;
+    justify-content: center;
+    min-width: 0;
+    padding-inline: 8px;
+  }
+
+  .episode-toolbar-secondary .podcast-filter {
+    flex: 0 0 auto;
+  }
+
+  .episode-list-toolbar .episode-status-filter,
+  .episode-toolbar-secondary .episode-status-filter {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+  }
+
+  .episode-list-toolbar .episode-status-filter select,
+  .episode-toolbar-secondary .episode-status-filter select {
+    width: 100%;
+  }
+}
 
   .detail-hero-body .detail-synopsis-wrap {
     margin-bottom: 4px;
@@ -3391,6 +3532,16 @@ button.score-pill {
   }
 
   .episode-status-filter select {
+    width: 100%;
+  }
+
+  .episode-toolbar-secondary .episode-status-filter {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+  }
+
+  .episode-toolbar-secondary .episode-status-filter select {
     width: 100%;
   }
 

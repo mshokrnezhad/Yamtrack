@@ -489,6 +489,19 @@ class UxEnhancementTests(TestCase):
                 "image": "http://example.com/season.jpg",
                 "episodes": [],
             },
+            "related": {
+                "seasons": [
+                    {
+                        "media_id": "1668",
+                        "title": "Test TV Show",
+                        "season_title": "Season 1",
+                        "season_number": 1,
+                        "media_type": MediaTypes.SEASON.value,
+                        "source": Sources.TMDB.value,
+                        "image": "http://example.com/season.jpg",
+                    },
+                ],
+            },
         }
         mock_process_episodes.return_value = [
             {
@@ -539,3 +552,84 @@ class UxEnhancementTests(TestCase):
         )
         self.assertContains(response, "In Progress")
         self.assertNotContains(response, "personal-status-pill")
+        html = response.content.decode()
+        self.assertIn('class="detail-title-row"', html)
+        self.assertLess(
+            html.index('class="detail-title"'),
+            html.index("detail-season-picker"),
+        )
+        self.assertLess(
+            html.index("detail-season-picker"),
+            html.index('id="score-strip"'),
+        )
+        self.assertContains(response, "detail-tabs-host")
+        self.assertContains(response, 'data-detail-tab="episodes"')
+        self.assertContains(response, "episode-toolbar-sort")
+        self.assertContains(response, "episode-toolbar-secondary")
+
+    @patch("app.providers.services.get_media_metadata")
+    def test_item_detail_keeps_tabs_host_for_first_section(self, mock_get_metadata):
+        """Movie pages keep section tabs in a host that can join the first card."""
+        mock_get_metadata.return_value = {
+            "media_id": "238",
+            "title": "Test Movie",
+            "media_type": MediaTypes.MOVIE.value,
+            "source": Sources.TMDB.value,
+            "image": "http://example.com/movie.jpg",
+            "synopsis": "A movie",
+            "max_progress": 1,
+            "cast": [
+                {"name": "Actor", "role": "Lead", "image": "http://example.com/a.jpg"}
+            ],
+            "related": {
+                "recommendations": [
+                    {
+                        "media_id": "239",
+                        "title": "Other Movie",
+                        "media_type": MediaTypes.MOVIE.value,
+                        "source": Sources.TMDB.value,
+                        "image": "http://example.com/other.jpg",
+                    },
+                ],
+            },
+            "details": {"release_date": "2024-04-10"},
+            "external_links": {
+                "IMDb": "https://www.imdb.com/title/tt0111161/",
+                "TVDB": "https://thetvdb.com/movies/test",
+            },
+        }
+        movie_item = Item.objects.create(
+            media_id="238",
+            source=Sources.TMDB.value,
+            media_type=MediaTypes.MOVIE.value,
+            title="Test Movie",
+            image="http://example.com/movie.jpg",
+        )
+        Movie.objects.create(
+            item=movie_item,
+            user=self.user,
+            status=Status.COMPLETED.value,
+            progress=1,
+        )
+        movie = self.client.get(
+            reverse(
+                "media_details",
+                kwargs={
+                    "source": Sources.TMDB.value,
+                    "media_type": MediaTypes.MOVIE.value,
+                    "media_id": "238",
+                    "title": "test-movie",
+                },
+            ),
+        )
+        self.assertContains(movie, "detail-tabs-host")
+        self.assertContains(movie, 'data-detail-tab="cast"')
+        self.assertContains(movie, 'data-detail-tab="related-recommendations"')
+        self.assertContains(movie, "detail-sidebar-date")
+        self.assertContains(movie, "detail-sidebar-links")
+        self.assertContains(movie, "IMDb")
+        self.assertContains(movie, "TVDB")
+        self.assertNotContains(
+            movie,
+            'class="block text-sm text-gray-200 hover:text-indigo-400',
+        )

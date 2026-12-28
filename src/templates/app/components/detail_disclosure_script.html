@@ -1,7 +1,7 @@
 <script>
   (() => {
     const media = window.matchMedia("(min-width: 768px)");
-    const sync = (root = document) => {
+    const syncDisclosure = (root = document) => {
       const scope = root instanceof Element ? root : document;
       const nodes = [];
       if (scope.matches?.("details.detail-disclosure")) {
@@ -12,8 +12,87 @@
         el.open = media.matches;
       });
     };
-    sync();
-    media.addEventListener("change", () => sync());
-    document.body.addEventListener("htmx:afterSwap", (event) => sync(event.target));
+
+    const slotKey = "detailSectionSlot";
+    const sectionsIn = (main) =>
+      [...main.querySelectorAll("[data-detail-tab]")].sort(
+        (left, right) =>
+          Number(left.dataset.detailOrder) - Number(right.dataset.detailOrder),
+      );
+    const pageTab = (page) => page._x_dataStack?.[0]?.tab || "overview";
+    const shownOnTab = (section, tab) => {
+      const own = section.getAttribute("data-detail-tab");
+      return tab === "overview" || tab === own;
+    };
+
+    const ensureSlots = (main) => {
+      [...main.querySelectorAll("[data-detail-tab]")].forEach((section, index) => {
+        if (section.dataset.detailOrder === undefined) {
+          section.dataset.detailOrder = String(index);
+        }
+        if (section[slotKey]) {
+          return;
+        }
+        const marker = document.createComment("detail-section-slot");
+        section.before(marker);
+        section[slotKey] = marker;
+      });
+    };
+
+    const restoreSection = (section) => {
+      const slot = section[slotKey];
+      section.classList.remove("is-attached");
+      if (slot?.parentNode) {
+        slot.after(section);
+      }
+    };
+
+    const syncTabsCard = (page) => {
+      const main = page.querySelector(".detail-main");
+      const host = main?.querySelector(".detail-tabs-host");
+      const body = host?.querySelector("[data-detail-tabs-body]");
+      if (!main || !host || !body) {
+        return;
+      }
+      ensureSlots(main);
+      const tab = pageTab(page);
+      const target = sectionsIn(main).find((section) => shownOnTab(section, tab));
+      const attached = body.querySelector(":scope > [data-detail-tab]");
+      if (attached && attached !== target) {
+        restoreSection(attached);
+      }
+      if (target && target.parentElement !== body) {
+        target.classList.add("is-attached");
+        body.appendChild(target);
+      }
+    };
+
+    const syncTabsCards = (root = document) => {
+      const scope = root instanceof Element ? root : document;
+      const pages = [];
+      if (scope.matches?.(".detail-page")) {
+        pages.push(scope);
+      }
+      scope.querySelectorAll?.(".detail-page").forEach((el) => pages.push(el));
+      pages.forEach((page) => syncTabsCard(page));
+    };
+
+    const boot = () => {
+      syncDisclosure();
+      syncTabsCards();
+    };
+
+    boot();
+    media.addEventListener("change", () => syncDisclosure());
+    document.addEventListener("alpine:initialized", () => syncTabsCards());
+    document.body.addEventListener("htmx:afterSwap", (event) => {
+      syncDisclosure(event.target);
+      syncTabsCards();
+    });
+    document.addEventListener("click", (event) => {
+      if (event.target.closest?.(".detail-section-tabs [role='tab']")) {
+        requestAnimationFrame(() => syncTabsCards());
+      }
+    });
   })();
 </script>
