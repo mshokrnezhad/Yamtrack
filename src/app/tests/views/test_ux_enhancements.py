@@ -92,6 +92,8 @@ class UxEnhancementTests(TestCase):
         """Season episode pages keep a chip rail, status pills, and progress."""
         response = self.client.get(self.detail_url + "?season=1")
         self.assertContains(response, "episode-filter-rail")
+        self.assertContains(response, "chipRail.scrollLeft")
+        self.assertNotContains(response, "scrollIntoView")
         self.assertContains(response, "episode-status-pill")
         self.assertContains(response, "In progress · 45%")
         self.assertContains(response, 'class="episode-progress-bar"')

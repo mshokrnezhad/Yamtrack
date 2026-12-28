@@ -17,23 +17,14 @@
         {% endfor %}
       </select>
     </label>
-    <div class="podcast-field-progress">
-      <label>
-        {% trans "Progress %" %}
-        <input type="number"
-               name="progress_percent"
-               min="0"
-               max="100"
-               value="{{ selected_episode.progress_percent }}">
-      </label>
-      <div class="podcast-progress-presets">
-        <button type="button" data-progress="0">0%</button>
-        <button type="button" data-progress="25">25%</button>
-        <button type="button" data-progress="50">50%</button>
-        <button type="button" data-progress="75">75%</button>
-        <button type="button" data-progress="100">100%</button>
-      </div>
-    </div>
+    <label class="podcast-field-progress">
+      {% trans "Progress %" %}
+      <input type="number"
+             name="progress_percent"
+             min="0"
+             max="100"
+             value="{{ selected_episode.progress_percent }}">
+    </label>
     <label class="podcast-field-score">
       {% trans "Score" %}
       <input type="number"
@@ -42,6 +33,13 @@
              max="10"
              value="{{ selected_episode.score|default_if_none:'' }}">
     </label>
+    <div class="podcast-progress-presets">
+      <button type="button" data-progress="0">0%</button>
+      <button type="button" data-progress="25">25%</button>
+      <button type="button" data-progress="50">50%</button>
+      <button type="button" data-progress="75">75%</button>
+      <button type="button" data-progress="100">100%</button>
+    </div>
     <label class="podcast-field-start">
       {% trans "Start" %}
       <input type="date" name="start_date" value="{{ selected_episode.start_date|date:'Y-m-d' }}">

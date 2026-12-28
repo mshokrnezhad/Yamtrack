@@ -1543,6 +1543,7 @@ nav.detail-back {
 .podcast-episode-form {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
   gap: 8px;
   margin-top: 16px;
 }
@@ -2611,21 +2612,19 @@ main .detail-page h1.detail-title,
   min-width: 0;
 }
 
-.podcast-field-progress label {
-  display: grid;
-  gap: 4px;
-}
-
 .podcast-progress-presets {
+  grid-column: 1 / -1;
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 6px;
+  flex-wrap: nowrap;
+  gap: 0.35rem;
 }
 
 .podcast-progress-presets button {
+  flex: 1 1 0;
+  min-width: 0;
   min-height: 36px;
-  padding: 4px 8px;
+  height: 36px;
+  padding: 0 4px;
   border: 2px solid var(--ink);
   background: var(--card);
   color: var(--ink);
@@ -2851,13 +2850,14 @@ main .detail-page h1.detail-title,
     justify-content: center;
     gap: 2px;
     padding: 4px 2px;
+    padding-inline: 2px;
     border: 3px solid transparent;
     color: var(--ink);
     text-decoration: none;
     font-family: var(--font-mono);
-    font-size: 10px;
+    font-size: 9px;
     font-weight: 700;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.01em;
     text-transform: uppercase;
   }
 
@@ -2918,11 +2918,15 @@ main .detail-page h1.detail-title,
   .episode-nav a,
   .podcast-episode-form input,
   .podcast-episode-form select,
-  .podcast-progress-presets button,
   .list-filters button,
   .list-search input,
   .year-filter select,
   .year-filter button {
     min-height: 44px;
+  }
+
+  .podcast-progress-presets button {
+    min-height: 36px;
+    height: 36px;
   }
 }
