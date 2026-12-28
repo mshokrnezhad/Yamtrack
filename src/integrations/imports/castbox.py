@@ -295,9 +295,15 @@ def _same_episode(left, right):
         "enclosure_url",
     ):
         return True
-    return normalize_title(left.get("title")) == normalize_title(
-        right.get("title"),
-    ) and left.get("release_date") == right.get("release_date")
+    if left.get("guid") and right.get("guid"):
+        return False
+    left_title = normalize_title(left.get("title"))
+    right_title = normalize_title(right.get("title"))
+    return (
+        bool(left_title)
+        and left_title == right_title
+        and left.get("release_date") == right.get("release_date")
+    )
 
 
 def _keep_progress(left, right):

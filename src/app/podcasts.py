@@ -25,7 +25,8 @@ EPISODE_ORDER = (
     "-episode_number",
     "-id",
 )
-_NON_ALNUM = re.compile(r"[^a-z0-9]+")
+_DIRECTION_MARKS = re.compile("[\u200c\u200d\u200e\u200f\u202a-\u202e\ufeff]")
+_NON_ALNUM = re.compile(r"[^\w]+|_+")
 _CASTBOX_ID = re.compile(r"(?:channel/)?id(\d+)", re.IGNORECASE)
 _PROGRESS_RANK = {
     Status.COMPLETED.value: 3,
@@ -37,8 +38,9 @@ _PROGRESS_RANK = {
 
 
 def normalize_title(title):
-    """Return a lowercase alphanumeric key for matching titles."""
-    return _NON_ALNUM.sub(" ", (title or "").lower()).strip()
+    """Return a lowercase Unicode alphanumeric key for matching titles."""
+    cleaned = _DIRECTION_MARKS.sub("", (title or "").lower())
+    return _NON_ALNUM.sub(" ", cleaned).strip()
 
 
 def parse_day(value):
