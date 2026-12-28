@@ -55,6 +55,11 @@ urlpatterns = [
         name="update_media_score",
     ),
     path(
+        "update-status/<media_type:media_type>/<int:instance_id>",
+        views.update_media_status,
+        name="update_media_status",
+    ),
+    path(
         "letterboxd/<source:source>/<media_type:media_type>/<str:media_id>",
         views.update_letterboxd_rating,
         name="update_letterboxd_rating",

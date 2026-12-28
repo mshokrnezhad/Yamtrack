@@ -1492,7 +1492,7 @@ ul.bg-\[\#2a2e33\] {
 .season-tiles {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
+  gap: 12px;
 }
 
 .podcast-episode-row {
@@ -1882,7 +1882,8 @@ main .episode-list-toolbar h2.episode-list-heading {
   .shared-season-tiles.media-grid,
   .shared-season-tiles,
   .season-tiles {
-    grid-template-columns: repeat(auto-fill, minmax(170px, 195px));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
   }
 
   .podcast-episode-row {
@@ -1945,6 +1946,7 @@ main .episode-list-toolbar h2.episode-list-heading {
 .detail-hero-card {
   width: 100%;
   padding: 1.25rem;
+  overflow: visible;
 }
 
 .detail-content-card {
@@ -2121,9 +2123,52 @@ main .detail-page h1.detail-title,
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 8px;
   margin-bottom: 8px;
+}
+
+.detail-title-refresh-form {
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+.podcast-title-refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm-hard);
+  cursor: pointer;
+}
+
+.podcast-title-refresh:hover,
+.podcast-title-refresh:focus-visible {
+  background: var(--signal);
+}
+
+.podcast-title-refresh svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.podcast-title-refresh.is-busy svg,
+.podcast-title-refresh[aria-busy="true"] svg {
+  animation: podcast-refresh-spin 0.8s linear infinite;
+}
+
+@keyframes podcast-refresh-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .detail-title-row .detail-title {
@@ -2458,24 +2503,62 @@ button.score-pill {
   object-position: center;
 }
 
+.detail-actions-row,
+.detail-actions {
+  overflow: visible;
+}
+
 .detail-actions {
   position: relative;
   flex: 1 1 auto;
   min-width: 0;
   flex-wrap: nowrap;
+  z-index: 2;
 }
 
 .detail-actions .detail-status-button,
-.detail-actions-row .podcast-refresh {
+.detail-actions .detail-status-menu {
   white-space: nowrap;
 }
 
-.detail-refresh-form {
-  flex: 0 0 auto;
+.detail-status-dropdown {
+  background: var(--card);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  box-shadow: var(--shadow-sm-hard);
+  overflow: visible;
 }
 
-.detail-refresh-form .podcast-refresh {
+.detail-status-dropdown form {
+  margin: 0;
+}
+
+.detail-status-option,
+.detail-status-add {
+  display: flex;
+  align-items: center;
   width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+
+.detail-status-option:hover,
+.detail-status-add:hover,
+.detail-status-option:focus-visible,
+.detail-status-add:focus-visible {
+  background: var(--signal);
+}
+
+.detail-status-option.is-current {
+  background: color-mix(in srgb, var(--signal) 35%, var(--card));
+  font-weight: 800;
 }
 
 
@@ -2617,10 +2700,6 @@ button.score-pill {
     display: grid;
     gap: 8px;
     width: 100%;
-  }
-
-  .detail-refresh-form {
-    flex: 1 1 8.5rem;
   }
 
   .detail-body {
@@ -2803,6 +2882,7 @@ button.score-pill {
   .shared-season-tiles,
   .season-tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
   }
 
   .tv-episode-row,
@@ -2974,9 +3054,9 @@ button.score-pill {
   }
 
   .detail-sidebar {
-    width: 25%;
-    max-width: 15.5rem;
-    flex: 0 0 15.5rem;
+    width: 22%;
+    max-width: 13.5rem;
+    flex: 0 0 13.5rem;
   }
 
   .detail-main {
@@ -3525,6 +3605,11 @@ button.score-pill {
     min-height: 44px;
   }
 
+  .podcast-title-refresh {
+    min-height: 2.25rem;
+    min-width: 2.25rem;
+  }
+
   .podcast-progress-presets button {
     min-height: 36px;
     height: 36px;
@@ -3626,8 +3711,7 @@ button.score-pill {
     grid-template-columns: 92px minmax(0, 1fr);
     grid-template-areas:
       "poster hero"
-      "status status"
-      "refresh refresh";
+      "status status";
     gap: 8px 10px;
     margin-bottom: 8px;
   }
@@ -3650,12 +3734,6 @@ button.score-pill {
     min-width: 0;
   }
 
-  .podcast-page .detail-refresh-form {
-    grid-area: refresh;
-    width: 100%;
-    flex: 1 1 100%;
-  }
-
   .podcast-page .detail-meta,
   .podcast-page .detail-top.is-rtl .detail-meta {
     display: none;
@@ -3669,11 +3747,16 @@ button.score-pill {
   }
 
   .podcast-page .detail-actions-row .detail-status-button,
-  .podcast-page .detail-actions-row .podcast-refresh,
   .podcast-page .detail-actions a,
-  .podcast-page .detail-actions button {
+  .podcast-page .detail-actions .detail-status-button,
+  .podcast-page .detail-actions .detail-status-menu {
     min-height: 40px;
     padding: 6px 10px;
+  }
+
+  .podcast-page .podcast-title-refresh {
+    min-height: 2.25rem;
+    padding: 0;
   }
 
   .podcast-page .detail-body {
@@ -3690,9 +3773,9 @@ button.score-pill {
 .shared-season-tiles.media-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem;
+  gap: 12px;
   align-items: stretch;
-  justify-content: start;
+  width: 100%;
 }
 
 .episode-tile,
@@ -3948,6 +4031,19 @@ button.score-pill {
   .season-tiles,
   .shared-episode-tiles.media-grid,
   .shared-season-tiles.media-grid {
-    grid-template-columns: repeat(auto-fill, minmax(170px, 195px));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+
+@media (width >= 1024px) {
+  .shared-episode-tiles,
+  .episode-tiles,
+  .shared-season-tiles,
+  .season-tiles,
+  .shared-episode-tiles.media-grid,
+  .shared-season-tiles.media-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
   }
 }

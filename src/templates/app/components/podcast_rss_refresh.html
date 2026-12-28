@@ -1,0 +1,28 @@
+{% load i18n %}
+
+{% if capabilities.has_rss_refresh and podcast_metadata.rss_url %}
+  <form method="post"
+        action="{% url 'podcast_rss_refresh' source=media.source media_id=media.media_id %}"
+        class="detail-title-refresh-form"
+        data-refresh-rss>
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button type="submit"
+            class="podcast-title-refresh"
+            title="{% trans 'Refresh RSS' %}"
+            aria-label="{% trans 'Refresh RSS' %}">
+      {% include "app/icons/circle-spinning-clockwise.svg" with classes="w-4 h-4" %}
+    </button>
+  </form>
+  <script>
+    document.querySelectorAll("form[data-refresh-rss]").forEach((form) => {
+      form.addEventListener("submit", () => {
+        const button = form.querySelector('button[type="submit"]');
+        if (!button || button.disabled) return;
+        button.disabled = true;
+        button.setAttribute("aria-busy", "true");
+        button.classList.add("is-busy");
+      });
+    });
+  </script>
+{% endif %}

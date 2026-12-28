@@ -28,7 +28,10 @@
             <h1 class="detail-title" dir="{{ media.season_title|text_dir }}">{{ media.season_title }}</h1>
           </div>
         {% else %}
-          <h1 class="detail-title" dir="{{ media.title|text_dir }}">{{ media.title }}</h1>
+          <div class="detail-title-row" dir="{{ media.title|text_dir }}">
+            {% include "app/components/podcast_rss_refresh.html" %}
+            <h1 class="detail-title" dir="{{ media.title|text_dir }}">{{ media.title }}</h1>
+          </div>
         {% endif %}
 
         {% render_score_strip %}

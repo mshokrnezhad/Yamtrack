@@ -141,8 +141,18 @@ class UxEnhancementTests(TestCase):
         """Refresh RSS can swap to a busy label without changing the POST."""
         response = self.client.get(self.detail_url)
         self.assertContains(response, "data-refresh-rss")
-        self.assertContains(response, "Refreshing…")
+        self.assertContains(response, "podcast-title-refresh")
         self.assertContains(response, "Refresh RSS")
+        self.assertNotContains(response, "Refreshing…")
+        html = response.content.decode()
+        self.assertLess(
+            html.index("podcast-title-refresh"),
+            html.index('class="detail-title"'),
+        )
+        self.assertLess(
+            html.index('class="detail-title"'),
+            html.index('id="score-strip"'),
+        )
 
     def test_filtered_library_empty_state_clears_filters(self):
         """A library filter with no matches offers a clear-filters link."""
@@ -552,6 +562,9 @@ class UxEnhancementTests(TestCase):
             'class="personal-status personal-status-count"',
         )
         self.assertContains(response, "In Progress")
+        self.assertContains(response, 'class="detail-status-menu')
+        self.assertContains(response, 'data-status="Completed"')
+        self.assertNotContains(response, "Add new entry")
         self.assertNotContains(response, "personal-status-pill")
         html = response.content.decode()
         self.assertIn('class="detail-title-row"', html)

@@ -98,6 +98,10 @@ class PodcastViewTests(TestCase):
         self.assertContains(response, "Castbox")
         self.assertContains(response, "detail-sidebar-url")
         self.assertContains(response, "Refresh RSS")
+        self.assertContains(response, "podcast-title-refresh")
+        self.assertContains(response, 'class="detail-status-menu')
+        self.assertContains(response, 'data-status="Completed"')
+        self.assertNotContains(response, 'class="podcast-refresh"')
         self.assertContains(response, "Season 1")
         self.assertNotContains(response, "Pilot")
         self.assertContains(response, "Favorites")
@@ -190,6 +194,21 @@ class PodcastViewTests(TestCase):
         response = self.client.get(url + "?season=1&episode_status=unstarted")
         self.assertContains(response, "Later")
         self.assertNotContains(response, "Pilot")
+
+    def test_quick_status_change_keeps_podcast_fields(self):
+        """The shared status dropdown updates a tracked podcast."""
+        response = self.client.post(
+            reverse(
+                "update_media_status",
+                args=[MediaTypes.PODCAST.value, self.podcast.id],
+            ),
+            {"status": Status.PAUSED.value, "next": self.detail_url},
+        )
+        self.assertEqual(response.status_code, 302)
+        self.podcast.refresh_from_db()
+        self.assertEqual(self.podcast.status, Status.PAUSED.value)
+        self.assertEqual(self.podcast.score, 7)
+        self.assertEqual(self.podcast.notes, "Show notes")
 
     @patch("app.views.refresh_podcast_rss")
     def test_rss_refresh_post(self, refresh):

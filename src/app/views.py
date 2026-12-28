@@ -956,6 +956,27 @@ def update_media_score(request, media_type, instance_id):
 
 
 @require_POST
+def update_media_status(request, media_type, instance_id):
+    """Update the user's status for a tracked media item."""
+    media = helpers.get_owned_media_or_404(request, media_type, instance_id)
+    status = request.POST.get("status")
+    if status not in Status.values:
+        return HttpResponseBadRequest(_("Select a valid status."))
+
+    if media.status != status:
+        media.status = status
+        now = timezone.now().replace(second=0, microsecond=0)
+        if status == Status.IN_PROGRESS.value and media.start_date is None:
+            media.start_date = now
+        elif status == Status.COMPLETED.value and media.end_date is None:
+            media.end_date = now
+        media.save()
+        logger.info("%s status updated to %s", media, status)
+
+    return redirect(request.POST.get("next") or "/")
+
+
+@require_POST
 def sync_metadata(request, source, media_type, media_id, season_number=None):
     """Refresh the metadata for a media item."""
     local_msg = _local_sync_message(source)

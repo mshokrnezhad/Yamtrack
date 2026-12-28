@@ -8,6 +8,7 @@ from django.urls import reverse
 
 from app import config
 from app.models import (
+    TV,
     Item,
     MediaTypes,
     Movie,
@@ -313,6 +314,10 @@ class MediaDetailsViewTests(TestCase):
         )
 
         self.assertNotContains(response, "h-1.25")
+        self.assertContains(response, 'class="detail-status-menu')
+        self.assertContains(response, 'data-status="Completed"')
+        self.assertContains(response, 'data-status="In progress"')
+        self.assertContains(response, "Add new entry")
 
     @patch("app.providers.services.get_media_metadata")
     def test_detail_poster_and_related_cards_use_portrait_ratio(
@@ -404,8 +409,22 @@ class MediaDetailsViewTests(TestCase):
             },
         )
 
+        TV.objects.create(
+            item=Item.objects.create(
+                media_id="1668",
+                source=Sources.TMDB.value,
+                media_type=MediaTypes.TV.value,
+                title="Test TV Show",
+                image="http://example.com/show.jpg",
+            ),
+            user=self.user,
+            status=Status.IN_PROGRESS.value,
+        )
         default = self.client.get(url)
         self.assertTemplateUsed(default, "app/views/work_detail.html")
+        self.assertContains(default, 'class="detail-status-menu')
+        self.assertContains(default, 'data-status="Dropped"')
+        self.assertNotContains(default, "Add new entry")
         self.assertContains(default, "seasons_view=list")
         self.assertContains(default, "aspect-2/3")
         self.assertContains(default, "h-full")

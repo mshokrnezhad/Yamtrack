@@ -1,7 +1,7 @@
 import datetime
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase, override_settings
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
 from app.models import (
@@ -263,6 +263,136 @@ class EditMedia(TestCase):
         self.assertEqual(response.status_code, 404)
         movie.refresh_from_db()
         self.assertEqual(movie.score, 9)
+
+
+class UpdateMediaStatus(TestCase):
+    """Quick status changes from the detail-page dropdown."""
+
+    def setUp(self):
+        """Create a user and log in."""
+        self.credentials = {"username": "test", "password": "12345"}
+        self.external_credentials = {"username": "test2", "password": "12345"}
+        self.user = get_user_model().objects.create_user(**self.credentials)
+        self.external_user = get_user_model().objects.create_user(
+            **self.external_credentials
+        )
+        self.client.login(**self.credentials)
+
+    def _movie(self, user=None, **fields):
+        item = Item.objects.create(
+            media_id="238",
+            source=Sources.TMDB.value,
+            media_type=MediaTypes.MOVIE.value,
+            title="Test Movie",
+            image="http://example.com/image.jpg",
+        )
+        defaults = {
+            "item": item,
+            "user": user or self.user,
+            "status": Status.PLANNING.value,
+            "score": 8,
+            "progress": 0,
+            "notes": "Keep me",
+        }
+        defaults.update(fields)
+        return Movie.objects.create(**defaults)
+
+    def test_updates_status_without_clearing_score_notes_or_progress(self):
+        """A valid status change keeps score, notes, and progress."""
+        movie = self._movie()
+        response = self.client.post(
+            reverse(
+                "update_media_status",
+                kwargs={
+                    "media_type": MediaTypes.MOVIE.value,
+                    "instance_id": movie.id,
+                },
+            ),
+            {"status": Status.IN_PROGRESS.value, "next": "/"},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        movie.refresh_from_db()
+        self.assertEqual(movie.status, Status.IN_PROGRESS.value)
+        self.assertEqual(movie.score, 8)
+        self.assertEqual(movie.notes, "Keep me")
+        self.assertEqual(movie.progress, 0)
+        self.assertIsNotNone(movie.start_date)
+
+    def test_rejects_invalid_status(self):
+        """Unknown status values are rejected."""
+        movie = self._movie()
+        response = self.client.post(
+            reverse(
+                "update_media_status",
+                kwargs={
+                    "media_type": MediaTypes.MOVIE.value,
+                    "instance_id": movie.id,
+                },
+            ),
+            {"status": "Watching", "next": "/"},
+        )
+
+        self.assertEqual(response.status_code, 400)
+        movie.refresh_from_db()
+        self.assertEqual(movie.status, Status.PLANNING.value)
+
+    def test_cannot_update_another_users_status(self):
+        """Users cannot change another user's tracked status."""
+        movie = self._movie(user=self.external_user)
+        response = self.client.post(
+            reverse(
+                "update_media_status",
+                kwargs={
+                    "media_type": MediaTypes.MOVIE.value,
+                    "instance_id": movie.id,
+                },
+            ),
+            {"status": Status.COMPLETED.value, "next": "/"},
+        )
+
+        self.assertEqual(response.status_code, 404)
+        movie.refresh_from_db()
+        self.assertEqual(movie.status, Status.PLANNING.value)
+
+    def test_requires_login(self):
+        """Anonymous users cannot change a tracked status."""
+        movie = self._movie()
+        self.client.logout()
+        response = self.client.post(
+            reverse(
+                "update_media_status",
+                kwargs={
+                    "media_type": MediaTypes.MOVIE.value,
+                    "instance_id": movie.id,
+                },
+            ),
+            {"status": Status.PAUSED.value, "next": "/"},
+        )
+
+        self.assertEqual(response.status_code, 302)
+        movie.refresh_from_db()
+        self.assertEqual(movie.status, Status.PLANNING.value)
+
+    def test_requires_csrf(self):
+        """Status updates are rejected without a CSRF token."""
+        movie = self._movie()
+        csrf_client = Client(enforce_csrf_checks=True)
+        csrf_client.login(**self.credentials)
+        response = csrf_client.post(
+            reverse(
+                "update_media_status",
+                kwargs={
+                    "media_type": MediaTypes.MOVIE.value,
+                    "instance_id": movie.id,
+                },
+            ),
+            {"status": Status.PAUSED.value, "next": "/"},
+        )
+
+        self.assertEqual(response.status_code, 403)
+        movie.refresh_from_db()
+        self.assertEqual(movie.status, Status.PLANNING.value)
 
 
 class DeleteMedia(TestCase):

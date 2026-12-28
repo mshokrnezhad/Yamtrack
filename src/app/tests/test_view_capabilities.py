@@ -37,6 +37,7 @@ class ViewCapabilityConfigTests(SimpleTestCase):
             "has_cast",
             "has_related",
             "has_repeats",
+            "has_add_entry",
             "has_watch_providers",
             "has_obfuscate_unseen",
             "has_inline_tracking_form",
