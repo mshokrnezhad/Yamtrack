@@ -459,7 +459,6 @@ def get_consumption_stats(user_media, media_count):
                 "media_type": media_type,
                 "value": value,
                 "descriptor": _consumption_descriptor(media_type, value),
-                "color": config.get_stats_color(media_type),
             },
         )
 
