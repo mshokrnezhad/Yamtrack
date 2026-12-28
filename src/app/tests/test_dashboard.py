@@ -776,8 +776,20 @@ class DashboardRowTests(TestCase):
         self.assertContains(tile, ">Dashboard</a>")
         css = (Path(settings.BASE_DIR) / "static" / "css" / "theme.css").read_text()
         self.assertIn(
-            ".dashboard-toolbar .list-filters:has(.year-filter) {\n"
-            "  grid-template-columns: auto minmax(0, 1fr) auto;\n}",
+            ".dashboard-toolbar .year-filter {\n"
+            "    order: 3;\n"
+            "    flex: 1 1 100%;\n"
+            "    width: 100%;\n"
+            "  }",
+            css,
+        )
+        self.assertIn(
+            ".dashboard-toolbar {\n"
+            "    flex-direction: row;\n"
+            "    flex-wrap: nowrap;\n"
+            "    justify-content: space-between;\n"
+            "    align-items: flex-start;\n"
+            "  }",
             css,
         )
         self.assertIn("flex: 0 0 44px;", css)

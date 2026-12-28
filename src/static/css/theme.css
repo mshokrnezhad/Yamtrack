@@ -2618,28 +2618,21 @@ button.score-pill {
 }
 
 .dashboard-toolbar h1 {
-  min-width: min-content;
-  overflow-wrap: normal;
+  min-width: 0;
 }
 
 .dashboard-toolbar .list-filters {
-  display: grid;
-  grid-template-columns: auto auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-start;
   gap: 8px;
-}
-
-.dashboard-toolbar .list-filters:has(.year-filter) {
-  grid-template-columns: auto minmax(0, 1fr) auto;
-}
-
-.dashboard-toolbar .list-filters .year-filter {
-  grid-column: auto;
 }
 
 .dashboard-toolbar .podcast-view-toggle {
   margin-bottom: 0;
   min-width: max-content;
+  flex: 0 0 auto;
 }
 
 .dashboard-back {
@@ -2661,7 +2654,6 @@ button.score-pill {
 
 .dashboard-toolbar .year-filter,
 .dashboard-toolbar .year-filter-form {
-  width: auto;
   min-width: 0;
 }
 
@@ -3176,39 +3168,54 @@ button.score-pill {
 
   .dashboard-toolbar {
     flex-direction: row;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     justify-content: space-between;
-    align-items: center;
+    align-items: flex-start;
+  }
+
+  .dashboard-toolbar h1 {
+    flex: 1 1 auto;
+    min-width: 0;
   }
 
   .dashboard-toolbar .list-filters {
+    flex-wrap: nowrap;
     width: max-content;
     max-width: 100%;
+    min-width: max-content;
     flex: 0 0 auto;
     margin-inline-start: auto;
+  }
+
+  .dashboard-toolbar .year-filter,
+  .dashboard-toolbar .year-filter-form {
+    width: auto;
+    flex: 0 0 auto;
   }
 }
 
 @media (width < 768px) {
   .dashboard-toolbar .list-filters {
     width: 100%;
-    grid-template-columns: auto auto;
   }
 
-  .dashboard-toolbar .list-filters:has(.year-filter) {
-    grid-template-columns: auto 1fr;
+  .dashboard-toolbar .podcast-view-toggle {
+    order: 1;
   }
 
-  .dashboard-toolbar .list-filters:has(.year-filter) .dashboard-back {
-    justify-self: end;
+  .dashboard-toolbar .dashboard-back {
+    order: 2;
+    width: auto;
+    flex: 0 0 auto;
   }
 
-  .dashboard-toolbar .list-filters:has(.year-filter) .year-filter {
-    grid-column: 1 / -1;
+  .dashboard-toolbar .year-filter {
+    order: 3;
+    flex: 1 1 100%;
     width: 100%;
   }
 
-  .dashboard-toolbar .list-filters:has(.year-filter) .year-filter-form {
+  .dashboard-toolbar .year-filter-form {
     width: 100%;
   }
 
