@@ -1,0 +1,26 @@
+{% load app_tags %}
+{% load i18n %}
+
+{% if items %}
+  <div id="items-grid" class="media-grid">{% include "lists/components/media_grid.html" %}</div>
+{% else %}
+  <div class="flex flex-col items-center justify-center py-16 bg-[#2a2f35] rounded-lg">
+    <div class="text-center max-w-md mx-auto p-6">
+      <div class="bg-[#39404b] rounded-full p-4 w-16 h-16 mx-auto mb-4 flex items-center justify-center">
+        {% include "app/icons/list-add.svg" with classes="w-8 h-8 text-gray-400" %}
+      </div>
+      <h3 class="text-xl font-semibold mb-2">
+        {% if year.active %}
+          {% blocktrans with year_value=year.value %}No titles from {{ year_value }}.{% endblocktrans %}
+        {% else %}
+          {% trans "No items in this list yet" %}
+        {% endif %}
+      </h3>
+      <p class="text-gray-400 mb-6">{% trans "Start adding your favorite media to build your collection" %}</p>
+      <div class="pt-4">
+        <a href="{{ 'tv'|sample_search }}"
+           class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 transition-colors">{% trans "Browse Media" %}</a>
+      </div>
+    </div>
+  </div>
+{% endif %}

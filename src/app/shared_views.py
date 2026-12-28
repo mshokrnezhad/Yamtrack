@@ -352,8 +352,7 @@ def normalize_tv_season_cards(related_items):
                 "media": media,
                 "title": item.get("season_title") or item.get("title"),
                 "image": item.get("image"),
-                "dominant_color": item.get("dominant_color")
-                or dominant_color(item.get("image")),
+                "dominant_color": item.get("dominant_color"),
                 "season_number": season_number,
                 "max_progress": item.get("max_progress"),
                 "completed": progress or 0,

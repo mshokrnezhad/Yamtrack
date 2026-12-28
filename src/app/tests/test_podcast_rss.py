@@ -1,5 +1,5 @@
 from datetime import date
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
@@ -14,7 +14,7 @@ from app.models import (
     Sources,
     Status,
 )
-from app.services.podcast_rss import parse_feed, refresh_item
+from app.services.podcast_rss import fetch_feed, parse_feed, refresh_item
 
 FEED = """<?xml version="1.0"?>
 <rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
@@ -87,6 +87,51 @@ class PodcastRssTests(TestCase):
         self.assertEqual(parsed["episodes"][0]["release_date"], date(2024, 1, 1))
         amp = parse_feed(UNESCAPED)
         self.assertEqual(amp["episodes"][0]["title"], "Rock & Roll")
+
+    def test_parse_feed_decodes_utf8_bytes_and_declared_encoding(self):
+        """Bytes feeds keep Persian text and honor a declared XML encoding."""
+        persian = """<?xml version="1.0"?>
+<rss version="2.0"><channel>
+  <title>شبکه</title>
+  <item>
+    <title>قسمت اول</title>
+    <guid>fa-1</guid>
+  </item>
+</channel></rss>
+"""
+        parsed = parse_feed(persian.encode("utf-8"))
+        self.assertEqual(parsed["title"], "شبکه")
+        self.assertEqual(parsed["episodes"][0]["title"], "قسمت اول")
+
+        latin1 = """<?xml version="1.0" encoding="ISO-8859-1"?>
+<rss version="2.0"><channel>
+  <title>Café</title>
+  <item>
+    <title>Naïve</title>
+    <guid>lat-1</guid>
+  </item>
+</channel></rss>
+"""
+        parsed_latin1 = parse_feed(latin1.encode("iso-8859-1"))
+        self.assertEqual(parsed_latin1["title"], "Café")
+        self.assertEqual(parsed_latin1["episodes"][0]["title"], "Naïve")
+
+    @patch("app.services.podcast_rss.requests.get")
+    def test_fetch_feed_decodes_utf8_when_charset_is_missing(self, mock_get):
+        """RSS without a charset header is decoded from bytes as UTF-8."""
+        payload = (
+            '<?xml version="1.0"?><rss version="2.0"><channel>'
+            "<title>پادکست</title></channel></rss>"
+        ).encode()
+        response = Mock()
+        response.content = payload
+        response.text = payload.decode("latin-1")
+        mock_get.return_value = response
+
+        xml_text = fetch_feed("https://example.com/fa.xml")
+
+        self.assertIn("پادکست", xml_text)
+        self.assertEqual(parse_feed(xml_text)["title"], "پادکست")
 
     def test_refresh_creates_episodes_and_sets_release_date(self):
         """A refresh stores episodes and the earliest release date."""

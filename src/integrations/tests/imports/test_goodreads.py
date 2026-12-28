@@ -1031,9 +1031,10 @@ class CleanupOrphanBookItems(TestCase):
         """A book with no Book row goes. Tracked books and other media stay."""
         orphan = self._item("orphan", MediaTypes.BOOK.value, Sources.GOODREADS.value)
         ItemRating.objects.create(item=orphan, goodreads_id="orphan", page_count=10)
-        shelf = CustomList.objects.create(owner=self.user, name="fidibo")
-        shelf.items.add(orphan)
         Event.objects.create(item=orphan, datetime=timezone.now())
+        listed = self._item("listed", MediaTypes.BOOK.value, Sources.GOODREADS.value)
+        shelf = CustomList.objects.create(owner=self.user, name="fidibo")
+        shelf.items.add(listed)
         kept = self._item("kept", MediaTypes.BOOK.value, Sources.HARDCOVER.value)
         ItemRating.objects.create(item=kept, goodreads_id="kept")
         Book.objects.create(
@@ -1049,8 +1050,9 @@ class CleanupOrphanBookItems(TestCase):
         call_command("cleanup_orphan_book_items", "--dry-run", stdout=output)
 
         self.assertTrue(Item.objects.filter(pk=orphan.pk).exists())
+        self.assertTrue(Item.objects.filter(pk=listed.pk).exists())
         self.assertIn(
-            "Would delete 1 book items, 1 ratings, 1 list items, 1 events.",
+            "Would delete 1 book items, 1 ratings, 0 list items, 1 events.",
             output.getvalue(),
         )
 
@@ -1059,8 +1061,9 @@ class CleanupOrphanBookItems(TestCase):
 
         self.assertFalse(Item.objects.filter(pk=orphan.pk).exists())
         self.assertFalse(ItemRating.objects.filter(goodreads_id="orphan").exists())
-        self.assertFalse(CustomListItem.objects.filter(item_id=orphan.id).exists())
         self.assertFalse(Event.objects.filter(item_id=orphan.id).exists())
+        self.assertTrue(Item.objects.filter(pk=listed.pk).exists())
+        self.assertTrue(CustomListItem.objects.filter(item_id=listed.id).exists())
         self.assertTrue(Item.objects.filter(pk=kept.pk).exists())
         self.assertTrue(ItemRating.objects.filter(item=kept).exists())
         self.assertTrue(Book.objects.filter(item=kept).exists())
@@ -1068,6 +1071,6 @@ class CleanupOrphanBookItems(TestCase):
         self.assertTrue(Item.objects.filter(pk=tv.pk).exists())
         self.assertTrue(Item.objects.filter(pk=game.pk).exists())
         self.assertIn(
-            "Deleted 1 book items, 1 ratings, 1 list items, 1 events.",
+            "Deleted 1 book items, 1 ratings, 0 list items, 1 events.",
             output.getvalue(),
         )

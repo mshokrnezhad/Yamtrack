@@ -137,7 +137,7 @@
                 class="detail-sidebar-action w-full flex items-center gap-x-3 py-3 text-sm text-gray-200 hover:bg-[#343a40] transition-colors duration-200 cursor-pointer disabled:opacity-75"
                 hx-post="{% media_view_url 'sync_metadata' media %}"
                 hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'
-                hx-vals='{"next": "{{ request.get_full_path|urlencode }}"}'
+                hx-vals='{"next": "{{ request.get_full_path }}"}'
                 hx-target="body"
                 hx-swap="none"
                 x-data="{ loading: false }"

@@ -4,7 +4,10 @@ __pycache__
 .coverage*
 .venv
 src/staticfiles
+src/db
 src/db/db.sqlite3
+src/db/db.sqlite3-wal
+src/db/db.sqlite3-shm
 db.sqlite3-shm
 db.sqlite3-wal
 .vscode/launch.json

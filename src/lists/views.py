@@ -208,8 +208,10 @@ def list_detail(request, list_id):
         )
         return render(request, "lists/list_detail.html", context)
 
-    # HTMX partial response
-    return render(request, "lists/components/media_grid.html", context)
+    # Later pages append cards; the first page replaces the results region.
+    if params["page"] > 1:
+        return render(request, "lists/components/media_grid.html", context)
+    return render(request, "lists/components/list_results.html", context)
 
 
 @require_POST

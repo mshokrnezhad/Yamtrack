@@ -78,7 +78,7 @@
                autocomplete="off"
                hx-get="{% url 'list_detail' custom_list.id %}"
                hx-trigger="keyup changed delay:300ms, search"
-               {% if items %}hx-target="#items-grid"{% else %}hx-target="this" hx-swap="none"{% endif %}
+               hx-target="#list-results"
                hx-include="#filter-form"
                hx-indicator="#search-indicator">
         {% include "app/icons/magnifying-glass.svg" with classes="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" %}
@@ -133,7 +133,7 @@
                x-transition:leave-end="transform opacity-0 scale-95">
             {% for value, label in status_choices %}
               <button hx-get="{% url 'list_detail' custom_list.id %}"
-                      {% if items %}hx-target="#items-grid"{% else %}hx-target="this" hx-swap="none"{% endif %}
+                      hx-target="#list-results"
                       hx-include="#filter-form"
                       hx-indicator="#loading-indicator"
                       class="block w-full px-4 py-2 text-left text-sm transition-colors cursor-pointer"
@@ -165,7 +165,7 @@
                x-transition:leave-start="transform opacity-100 scale-100"
                x-transition:leave-end="transform opacity-0 scale-95">
             <button hx-get="{% url 'list_detail' custom_list.id %}"
-                    {% if items %}hx-target="#items-grid"{% else %}hx-target="this" hx-swap="none"{% endif %}
+                    hx-target="#list-results"
                     hx-include="#filter-form"
                     hx-indicator="#loading-indicator"
                     class="block w-full px-4 py-2 text-left text-sm transition-colors cursor-pointer"
@@ -174,7 +174,7 @@
                     type="button">{% trans "All" %}</button>
             {% for media_type in media_types %}
               <button hx-get="{% url 'list_detail' custom_list.id %}"
-                      {% if items %}hx-target="#items-grid"{% else %}hx-target="this" hx-swap="none"{% endif %}
+                      hx-target="#list-results"
                       hx-include="#filter-form"
                       hx-indicator="#loading-indicator"
                       class="block w-full px-4 py-2 text-left text-sm transition-colors cursor-pointer"
@@ -208,7 +208,7 @@
                x-transition:leave-end="transform opacity-0 scale-95">
             {% for value, label in sort_choices %}
               <button hx-get="{% url 'list_detail' custom_list.id %}"
-                      {% if items %}hx-target="#items-grid"{% else %}hx-target="this" hx-swap="none"{% endif %}
+                      hx-target="#list-results"
                       hx-include="#filter-form"
                       hx-indicator="#loading-indicator"
                       class="block w-full px-4 py-2 text-left text-sm transition-colors cursor-pointer"
@@ -221,29 +221,9 @@
         {% include "app/components/year_filter.html" %}
       </div>
     </div>
-    {% if items %}
-      <div id="items-grid" class="media-grid">{% include "lists/components/media_grid.html" %}</div>
-    {% else %}
-      <div class="flex flex-col items-center justify-center py-16 bg-[#2a2f35] rounded-lg">
-        <div class="text-center max-w-md mx-auto p-6">
-          <div class="bg-[#39404b] rounded-full p-4 w-16 h-16 mx-auto mb-4 flex items-center justify-center">
-            {% include "app/icons/list-add.svg" with classes="w-8 h-8 text-gray-400" %}
-          </div>
-          <h3 class="text-xl font-semibold mb-2">
-            {% if year.active %}
-              {% blocktrans with year_value=year.value %}No titles from {{ year_value }}.{% endblocktrans %}
-            {% else %}
-              {% trans "No items in this list yet" %}
-            {% endif %}
-          </h3>
-          <p class="text-gray-400 mb-6">{% trans "Start adding your favorite media to build your collection" %}</p>
-          <div class="pt-4">
-            <a href="{{ 'tv'|sample_search }}"
-               class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 transition-colors">{% trans "Browse Media" %}</a>
-          </div>
-        </div>
-      </div>
-    {% endif %}
+    <div id="list-results">
+      {% include "lists/components/list_results.html" %}
+    </div>
 
     <div id="loading-indicator" class="htmx-indicator text-center pt-8">
       <div class="inline-flex justify-center items-center">

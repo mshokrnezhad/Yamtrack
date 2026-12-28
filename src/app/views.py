@@ -1,6 +1,6 @@
 import logging
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import unquote, urlencode
 
 import requests
 from celery.result import AsyncResult
@@ -1001,11 +1001,9 @@ def sync_metadata(request, source, media_type, media_id, season_number=None):
     if local_msg:
         msg = local_msg
         messages.error(request, msg)
-        return HttpResponse(
-            msg,
-            status=400,
-            headers={"HX-Redirect": request.POST.get("next", "/")},
-        )
+        if request.headers.get("HX-Request"):
+            return _redirect_after_sync(request)
+        return HttpResponse(msg, status=400)
 
     cache_key = f"{source}_{media_type}_{media_id}"
     if media_type == MediaTypes.SEASON.value:
@@ -1097,14 +1095,7 @@ def sync_metadata(request, source, media_type, media_id, season_number=None):
         )
         messages.success(request, msg)
 
-    if request.headers.get("HX-Request"):
-        return HttpResponse(
-            status=204,
-            headers={
-                "HX-Redirect": request.POST["next"],
-            },
-        )
-    return helpers.redirect_back(request)
+    return _redirect_after_sync(request)
 
 
 @require_GET
@@ -1662,6 +1653,17 @@ def service_worker():
         response = HttpResponse(f.read(), content_type="application/javascript")
         response["Service-Worker-Allowed"] = "/"
         return response
+
+
+def _redirect_after_sync(request):
+    """Send the user back to a local next URL after a metadata sync."""
+    raw_next = request.POST.get("next") or request.GET.get("next") or ""
+    next_url = unquote(raw_next)
+    if next_url:
+        query = request.GET.copy()
+        query["next"] = next_url
+        request.GET = query
+    return helpers.redirect_back(request)
 
 
 def _local_sync_message(source):

@@ -7,11 +7,11 @@ from lists.models import CustomListItem
 
 
 class Command(BaseCommand):
-    """Delete book items that no user Book row points at."""
+    """Delete book items that no user Book row or custom list points at."""
 
     help = (
-        "Delete book items with no Book rows, plus their ratings, list "
-        "memberships, and events. Does not delete other media types."
+        "Delete book items with no Book rows and no custom-list membership, "
+        "plus their ratings and events. Does not delete other media types."
     )
 
     def add_arguments(self, parser):
@@ -28,6 +28,7 @@ class Command(BaseCommand):
         orphan_ids = list(
             Item.objects.filter(media_type=book_type)
             .exclude(pk__in=Book.objects.values("item_id"))
+            .exclude(pk__in=CustomListItem.objects.values("item_id"))
             .values_list("pk", flat=True),
         )
         if (

@@ -496,8 +496,41 @@ class ListDetailViewTests(TestCase):
             headers={"hx-request": "true"},
         )
         self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, "lists/components/media_grid.html")
+        self.assertTemplateUsed(response, "lists/components/list_results.html")
         self.assertNotIn("form", response.context)
+
+    @patch.object(get_user_model(), "update_preference")
+    @patch.object(CustomList, "user_can_view")
+    def test_list_detail_filters_recover_from_empty_results(
+        self,
+        mock_user_can_view,
+        mock_update_preference,
+    ):
+        """Empty filter results still swap in matching items on the next filter."""
+        mock_update_preference.side_effect = ["date_added", None] * 3
+        mock_user_can_view.return_value = True
+        Movie.objects.create(
+            item=self.movie_item,
+            status=Status.COMPLETED.value,
+            user=self.user,
+        )
+
+        empty = self.client.get(
+            reverse("list_detail", args=[self.custom_list.id]) + "?q=no-such-title",
+        )
+        self.assertEqual(empty.status_code, 200)
+        self.assertContains(empty, 'hx-target="#list-results"')
+        self.assertNotContains(empty, 'hx-swap="none"')
+        self.assertContains(empty, "No items in this list yet")
+
+        restored = self.client.get(
+            reverse("list_detail", args=[self.custom_list.id]) + "?q=Test Movie",
+            headers={"hx-request": "true"},
+        )
+        self.assertEqual(restored.status_code, 200)
+        self.assertTemplateUsed(restored, "lists/components/list_results.html")
+        self.assertContains(restored, "Test Movie")
+        self.assertContains(restored, 'id="items-grid"')
 
 
 class CreateListViewTest(TestCase):

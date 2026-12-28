@@ -2,6 +2,7 @@
 
 import logging
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor, wait
 from hashlib import sha256
 from io import BytesIO
@@ -162,16 +163,24 @@ def _load_image_bytes(url):
     if _running_tests():
         return None
 
-    response = requests.get(
+    deadline = time.monotonic() + FETCH_TIMEOUT
+    with requests.get(
         url,
         timeout=FETCH_TIMEOUT,
         headers={
             "User-Agent": USER_AGENT,
             "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
         },
-    )
-    response.raise_for_status()
-    return response.content
+        stream=True,
+    ) as response:
+        response.raise_for_status()
+        chunks = []
+        for chunk in response.iter_content(chunk_size=65536):
+            if time.monotonic() > deadline:
+                return None
+            if chunk:
+                chunks.append(chunk)
+        return b"".join(chunks)
 
 
 def dominant_color(url):
@@ -196,6 +205,7 @@ def dominant_color(url):
         OSError,
         ValueError,
         UnidentifiedImageError,
+        Image.DecompressionBombError,
         requests.RequestException,
     ):
         logger.debug("Could not extract a dominant color from %s", url)
@@ -219,7 +229,8 @@ def prefetch_dominant_colors(urls, timeout=PREFETCH_TIMEOUT):
     if not pending:
         return
 
-    with ThreadPoolExecutor(max_workers=PREFETCH_WORKERS) as pool:
+    pool = ThreadPoolExecutor(max_workers=PREFETCH_WORKERS)
+    try:
         futures = {pool.submit(dominant_color, url): url for url in pending}
         _done, not_done = wait(futures, timeout=timeout)
         for future in not_done:
@@ -227,6 +238,8 @@ def prefetch_dominant_colors(urls, timeout=PREFETCH_TIMEOUT):
             url = futures[future]
             if cache.get(cache_key(url)) is None:
                 cache.set(cache_key(url), FALLBACK_COLOR, FAILURE_TTL)
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
 
 
 def attach_episode_colors(episodes):

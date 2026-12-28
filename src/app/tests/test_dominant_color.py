@@ -1,5 +1,7 @@
 """Dominant color extraction, caching, and fallbacks."""
 
+import threading
+import time
 from io import BytesIO
 from unittest.mock import patch
 
@@ -12,6 +14,7 @@ from app.services.dominant_color import (
     cache_key,
     color_from_image,
     dominant_color,
+    prefetch_dominant_colors,
 )
 
 
@@ -84,3 +87,41 @@ class DominantColorTests(SimpleTestCase):
             self.assertEqual(dominant_color(broken), FALLBACK_COLOR)
         self.assertEqual(cache.get(cache_key(missing)), FALLBACK_COLOR)
         self.assertEqual(cache.get(cache_key(broken)), FALLBACK_COLOR)
+
+    def test_decompression_bomb_uses_fallback(self):
+        """A decompression-bomb image caches the fallback instead of raising."""
+        url = "https://example.com/bomb.png"
+        with (
+            patch(
+                "app.services.dominant_color._load_image_bytes",
+                return_value=b"bomb",
+            ),
+            patch(
+                "app.services.dominant_color.Image.open",
+                side_effect=Image.DecompressionBombError,
+            ),
+        ):
+            self.assertEqual(dominant_color(url), FALLBACK_COLOR)
+        self.assertEqual(cache.get(cache_key(url)), FALLBACK_COLOR)
+
+    def test_prefetch_timeout_does_not_wait_for_slow_downloads(self):
+        """Prefetch returns after the timeout even if a download is unfinished."""
+        release = threading.Event()
+
+        def slow_download(_url):
+            release.wait(timeout=2)
+            return FALLBACK_COLOR
+
+        started = time.monotonic()
+        try:
+            with patch(
+                "app.services.dominant_color.dominant_color",
+                side_effect=slow_download,
+            ):
+                prefetch_dominant_colors(
+                    ["https://example.com/slow-poster.png"],
+                    timeout=0.1,
+                )
+            self.assertLess(time.monotonic() - started, 0.8)
+        finally:
+            release.set()

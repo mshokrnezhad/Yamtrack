@@ -21,6 +21,11 @@ _UNESCAPED_AMP = re.compile(
     r"&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9A-Fa-f]+);)",
 )
 _DURATION = re.compile(r"^(?:(\d+):)?(\d+):(\d+)$")
+_XML_DECL_ENCODING = re.compile(
+    rb"""<\?xml[^>]*encoding\s*=\s*['"]([A-Za-z0-9._-]+)['"]""",
+    re.IGNORECASE,
+)
+_XML_DECL_SCAN = 256
 
 
 def refresh_item(item, xml_text=None):
@@ -59,11 +64,31 @@ def fetch_feed(url):
     """Download an RSS feed. Used by refresh, never during page render."""
     response = requests.get(url, timeout=settings.REQUEST_TIMEOUT)
     response.raise_for_status()
-    return response.text
+    return decode_feed_bytes(response.content)
+
+
+def decode_feed_bytes(payload):
+    """Decode RSS bytes using BOM, XML declaration, then UTF-8."""
+    if not payload:
+        return ""
+    if payload.startswith(b"\xef\xbb\xbf"):
+        return payload.decode("utf-8-sig")
+    if payload.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return payload.decode("utf-16")
+    encoding = "utf-8"
+    match = _XML_DECL_ENCODING.search(payload[:_XML_DECL_SCAN])
+    if match:
+        encoding = match.group(1).decode("ascii")
+    try:
+        return payload.decode(encoding)
+    except (LookupError, UnicodeDecodeError):
+        return payload.decode("utf-8", errors="replace")
 
 
 def parse_feed(xml_text):
     """Parse RSS 2.0 with the iTunes namespace into channel and episode dicts."""
+    if isinstance(xml_text, bytes):
+        xml_text = decode_feed_bytes(xml_text)
     cleaned = _UNESCAPED_AMP.sub("&amp;", xml_text or "")
     root = ElementTree.fromstring(cleaned)
     channel = root.find("channel")

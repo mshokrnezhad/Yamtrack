@@ -1,5 +1,7 @@
+import json
 from copy import deepcopy
 from unittest.mock import patch
+from urllib.parse import quote
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -690,3 +692,69 @@ class MediaDetailsViewTests(TestCase):
         self.assertContains(response, "Track Episode")
         self.assertNotContains(response, "Your History")
         self.assertNotContains(response, "/ 2")
+
+    @patch("app.models.Item.fetch_releases")
+    @patch("app.providers.services.get_media_metadata")
+    def test_sync_metadata_redirect_keeps_query_string(
+        self,
+        mock_get_metadata,
+        _fetch_releases,
+    ):
+        """Sync metadata returns to the current page, including query params."""
+        mock_get_metadata.return_value = {
+            "media_id": "238",
+            "title": "Test Movie",
+            "media_type": MediaTypes.MOVIE.value,
+            "source": Sources.TMDB.value,
+            "image": "http://example.com/image.jpg",
+        }
+        detail_path = (
+            reverse(
+                "media_details",
+                kwargs={
+                    "source": Sources.TMDB.value,
+                    "media_type": MediaTypes.MOVIE.value,
+                    "media_id": "238",
+                    "title": "test-movie",
+                },
+            )
+            + "?view=tile"
+        )
+        page = self.client.get(detail_path)
+        self.assertContains(page, f'"next": "{detail_path}"')
+        self.assertNotContains(page, quote(detail_path, safe=""))
+
+        sync_url = reverse(
+            "sync_metadata",
+            kwargs={
+                "source": Sources.TMDB.value,
+                "media_type": MediaTypes.MOVIE.value,
+                "media_id": "238",
+            },
+        )
+        response = self.client.post(
+            sync_url,
+            {"next": detail_path},
+            headers={"hx-request": "true"},
+        )
+        self.assertEqual(response.status_code, 204)
+        location = json.loads(response["HX-Location"])
+        self.assertIn("view=tile", location["path"])
+        self.assertNotIn("%3F", location["path"])
+
+        encoded = self.client.post(
+            sync_url,
+            {"next": quote(detail_path, safe="")},
+            headers={"hx-request": "true"},
+        )
+        encoded_location = json.loads(encoded["HX-Location"])
+        self.assertIn("view=tile", encoded_location["path"])
+        self.assertNotIn("%3F", encoded_location["path"])
+
+        unsafe = self.client.post(
+            sync_url,
+            {"next": "https://evil.example/phish"},
+            headers={"hx-request": "true"},
+        )
+        unsafe_location = json.loads(unsafe["HX-Location"])
+        self.assertNotIn("evil.example", unsafe_location["path"])
