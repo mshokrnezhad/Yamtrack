@@ -336,8 +336,6 @@ def _podcast_status(podcast):
         for episode in podcast["episodes"]
     ):
         return Status.IN_PROGRESS.value
-    if podcast.get("subscribed"):
-        return Status.PLANNING.value
     return Status.PLANNING.value
 
 

@@ -257,7 +257,6 @@ def build_display(item, user, *, source, media_type, media_id):
                 "label": label,
                 "display": format_source_value(raw, suffix),
                 "missing": raw is None,
-                "low_votes": is_low_votes(rating, key),
             },
         )
     aggregate = (

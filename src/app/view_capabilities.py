@@ -183,17 +183,3 @@ def get_capabilities(media_type):
     except KeyError:
         msg = f"Unknown media type '{media_type}' in view capabilities."
         raise KeyError(msg) from None
-
-
-def opens_as(media_type):
-    """Return ``work``, ``season``, or ``item`` for the given type."""
-    return get_capabilities(media_type)["opens_as"]
-
-
-def capability_media_type(media_type, *, podcast_season=False, podcast_episode=False):
-    """Map a request onto the capability key used by the shared views."""
-    if podcast_episode:
-        return PODCAST_EPISODE
-    if podcast_season:
-        return PODCAST_SEASON
-    return media_type

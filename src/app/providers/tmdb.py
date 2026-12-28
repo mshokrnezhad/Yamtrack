@@ -432,6 +432,7 @@ def limit_abutalib_metadata(media_id, data):
 
 def abutalib_limited(func):
     """Apply the Stand-up AbuTalib limit to fresh and cached metadata."""
+
     @wraps(func)
     def wrapper(media_id, *args, **kwargs):
         return limit_abutalib_metadata(media_id, func(media_id, *args, **kwargs))
@@ -587,13 +588,6 @@ def process_season(response, providers_response):
     }
 
 
-def get_format(media_type):
-    """Return media_type capitalized."""
-    if media_type == MediaTypes.TV.value:
-        return "TV"
-    return "Movie"
-
-
 def get_image_url(path):
     """Return the image URL for the media."""
     # when no image, value from response is null
@@ -665,11 +659,6 @@ def get_runtime_tv(runtime):
     if runtime:
         return get_readable_duration(runtime[0])
     return None
-
-
-def season_scores_count(response):
-    """Return the scores count for the season."""
-    return sum(episode["vote_count"] for episode in response["episodes"])
 
 
 def get_genres(genres):

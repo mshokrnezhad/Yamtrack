@@ -403,9 +403,6 @@ CONSUMPTION_DESCRIPTORS = {
     MediaTypes.SEASON.value: lambda n: npgettext(
         "consumption statistic", "TV episode watched", "TV episodes watched", n
     ),
-    MediaTypes.EPISODE.value: lambda n: npgettext(
-        "consumption statistic", "Episode watched", "Episodes watched", n
-    ),
     MediaTypes.MOVIE.value: lambda n: npgettext(
         "consumption statistic", "Movie watched", "Movies watched", n
     ),
